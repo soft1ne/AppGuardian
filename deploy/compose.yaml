@@ -109,6 +109,7 @@ services:
     <<: *hardening
     image: ${GUARDIAN_WEB_IMAGE:-appguardian/web:local}
     tmpfs: ["/tmp:mode=1777,size=64m"]
+    volumes: ["${GUARDIAN_TRUSTED_PROXY_CONF:-./images/web/no-trusted-proxy.conf}:/etc/nginx/trusted/proxy.conf:ro"]
     # Boucle locale par défaut : un reverse proxy TLS de l'exploitant est obligatoire devant (docs/runbooks/installation.md).
     ports: ["${GUARDIAN_BIND:-127.0.0.1:8080}:8080"]
     networks: [front, edge]

@@ -56,7 +56,8 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	if refused := policy.Check(conf, job); refused != nil {
+	job, refused := policy.Apply(conf, job)
+	if refused != nil {
 		return refused
 	}
 	if args[0] == "check-job" {

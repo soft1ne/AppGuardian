@@ -4,6 +4,7 @@ package policy
 import (
 	"encoding/json"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -22,35 +23,48 @@ func (e *Error) Error() string { return e.Code + " : " + e.Detail }
 
 var connectionKind = map[string]config.Kind{"repository.discover": config.Git, "repository.scan": config.Git, "image.scan": config.Registry}
 
-// Check s'exécute avant start, donc avant tout accès réseau, fichier ou processus.
-func Check(c config.Config, job contracts.Job) *Error {
+// Liste blanche appliquée à toute chaîne de paramètre, y compris un champ ajouté plus tard au contrat :
+// ni URL, ni espace ou caractère de contrôle, ni encodage « % », ni chemin absolu.
+var safe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.:@+=~/-]*$`)
+
+// Apply s'exécute avant start, donc avant tout accès réseau, fichier ou processus. La mission rendue
+// porte le minimum des limites demandées et locales ; seule cette copie doit atteindre un handler.
+func Apply(c config.Config, job contracts.Job) (contracts.Job, *Error) {
 	if !slices.Contains(c.Security.AllowedJobTypes, job.Type) {
-		return &Error{Code: "LOCAL_POLICY_DENIED", Detail: "type de mission non autorisé par la configuration locale"}
+		return job, &Error{Code: "LOCAL_POLICY_DENIED", Detail: "type de mission non autorisé par la configuration locale"}
 	}
-	if job.Limits.MaxInputBytes > c.Security.MaxInputBytes || job.Limits.MaxArtifactBytes > c.Security.MaxArtifactBytes {
-		return &Error{Code: "LOCAL_POLICY_DENIED", Detail: "limites demandées supérieures aux limites locales"}
+	job.Limits.MaxInputBytes = min(job.Limits.MaxInputBytes, c.Security.MaxInputBytes)
+	job.Limits.MaxArtifactBytes = min(job.Limits.MaxArtifactBytes, c.Security.MaxArtifactBytes)
+	var parameters map[string]any
+	if err := json.Unmarshal(job.Parameters, &parameters); err != nil {
+		return job, &Error{Code: "INVALID_INPUT", Detail: "paramètres illisibles"}
 	}
-	var p struct {
-		ConnectionID string `json:"connection_id"`
-		Repository   string `json:"repository"`
-		Locator      struct {
-			ProjectKey string `json:"project_key"`
-			Ref        string `json:"ref"`
-		} `json:"locator"`
+	if !allSafe(parameters) {
+		return job, &Error{Code: "TARGET_FORBIDDEN", Detail: "valeur interdite dans les paramètres (chemin, URL ou caractère non autorisé)"}
 	}
-	if err := json.Unmarshal(job.Parameters, &p); err != nil {
-		return &Error{Code: "INVALID_INPUT", Detail: "paramètres illisibles"}
-	}
-	for _, value := range []string{p.Repository, p.Locator.ProjectKey, p.Locator.Ref} {
-		if value != "" && (path.IsAbs(value) || path.Clean(value) != value || value == ".." || strings.HasPrefix(value, "../") || strings.Contains(value, "..")) {
-			return &Error{Code: "TARGET_FORBIDDEN", Detail: "chemin interdit dans la cible"}
+	want, needsConnection := connectionKind[job.Type]
+	id, named := parameters["connection_id"].(string)
+	if needsConnection || named {
+		conn, ok := c.Connection(id)
+		if !ok || (needsConnection && conn.Kind != want) {
+			return job, &Error{Code: "TARGET_FORBIDDEN", Detail: "connexion ou hôte hors de la liste locale autorisée"}
 		}
 	}
-	if p.ConnectionID != "" {
-		conn, ok := c.Connection(p.ConnectionID)
-		if want, typed := connectionKind[job.Type]; !ok || (typed && conn.Kind != want) {
-			return &Error{Code: "TARGET_FORBIDDEN", Detail: "connexion ou hôte hors de la liste locale autorisée"}
+	return job, nil
+}
+
+func allSafe(value any) bool {
+	switch v := value.(type) {
+	case string:
+		return safe.MatchString(v) && !strings.Contains(v, "..") && path.Clean(v) == v
+	case []any:
+		return !slices.ContainsFunc(v, func(item any) bool { return !allSafe(item) })
+	case map[string]any:
+		for _, item := range v {
+			if !allSafe(item) {
+				return false
+			}
 		}
 	}
-	return nil
+	return true
 }

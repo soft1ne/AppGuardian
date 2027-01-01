@@ -45,7 +45,7 @@ final class AuthTest extends TestCase
         for ($i = 0; $i < 5; $i++) {
             $this->postJson('/api/v1/auth/login', ['email' => 'owner@alpha.example', 'password' => 'faux'])->assertStatus(401);
         }
-        $this->postJson('/api/v1/auth/login', ['email' => 'owner@alpha.example', 'password' => World::PASSWORD])->assertStatus(429)->assertJsonPath('code', 'RATE_LIMITED');
+        $this->postJson('/api/v1/auth/login', ['email' => 'owner@alpha.example', 'password' => World::PASSWORD])->assertStatus(429)->assertJsonPath('code', 'RATE_LIMITED')->assertHeader('Retry-After');
     }
 
     public function test_csrf_is_enforced_outside_unit_test_mode(): void
@@ -59,6 +59,12 @@ final class AuthTest extends TestCase
         $this->postJson('/api/v1/auth/login', $body, ['Sec-Fetch-Site' => 'same-origin'])->assertOk();
     }
 
+    public function test_no_other_origin_may_read_the_api(): void
+    {
+        $response = $this->getJson('/api/v1/me', ['Origin' => 'https://evil.example']);
+        self::assertFalse($response->headers->has('Access-Control-Allow-Origin'));
+    }
+
     public function test_malformed_requests(): void
     {
         $json = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
@@ -67,5 +73,21 @@ final class AuthTest extends TestCase
         $this->postJson('/api/v1/auth/login', ['email' => 'a@b.example', 'password' => 'x', 'admin' => true])->assertStatus(422);
         $this->getJson('/api/v1/inexistant')->assertStatus(404)->assertJsonPath('code', 'NOT_FOUND');
         $this->deleteJson('/api/v1/me')->assertStatus(405);
+    }
+
+    public function test_disabled_account_loses_its_open_session(): void
+    {
+        $tenant = $this->world->tenant('alpha');
+        config(['session.driver' => 'database']);
+        $this->postJson('/api/v1/auth/login', ['email' => $tenant->owner->email, 'password' => World::PASSWORD])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/me')->assertOk();
+        $this->artisan('guardian:disable-user', ['email' => $tenant->owner->email])->assertSuccessful();
+        foreach (['/api/v1/me', $tenant->url('applications')] as $url) {
+            $this->app['auth']->forgetGuards();
+            $this->getJson($url)->assertUnauthorized();
+        }
+        self::assertSame(0, DB::table('sessions')->where('user_id', $tenant->owner->id)->count());
+        self::assertSame(1, (int) World::root()->selectOne("SELECT count(*) AS n FROM audit_logs WHERE action = 'user.disabled'")->n);
     }
 }

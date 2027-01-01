@@ -11,7 +11,9 @@ use App\Domain\Tenancy\TenantContext;
 use App\Infrastructure\Contracts\Contracts;
 use App\Infrastructure\Storage\ArtifactStorage;
 use App\Infrastructure\Storage\PrivateFilesystem;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,6 +30,9 @@ final class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Relu à chaque requête : un compte désactivé perd aussi ses sessions ouvertes.
+        Auth::provider('active-users', fn ($app, array $config) => (new EloquentUserProvider($app->make('hash'), $config['model']))
+            ->withQuery(fn ($query) => $query->where('status', 'active')));
         foreach (Permission::cases() as $permission) {
             Gate::define($permission->value, fn () => app(OrganizationAccess::class)->allows($permission));
         }

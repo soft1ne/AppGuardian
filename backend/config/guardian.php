@@ -13,6 +13,11 @@ return [
         'rotation_grace' => 120,
         'default_capacity' => 2,
     ],
+    // Attentes longues simultanées : une par agent, puis ces plafonds. Garder total nettement sous GUARDIAN_HTTP_MAX_THREADS (64).
+    'polling' => [
+        'per_organization' => (int) env('GUARDIAN_POLLS_PER_ORGANIZATION', 16),
+        'total' => (int) env('GUARDIAN_POLLS_TOTAL', 40),
+    ],
     'jobs' => [
         'lease_seconds' => (int) env('GUARDIAN_LEASE_SECONDS', 90),
         'max_attempts' => 3,

@@ -17,7 +17,7 @@ Suivi des risques logiciels d'un parc applicatif, en SaaS ou On-Premise, y compr
 
 ## Développer
 
-Prérequis : Docker avec Compose et Buildx, Node 22, pnpm 10, Go 1.27.
+Prérequis : Docker avec Compose et Buildx, Node 26, pnpm 10, Go 1.27.
 
 ```bash
 make setup

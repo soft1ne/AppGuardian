@@ -127,3 +127,22 @@ func TestErrorClassificationAndSizeLimit(t *testing.T) {
 		t.Error("classification réseau")
 	}
 }
+
+func TestHostileServerValuesAreNotAdopted(t *testing.T) {
+	status, body := 201, `{}`
+	_, conf := server(t, false, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(status); _, _ = w.Write([]byte(body)) })
+	c, _ := New(conf, false)
+	for _, body = range []string{`{}`, `{"token":""}`, `{"token":"agt_x\r\nHost: evil"}`} {
+		if token, err := c.Rotate(context.Background()); err == nil || token != "" {
+			t.Errorf("jeton adopté : %s", body)
+		}
+	}
+	body = `{"token":"agt_` + strings.Repeat("A", 43) + `"}`
+	if _, err := c.Rotate(context.Background()); err != nil {
+		t.Error("témoin positif", err)
+	}
+	status, body = 409, `{"code":"FAUX\nligne de journal"}`
+	if _, err := c.Claim(context.Background(), []string{"a.b"}, nil, 0); err == nil || strings.Contains(err.Error(), "journal") {
+		t.Error("texte du serveur recopié", err)
+	}
+}

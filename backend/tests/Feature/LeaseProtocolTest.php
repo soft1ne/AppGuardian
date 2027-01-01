@@ -168,6 +168,85 @@ final class LeaseProtocolTest extends TestCase
         $this->claim(['token' => $new], 401);
     }
 
+    public function test_concurrent_rotations_leave_a_single_successor(): void
+    {
+        $agent = $this->world->agent($this->a);
+        $results = Race::run(6, fn () => app(Enrollment::class)->rotate(app(Enrollment::class)->authenticate($agent['token']))['token']);
+        self::assertCount(6, $results);
+        self::assertSame(1, $this->rows('agent_credentials WHERE revoked_at IS NULL AND token_hash <> ?', [OpaqueToken::hash($agent['token'])]));
+    }
+
+    public function test_a_credential_revoked_after_authentication_can_no_longer_act(): void
+    {
+        $agent = $this->world->agent($this->a);
+        $this->world->job($this->a);
+        $old = app(Enrollment::class)->authenticate($agent['token']);
+        $new = app(Enrollment::class)->authenticate(app(Enrollment::class)->rotate($old)['token']);
+        app(Enrollment::class)->rotate($new); // révoque $old, dont l'identité déjà résolue reste en mémoire
+        foreach ([
+            fn () => app(Enrollment::class)->rotate($old),
+            fn () => app(JobClaimer::class)->claim($old, ['diagnostic.ping'], ['diagnostic.ping.v1'], [1]),
+        ] as $action) {
+            try {
+                $action();
+                self::fail('identité révoquée acceptée');
+            } catch (Problem $e) {
+                self::assertSame(401, $e->status);
+            }
+        }
+    }
+
+    public function test_one_agent_cannot_hold_several_long_polls(): void
+    {
+        $agent = $this->world->agent($this->a);
+        $claim = fn (int $wait): float => $this->timedClaim($agent, $wait);
+        $durations = Race::run(4, fn () => $claim(3));
+        sort($durations);
+        self::assertGreaterThan(2.5, $durations[3], 'une attente longue reste possible');
+        self::assertLessThan(1.5, $durations[2], 'les suivantes répondent immédiatement');
+        self::assertGreaterThan(2.5, $claim(3), 'la place est rendue à la fin de la requête');
+    }
+
+    public function test_long_polls_are_bounded_per_organization_and_globally(): void
+    {
+        config(['guardian.polling.per_organization' => 2, 'guardian.polling.total' => 3]);
+        $b = $this->world->tenant('beta');
+        $agents = [...array_map(fn () => $this->world->agent($this->a), range(1, 4)), ...array_map(fn () => $this->world->agent($b), range(1, 2))];
+        $durations = Race::run(6, fn (int $i) => $this->timedClaim($agents[$i], 3));
+        $waiting = array_map(fn (float $d) => $d > 2.5, $durations);
+        self::assertSame(3, count(array_filter($waiting)), 'plafond global');
+        self::assertLessThanOrEqual(2, count(array_filter(array_slice($waiting, 0, 4))), 'plafond par organisation');
+        // Sans place d'attente, une mission disponible est tout de même distribuée.
+        config(['guardian.polling.total' => 0]);
+        $this->world->job($this->a);
+        $this->claim($agents[0]);
+    }
+
+    public function test_an_undelivered_claim_is_requeued_but_a_started_one_is_not(): void
+    {
+        $agent = $this->world->agent($this->a);
+        $identity = app(Enrollment::class)->authenticate($agent['token']);
+        $jobId = $this->world->job($this->a);
+        $lease = $this->claim($agent);
+        self::assertTrue(app(JobClaimer::class)->undelivered($identity, $jobId, $lease['attempt_id']));
+        self::assertSame('retry_wait', $this->row('jobs', $jobId)->status);
+        $this->act($agent, $lease, 'start', [], 409); // si l'agent avait tout de même reçu la réponse
+        self::assertFalse(app(JobClaimer::class)->undelivered($identity, $jobId, $lease['attempt_id']));
+        $this->retryNow($lease);
+        $second = $this->claim($agent);
+        $this->act($agent, $second, 'start');
+        self::assertFalse(app(JobClaimer::class)->undelivered($identity, $jobId, $second['attempt_id']));
+        self::assertSame('running', $this->row('jobs', $jobId)->status);
+    }
+
+    private function timedClaim(array $agent, int $wait): float
+    {
+        $start = hrtime(true);
+        $this->agentPost($agent['token'], 'jobs/claim', $this->claimBody(['wait_seconds' => $wait]), 204);
+
+        return (hrtime(true) - $start) / 1e9;
+    }
+
     // ------------------------------------------------------------------ AC-04 claim
 
     public function test_ac04_concurrent_claims_create_a_single_attempt(): void

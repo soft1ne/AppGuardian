@@ -1,4 +1,4 @@
-# Commandes du dépôt. Docker, Node 22, pnpm et Go suffisent ; PHP tourne dans l'image de développement.
+# Commandes du dépôt. Docker, Node 26, pnpm et Go suffisent ; PHP tourne dans l'image de développement.
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 include versions.lock
@@ -11,7 +11,7 @@ DOCKER_BUILD = docker build -q --network $(BUILD_NETWORK) --secret id=proxy_ca,s
 PHP = docker run --rm --network host --user $(shell id -u):$(shell id -g) --tmpfs /tmp:mode=1777 --env-file .cache/dev-services.env -v $(ROOT):/repo -w /repo/backend appguardian-php-dev
 COMPOSER = docker run --rm --network $(subst default,bridge,$(BUILD_NETWORK)) --user $(shell id -u):$(shell id -g) -e COMPOSER_HOME=/tmp/composer -e HTTPS_PROXY -e SSL_CERT_FILE=$(if $(filter /dev/null,$(PROXY_CA_FILE)),,/ca.pem) -v $(PROXY_CA_FILE):/ca.pem:ro -v $(ROOT)/backend:/app -w /app $(COMPOSER_IMAGE) composer
 COMPOSE = docker compose -f deploy/compose.yaml
-.PHONY: help doctor setup services contracts lint test test-contract test-backend test-agent test-frontend test-e2e demo build build-demo check-images up down spike licences
+.PHONY: help doctor setup services contracts lint test test-contract test-backend test-agent test-frontend test-e2e demo restore-check build build-demo check-images up down spike licences
 
 help: ## Liste les commandes
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-15s %s\n", $$1, $$2}'
@@ -68,7 +68,10 @@ check-images: build ## Prouve l'absence de code de développement dans les image
 demo: build-demo ## Démonstration : deux tenants, agent tué, reprise, retour tardif refusé
 	cd tests/e2e && node demo.mjs
 
-test-e2e: check-images demo ## Images, installation neuve et démonstration
+restore-check: build-demo ## Répète sauvegarde, perte de l'hôte et restauration
+	cd tests/e2e && node restore.mjs
+
+test-e2e: check-images demo restore-check ## Images, démonstration, restauration et installation neuve
 	tests/e2e/install.sh
 
 up: ## Démarre le serveur (crée les secrets manquants)

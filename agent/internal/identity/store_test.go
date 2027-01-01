@@ -49,6 +49,7 @@ func TestStore(t *testing.T) {
 	}
 	if os.Getuid() != 0 {
 		_ = os.Chmod(dir, 0o500)
+		defer func() { _ = os.Chmod(dir, 0o700) }() // sinon TempDir ne peut pas être nettoyé hors root
 		if s.CheckWritable() == nil {
 			t.Fatal("répertoire non modifiable non détecté")
 		}

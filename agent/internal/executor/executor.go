@@ -142,6 +142,7 @@ func (a *Agent) poll(intake, work context.Context, handlers map[string]Handler, 
 			}
 			continue
 		}
+		asked := time.Now()
 		raw, err := a.API.Claim(intake, types, caps, pollWait)
 		if err != nil || raw == nil {
 			<-slots
@@ -159,6 +160,13 @@ func (a *Agent) poll(intake, work context.Context, handlers map[string]Handler, 
 				}
 			default:
 				failures = 0
+				// Réponse immédiate : le serveur n'a plus de place d'attente longue. Ne pas le marteler.
+				if time.Since(asked) < pollWait/2 {
+					if !sleep(intake, 5*time.Second+rand.N(2*time.Second)) {
+						return
+					}
+					continue
+				}
 				// Jitter : évite que tous les agents d'un pool reviennent ensemble.
 				if !sleep(intake, rand.N(500*time.Millisecond)) {
 					return
@@ -188,7 +196,7 @@ func (a *Agent) process(work context.Context, raw []byte, handlers map[string]Ha
 	}
 	log := a.Log.With("job_id", job.JobID, "attempt_id", job.AttemptID, "generation", job.Generation, "type", job.Type)
 	claimed := time.Now().Add(job.LeaseExpiresAt.Sub(job.ServerTime) / 2)
-	refuse := policy.Check(a.Config, job)
+	job, refuse := policy.Apply(a.Config, job)
 	handler := handlers[job.Type]
 	if refuse == nil && handler == nil {
 		refuse = &policy.Error{Code: "LOCAL_POLICY_DENIED", Detail: "type de mission absent de cet agent"}

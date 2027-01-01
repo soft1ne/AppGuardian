@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Agents\AgentIdentity;
 use App\Domain\Agents\Enrollment;
+use App\Domain\Agents\PollSlots;
 use App\Domain\Jobs\ArtifactIntake;
 use App\Domain\Jobs\AttemptProtocol;
 use App\Domain\Jobs\JobClaimer;
@@ -39,22 +40,36 @@ final class AgentProtocolController
         return $this->json($enrollment->heartbeat($this->identity($request), $body->version, $body->capabilities, $body->capacity));
     }
 
-    public function claim(Request $request, JobClaimer $claimer): JsonResponse|Response
+    public function claim(Request $request, JobClaimer $claimer, PollSlots $slots): JsonResponse|Response
     {
         $body = $request->attributes->get('contract.body');
         $deadline = hrtime(true) + ($body->wait_seconds ?? 25) * 1_000_000_000;
         $interval = (int) config('guardian.jobs.poll_interval_ms');
-        while (true) {
-            // Aucune transaction ni verrou ne subsiste entre deux essais.
-            $envelope = $claimer->claim($this->identity($request), $body->job_types, $body->capabilities, $body->supported_schema_versions);
-            if ($envelope !== null) {
-                return $this->json($envelope);
-            }
-            if (hrtime(true) >= $deadline || connection_aborted() === 1) {
-                return new Response(status: 204);
-            }
-            Sleep::for($interval + random_int(0, intdiv($interval, 4)))->milliseconds();
+        // Une transaction courte par essai : aucune ne reste ouverte pendant l'attente.
+        $try = fn (): ?array => $claimer->claim($this->identity($request), $body->job_types, $body->capabilities, $body->supported_schema_versions);
+        $envelope = $try();
+        if ($envelope === null && hrtime(true) < $deadline) {
+            // Sans place d'attente libre, la réponse est immédiate ; l'agent espace alors ses demandes.
+            $slots->hold($this->identity($request), function () use ($try, $deadline, $interval, &$envelope): void {
+                while ($envelope === null && hrtime(true) < $deadline) {
+                    Sleep::for($interval + random_int(0, intdiv($interval, 4)))->milliseconds();
+                    $envelope = $try();
+                }
+            });
         }
+
+        if ($envelope === null) {
+            return new Response(status: 204);
+        }
+        // La coupure du client n'est connue qu'à l'écriture de la réponse.
+        ignore_user_abort(true);
+        app()->terminating(function () use ($claimer, $request, $envelope): void {
+            if (connection_aborted() === 1) {
+                $claimer->undelivered($this->identity($request), $envelope['job_id'], $envelope['attempt_id']);
+            }
+        });
+
+        return $this->json($envelope);
     }
 
     public function start(Request $request, AttemptProtocol $protocol): JsonResponse

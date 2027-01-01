@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Domain\Tenancy\TenantContext;
+use App\Infrastructure\Crypto\OpaqueToken;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,58 @@ final class SchemaSecurityTest extends TestCase
             self::assertTrue($table->relrowsecurity && $table->relforcerowsecurity && $table->has_policy, $table->relname);
             self::assertTrue($table->has_org || $table->relname === 'organizations', $table->relname);
         }
+    }
+
+    /** Toute politique RLS hors du modèle standard est une exception à relire (ADR-021). */
+    public function test_rls_exceptions_are_exactly_the_reviewed_ones(): void
+    {
+        $policies = World::root()->select("SELECT c.relname AS t, p.polname AS name, p.polcmd AS cmd, p.polpermissive AS permissive, p.polroles = '{0}' AS everyone,
+            pg_get_expr(p.polqual, p.polrelid) AS visible, pg_get_expr(p.polwithcheck, p.polrelid) AS writable
+            FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid WHERE c.relnamespace = 'public'::regnamespace ORDER BY 1, 2");
+        $exceptions = [];
+        foreach ($policies as $p) {
+            $expected = '('.($p->t === 'organizations' ? 'id' : 'organization_id').' = guardian_tenant())';
+            if ($p->name === "{$p->t}_tenant") {
+                self::assertSame(['*', $expected, $expected], [$p->cmd, $p->visible, $p->writable], $p->t);
+
+                continue;
+            }
+            self::assertSame(['r', null], [$p->cmd, $p->writable], "{$p->name} doit rester en lecture seule");
+            $exceptions[$p->name] = (string) preg_replace('/\s+/', ' ', $p->visible);
+        }
+        self::assertSame([
+            'agent_credentials_possession' => "(token_hash = guardian_lookup('app.credential_hash'::text))",
+            'enrollment_tokens_possession' => "(token_hash = guardian_lookup('app.credential_hash'::text))",
+            'memberships_self' => "(user_id = (guardian_lookup('app.user_id'::text))::uuid)",
+            'organizations_self' => "(id IN ( SELECT memberships.organization_id FROM memberships WHERE (memberships.user_id = (guardian_lookup('app.user_id'::text))::uuid)))",
+        ], $exceptions);
+        // Ni vue, ni fonction privilégiée non relue, ni droit accordé à PUBLIC : autant de contournements possibles de la RLS.
+        self::assertSame([], World::root()->select("SELECT relname FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('v', 'm', 'f', 'p')"));
+        self::assertSame(['guardian_sync_registry'], array_column(World::root()->select("SELECT proname FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND prosecdef"), 'proname'));
+        self::assertSame([], World::root()->select("SELECT table_name FROM information_schema.role_table_grants WHERE table_schema = 'public' AND grantee = 'PUBLIC'"));
+    }
+
+    /** Une preuve ne montre que sa propre ligne, et seulement dans la table prévue. */
+    public function test_identity_proofs_reveal_only_the_proven_rows(): void
+    {
+        $a = $this->world->tenant('alpha');
+        $b = $this->world->tenant('beta');
+        $agent = $this->world->agent($a);
+        $this->world->agent($b);
+        $visible = fn (string $setting, string $value): array => DB::transaction(function () use ($setting, $value): array {
+            DB::select('SELECT set_config(?, ?, true)', [$setting, $value]);
+            $counts = [];
+            foreach (array_column(World::root()->select("SELECT relname FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relrowsecurity"), 'relname') as $table) {
+                $counts[$table] = DB::table($table)->count();
+            }
+
+            return array_filter($counts);
+        });
+        self::assertSame(['agent_credentials' => 1], $visible('app.credential_hash', OpaqueToken::hash($agent['token'])));
+        $own = $visible('app.user_id', $a->owner->id);
+        ksort($own);
+        self::assertSame(['memberships' => 1, 'organizations' => 1], $own);
+        self::assertSame([], $visible('app.credential_hash', '%'));
     }
 
     public function test_foreign_keys_between_tenant_tables_include_the_organization(): void

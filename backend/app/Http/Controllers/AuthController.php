@@ -31,7 +31,7 @@ final class AuthController
         $limits = ['login:'.hash('sha256', $email.'|'.$request->ip()) => 5, 'login-ip:'.$request->ip() => 30];
         foreach ($limits as $key => $max) {
             if (RateLimiter::tooManyAttempts($key, $max)) {
-                throw new Problem(429, 'RATE_LIMITED', 'Trop de tentatives de connexion');
+                throw new Problem(429, 'RATE_LIMITED', 'Trop de tentatives de connexion', retryAfter: max(1, RateLimiter::availableIn($key)));
             }
             RateLimiter::hit($key, 60);
         }

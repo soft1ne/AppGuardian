@@ -28,7 +28,7 @@ token_file: /token
 concurrency: 2
 shutdown_grace: 20s
 security:
-  allowed_job_types: [repository.scan, image.scan, diagnostic.ping]
+  allowed_job_types: [repository.scan, repository.discover, image.scan, diagnostic.ping]
   allowed_connections: [git, registre]
   allowed_git_hosts: [git.example]
   allowed_registry_hosts: [registre.example]
@@ -51,6 +51,7 @@ type fake struct {
 	rotate    func() (contracts.Secret, error)
 	expiry    time.Time
 	token     contracts.Secret
+	immediate bool
 }
 
 func (f *fake) log(format string, args ...any) {
@@ -101,6 +102,9 @@ func (f *fake) Claim(ctx context.Context, _, _ []string, wait time.Duration) ([]
 		return raw, nil
 	}
 	f.mu.Unlock()
+	if f.immediate {
+		return nil, nil
+	}
 	select {
 	case <-ctx.Done():
 		return nil, ctx.Err()
@@ -254,27 +258,32 @@ func TestAC08LocalRefusalsNeverReachAHandler(t *testing.T) {
 		"version de schéma inconnue":   {mission("diagnostic.ping", map[string]any{"nonce": "SYNTHETIC_nonce_0001"}, param("schema_version", 2)), "SCHEMA_UNSUPPORTED"},
 		"protocole inconnu":            {mission("diagnostic.ping", map[string]any{"nonce": "SYNTHETIC_nonce_0001"}, param("protocol_version", 2)), "SCHEMA_UNSUPPORTED"},
 		"type non autorisé":            {mission("connection.verify", map[string]any{"connection_id": "01800000-0000-7000-8000-000000000006"}, nil), "LOCAL_POLICY_DENIED"},
-		"limite excessive": {mission("diagnostic.ping", map[string]any{"nonce": "SYNTHETIC_nonce_0001"}, func(d map[string]any) {
-			d["limits"] = map[string]any{"max_input_bytes": 1 << 32, "max_artifact_bytes": 1, "cpu_seconds": 1}
-		}), "LOCAL_POLICY_DENIED"},
-		"traversée de répertoire": {scan(param("locator", map[string]any{"project_key": "../../etc/passwd", "commit": strings.Repeat("a", 40)})), "TARGET_FORBIDDEN"},
-		"chemin absolu":           {scan(param("locator", map[string]any{"project_key": "/etc/passwd", "commit": strings.Repeat("a", 40)})), "TARGET_FORBIDDEN"},
-		"ref piégée":              {scan(param("locator", map[string]any{"project_key": "a", "ref": "refs/heads/../../x"})), "TARGET_FORBIDDEN"},
-		"connexion inconnue":      {scan(param("connection_id", "01800000-0000-7000-8000-00000000ffff")), "TARGET_FORBIDDEN"},
-		"hôte hors allowlist":     {scan(param("connection_id", "01800000-0000-7000-8000-000000000008")), "TARGET_FORBIDDEN"},
-		"mauvaise nature d'hôte":  {scan(param("connection_id", "01800000-0000-7000-8000-000000000007")), "TARGET_FORBIDDEN"},
+		// Le schéma ne voit que le dernier « locator » ; un décodeur naïf fusionnerait les deux.
+		"clé dupliquée fusionnée":   {bytes.Replace(scan(nil), []byte(`"locator":{`), []byte(`"locator":{"project_key":"a b;$(id)","ref":"refs/heads/x y"},"locator":{`), 1), "SCHEMA_UNSUPPORTED"},
+		"clé dupliquée à la racine": {bytes.Replace(scan(nil), []byte(`"type":`), []byte(`"type":"diagnostic.ping","type":`), 1), "SCHEMA_UNSUPPORTED"},
+		"périmètre = URL":           {discover("scope_id", "https://evil.example/api"), "TARGET_FORBIDDEN"},
+		"périmètre = traversée":     {discover("scope_id", "groupe/../../admin"), "TARGET_FORBIDDEN"},
+		"périmètre encodé":          {discover("scope_id", "groupe%2f..%2fadmin"), "TARGET_FORBIDDEN"},
+		"curseur = URL":             {discover("cursor", "https://169.254.169.254/latest"), "TARGET_FORBIDDEN"},
+		"curseur = injection":       {discover("cursor", "x\r\nHost: evil"), "TARGET_FORBIDDEN"},
+		"traversée de répertoire":   {scan(param("locator", map[string]any{"project_key": "../../etc/passwd", "commit": strings.Repeat("a", 40)})), "TARGET_FORBIDDEN"},
+		"chemin absolu":             {scan(param("locator", map[string]any{"project_key": "/etc/passwd", "commit": strings.Repeat("a", 40)})), "TARGET_FORBIDDEN"},
+		"ref piégée":                {scan(param("locator", map[string]any{"project_key": "a", "ref": "refs/heads/../../x"})), "TARGET_FORBIDDEN"},
+		"connexion inconnue":        {scan(param("connection_id", "01800000-0000-7000-8000-00000000ffff")), "TARGET_FORBIDDEN"},
+		"hôte hors allowlist":       {scan(param("connection_id", "01800000-0000-7000-8000-000000000008")), "TARGET_FORBIDDEN"},
+		"mauvaise nature d'hôte":    {scan(param("connection_id", "01800000-0000-7000-8000-000000000007")), "TARGET_FORBIDDEN"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				f := &fake{queue: [][]byte{c.raw}}
-				handlers := []*handler{{kind: "repository.scan", run: ok(0)}, {kind: "diagnostic.ping", run: ok(0)}}
-				r := begin(t, f, handlers[0], handlers[1])
+				handlers := []*handler{{kind: "repository.scan", run: ok(0)}, {kind: "diagnostic.ping", run: ok(0)}, {kind: "repository.discover", run: ok(0)}}
+				r := begin(t, f, handlers[0], handlers[1], handlers[2])
 				synctest.Wait()
 				if !f.has("fail "+c.want+" false") || f.count("fail") != 1 {
 					t.Errorf("attendu %s : %v", c.want, f.calls)
 				}
-				if f.has("start") || handlers[0].ran()+handlers[1].ran() != 0 {
+				if f.has("start") || handlers[0].ran()+handlers[1].ran()+handlers[2].ran() != 0 {
 					t.Error("la mission a démarré")
 				}
 				r.finish(t, nil)
@@ -292,6 +301,31 @@ func TestAC08LocalRefusalsNeverReachAHandler(t *testing.T) {
 		}
 		r.finish(t, nil)
 	})
+}
+
+func discover(key, value string) []byte {
+	return mission("repository.discover", map[string]any{"connection_id": "01800000-0000-7000-8000-000000000006", "scope_id": "groupe/projets"}, func(d map[string]any) {
+		d["parameters"].(map[string]any)[key] = value
+	})
+}
+
+// Le handler reçoit le minimum entre limites demandées et limites locales (dossier 5.5).
+func TestLocalLimitsAlwaysWin(t *testing.T) {
+	c, err := config.Parse([]byte(strings.Replace(conf, "security:\n", "security:\n  max_input_bytes: 1000\n", 1)), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := mission("repository.discover", map[string]any{"connection_id": "01800000-0000-7000-8000-000000000006", "scope_id": "groupe"}, func(d map[string]any) {
+		d["limits"] = map[string]any{"max_input_bytes": 1 << 32, "max_artifact_bytes": 7, "cpu_seconds": 1}
+	})
+	job, _, err := contracts.ParseJob(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bounded, refused := policy.Apply(c, job)
+	if refused != nil || bounded.Limits.MaxInputBytes != 1000 || bounded.Limits.MaxArtifactBytes != 7 {
+		t.Fatal(refused, bounded.Limits)
+	}
 }
 
 func TestConcurrencyIsBoundedLocally(t *testing.T) {
@@ -462,6 +496,16 @@ func TestPauseAndClaimBackoff(t *testing.T) {
 		synctest.Wait()
 		if n := f.count("claim"); n < 10 || n > 30 {
 			t.Error("recul progressif absent", n)
+		}
+		r.finish(t, nil)
+
+		// Serveur sans place d'attente : réponses vides immédiates.
+		f = &fake{immediate: true}
+		r = begin(t, f, &handler{kind: "diagnostic.ping", run: ok(0)})
+		time.Sleep(time.Minute)
+		synctest.Wait()
+		if n := f.count("claim"); n < 6 || n > 13 {
+			t.Error("le serveur saturé est martelé", n)
 		}
 		r.finish(t, nil)
 	})

@@ -62,6 +62,13 @@ then ko "Trivy sans base échoue"; else ok "Trivy sans base échoue (code non nu
 check "Trivy sans base ne produit aucun rapport" test ! -s "$WORK/out/nodb/fs.json"
 
 # Sonde de confinement. La même sonde tourne aussi hors sandbox (contrôle positif).
+docker rm -f guardian-spike-neighbor >/dev/null 2>&1 || true
+docker run -d --rm --name guardian-spike-neighbor --entrypoint sh "$SPIKE_PROBE_IMAGE" -c 'echo joignable > /tmp/index.html; httpd -f -p 8080 -h /tmp' >/dev/null
+trap 'docker rm -f guardian-spike-neighbor >/dev/null 2>&1; rm -rf "$WORK"' EXIT
+NEIGHBOR=$(docker inspect -f '{{.NetworkSettings.IPAddress}}' guardian-spike-neighbor 2>/dev/null || true)
+[ -n "$NEIGHBOR" ] || NEIGHBOR=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' guardian-spike-neighbor)
+# Secret présent dans l'environnement du lanceur : il ne doit pas traverser.
+export GUARDIAN_LAUNCHER_SECRET="LAUNCHER_$RANDOM$RANDOM"
 PROBE='
   r() { if "$@" >/dev/null 2>&1; then echo "$N=POSSIBLE"; else echo "$N=refuse"; fi; }
   N=ecrire_rootfs r touch /etc/x; N=ecrire_input r touch /input/repository/x
@@ -70,12 +77,27 @@ PROBE='
   N=docker_sock r ls /var/run/docker.sock; N=mount r mount -t tmpfs none /mnt
   N=exec_tmp r sh -c "cp /bin/busybox /tmp/busybox && /tmp/busybox true"
   N=interface_reseau r sh -c "ip -o link | grep -qv LOOPBACK"
+  N=voisin_tcp r wget -T3 -qO- http://'"$NEIGHBOR"':8080/; N=mknod r mknod /tmp/sda b 8 0
+  N=secrets_montes r sh -c "ls -A /run/secrets /var/run/secrets /root/.docker /root/.ssh 2>/dev/null | grep -q ."
+  echo "environnement=$(env | cut -d= -f1 | grep -vE "^(PATH|HOME|HOSTNAME|PWD|SHLVL|N)$" | sort | tr "\\n" ,)"
+  echo "interfaces=$(sed 1,2d /proc/net/dev | cut -d: -f1 | tr -d " " | sort | tr "\\n" ,)"
+  echo "routes=$(sed 1d /proc/net/route 2>/dev/null | wc -l)"
+  echo "processus_visibles=$(ls /proc | grep -cE "^[0-9]+$")"
+  echo "montages=$(cut -d" " -f2 /proc/mounts | grep -vE "^/(proc|sys|dev)(/|$)" | sort | tr "\\n" ,)"
   echo "uid=$(id -u)"; echo "capeff=$(grep CapEff /proc/self/status | tr -d "\t " )"; uname -r'
 sandbox "$WORK/out/probe" --entrypoint sh "$SPIKE_PROBE_IMAGE" -c "$PROBE" > "$EVID/sandbox-probe.txt"
 docker run --rm --privileged -v "$WORK/host-secret:$WORK/host-secret:ro" -v "$IN:/input/repository" \
   --entrypoint sh "$SPIKE_PROBE_IMAGE" -c "mkdir -p /mnt; $PROBE" > "$WORK/control.txt"; rm -f "$IN/x"
-check "contrôle positif : la sonde détecte un conteneur non confiné" test "$(grep -cE '^(ecrire_rootfs|ecrire_input|lien_hote|mount|exec_tmp|interface_reseau)=POSSIBLE' "$WORK/control.txt")" = 6
-check "sonde : aucune évasion possible" bash -c "! grep -q POSSIBLE '$EVID/sandbox-probe.txt' && [ \$(grep -c =refuse '$EVID/sandbox-probe.txt') = 10 ]"
+check "contrôle positif : la sonde détecte un conteneur non confiné" test "$(grep -cE '^(ecrire_rootfs|ecrire_input|lien_hote|mount|exec_tmp|interface_reseau|voisin_tcp|mknod)=POSSIBLE' "$WORK/control.txt")" = 8
+check "sonde : aucune évasion possible" bash -c "! grep -q POSSIBLE '$EVID/sandbox-probe.txt' && [ \$(grep -c =refuse '$EVID/sandbox-probe.txt') = 13 ]"
+check "sonde : aucune variable d'environnement inattendue, secret du lanceur absent" bash -c "grep -qx 'environnement=' '$EVID/sandbox-probe.txt' && ! grep -rqF '$GUARDIAN_LAUNCHER_SECRET' '$EVID/sandbox-probe.txt' '$WORK/out'"
+check "sonde : seule la boucle locale existe, aucune route" bash -c "grep -qxE 'interfaces=(lo,)?' '$EVID/sandbox-probe.txt' && grep -qx 'routes=0' '$EVID/sandbox-probe.txt'"
+check "sonde : seuls les montages prévus sont visibles" grep -qx 'montages=/,/etc/hostname,/etc/hosts,/etc/resolv.conf,/input/image,/input/repository,/output,/tmp,' "$EVID/sandbox-probe.txt"
+check "noyau gVisor et non celui de l'hôte" bash -c "! grep -qxF \"\$(uname -r)\" '$EVID/sandbox-probe.txt'"
+for image in "$TRIVY_IMAGE" "$SYFT_IMAGE" "$GITLEAKS_IMAGE"; do
+  echo "${image%%@*} : $(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$image" | cut -d= -f1 | sort | tr '\n' ' ')"
+done > "$EVID/scanner-environment.txt"
+check "images des scanners : aucune variable évoquant un secret" bash -c "! grep -qiE 'token|secret|password|key|proxy' '$EVID/scanner-environment.txt'"
 check "sonde : non-root sans capability" grep -q 'CapEff:0000000000000000' "$EVID/sandbox-probe.txt"
 # Dépassement de ressources : tué, pas de blocage.
 if sandbox "$WORK/out/probe" --memory 64m --memory-swap 64m --entrypoint sh "$SPIKE_PROBE_IMAGE" -c 'x=$(head -c 300000000 /dev/zero | tr "\0" a); echo survived' 2>/dev/null | grep -q survived

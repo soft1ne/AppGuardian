@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -111,6 +112,10 @@ func ParseJob(raw []byte) (job Job, ref *Ref, err error) {
 	if err = Validate("job-envelope.v1.json", raw); err != nil {
 		return Job{}, ref, fmt.Errorf("enveloppe non conforme : %w", err)
 	}
+	// Une clé répétée serait validée par le schéma dans une version et lue par un handler dans une autre.
+	if err = uniqueKeys(json.NewDecoder(bytes.NewReader(raw))); err != nil {
+		return Job{}, ref, err
+	}
 	// La validation conditionnelle ne couvre que les versions connues : une autre version est refusée ici.
 	if err = json.Unmarshal(raw, &job); err != nil {
 		return Job{}, ref, err
@@ -119,4 +124,35 @@ func ParseJob(raw []byte) (job Job, ref *Ref, err error) {
 		return Job{}, ref, fmt.Errorf("version de schéma %d inconnue", job.SchemaVersion)
 	}
 	return job, ref, nil
+}
+
+// uniqueKeys parcourt une valeur JSON et refuse tout objet contenant deux fois la même clé.
+func uniqueKeys(d *json.Decoder) error {
+	token, err := d.Token()
+	if err != nil {
+		return err
+	}
+	open, ok := token.(json.Delim)
+	if !ok {
+		return nil
+	}
+	seen := map[string]bool{}
+	for d.More() {
+		if open == '{' {
+			key, err := d.Token()
+			if err != nil {
+				return err
+			}
+			if name, _ := key.(string); seen[name] {
+				return errors.New("clé JSON dupliquée")
+			} else {
+				seen[name] = true
+			}
+		}
+		if err := uniqueKeys(d); err != nil {
+			return err
+		}
+	}
+	_, err = d.Token()
+	return err
 }

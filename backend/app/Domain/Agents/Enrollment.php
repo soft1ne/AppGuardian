@@ -111,7 +111,8 @@ final class Enrollment
     public function rotate(AgentIdentity $identity): array
     {
         return $this->context->run($identity->organizationId, function () use ($identity): array {
-            $this->assertActive($identity);
+            // Verrou exclusif : deux rotations simultanées ne laissent qu'un seul successeur.
+            $this->assertActive($identity, forUpdate: true);
             // Un remplaçant déjà émis mais non confirmé (réponse perdue) est révoqué.
             DB::update(
                 'UPDATE agent_credentials SET revoked_at = clock_timestamp() WHERE agent_id = ? AND id <> ? AND revoked_at IS NULL',
@@ -173,7 +174,9 @@ final class Enrollment
             'SELECT status FROM agents WHERE id = ? AND pool_id = ? '.($forUpdate ? 'FOR UPDATE' : 'FOR SHARE'),
             [$identity->agentId, $identity->poolId],
         );
-        if ($row?->status !== 'active') {
+        // Seconde requête volontaire : elle voit une révocation validée pendant l'attente du verrou.
+        $valid = DB::selectOne('SELECT 1 FROM agent_credentials WHERE id = ? AND agent_id = ? AND revoked_at IS NULL AND expires_at > clock_timestamp()', [$identity->credentialId, $identity->agentId]);
+        if ($row?->status !== 'active' || $valid === null) {
             throw new Problem(401, 'UNAUTHENTICATED', 'Jeton agent invalide, expiré ou révoqué');
         }
     }

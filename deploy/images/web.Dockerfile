@@ -15,6 +15,7 @@ RUN cd frontend && node_modules/.bin/vue-tsc --noEmit && node_modules/.bin/vite 
 
 FROM ${NGINX_IMAGE}
 COPY deploy/images/web/nginx.conf /etc/nginx/nginx.conf
+COPY deploy/images/web/no-trusted-proxy.conf /etc/nginx/trusted/proxy.conf
 COPY --from=build /src/frontend/dist /usr/share/nginx/html
 USER 101:101
 EXPOSE 8080

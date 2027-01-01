@@ -143,11 +143,14 @@ async function main() {
   ok(enrollAgent('agent-2', await tokenFromUi()).status === 0, 'agent-1 tué par SIGKILL pendant A2, agent-2 enregistré');
   startAgent('agent-2');
   await ui.goto(`${origin}/o/${a.org}/jobs/${a2}`);
-  const recovered = await status(a2, 'succeeded', 50);
-  ok(recovered.attempts.length === 2 && recovered.attempts[0].generation === 2 && recovered.attempts[0].agent_name === 'agent-2' && recovered.attempts[1].status === 'expired' && recovered.attempts[1].error_code === 'WORKER_LOST',
-    'A2 reprise par agent-2 en génération 2 après expiration du bail');
+  const recovered = await status(a2, 'succeeded', 75);
+  // L'attente longue de l'agent mort vit encore jusqu'à 25 s côté serveur et peut reprendre la mission : elle la perd aussitôt, sans l'exécuter.
+  const [winner, ...lostAttempts] = recovered.attempts;
+  ok(winner.agent_name === 'agent-2' && winner.generation === recovered.attempts.length && lostAttempts.length >= 1
+    && lostAttempts.every((x) => x.agent_name === 'agent-1' && x.status === 'expired' && x.error_code === 'WORKER_LOST') && lostAttempts.filter((x) => x.started_at).length === 1,
+    `A2 reprise par agent-2 en génération ${winner.generation} ; agent-1 ne l'a démarrée qu'une fois`);
   await ui.getByTestId('job-status').getByText('Réussie').waitFor({ timeout: 20_000 });
-  await ui.getByText('Agent perdu').waitFor();
+  await ui.getByText('Agent perdu').first().waitFor();
   ok(true, 'l\'interface affiche les deux tentatives sans rechargement');
   await ui.screenshot({ path: `${work}/2-reprise.png` });
 
@@ -160,6 +163,27 @@ async function main() {
   await login(beta, 'owner@beta.example');
   const enrolled = async (page, t, name) => (await machine('x', 'enroll', { enrollment_token: (await call(page, 'POST', `/orgs/${t.org}/pools/${t.pool}/enrollment-tokens`, {})).body.data.token, name, protocol_version: 1, version: 'e2e', capabilities: ['diagnostic.ping.v1'] })).body.token;
   const [old, fresh, foreign] = [await enrolled(ui, a, 'ancien'), await enrolled(ui, a, 'nouveau'), await enrolled(beta, b, 'tenant-b')];
+  // Un agent compromis ouvre 80 attentes longues : le reste de l'installation doit rester disponible.
+  const flood = Array.from({ length: 80 }, () => machine(old, 'jobs/claim', { capacity: 1, job_types: ['diagnostic.ping'], capabilities: ['diagnostic.ping.v1'], supported_schema_versions: [1], wait_seconds: 6 }).catch(() => ({ status: 429 })));
+  await sleep(1500);
+  const asked = Date.now();
+  const others = await Promise.all([call(ui, 'GET', `/orgs/${a.org}/overview`), call(beta, 'GET', `/orgs/${b.org}/overview`), claim(foreign)]);
+  ok(others[0].status === 200 && others[1].status === 200 && others[2].status === 204 && Date.now() - asked < 2000, `80 attentes longues d'un seul agent : interface et autre tenant répondent en ${Date.now() - asked} ms`);
+  ok((await Promise.all(flood)).filter((r) => r.status === 429).length >= 60, 'demandes excédentaires de cet agent refusées (429)');
+
+  // Un agent coupé pendant son attente longue ne doit pas retenir la mission créée ensuite.
+  const cut = new AbortController();
+  const orphan = fetch(`${origin}/api/v1/agents/jobs/claim`, { method: 'POST', signal: cut.signal, headers: { Authorization: `Bearer ${old}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ capacity: 1, job_types: ['diagnostic.ping'], capabilities: ['diagnostic.ping.v1'], supported_schema_versions: [1], wait_seconds: 20 }) }).catch(() => null);
+  await sleep(1000);
+  cut.abort();
+  await orphan;
+  const a0 = ping(a, 0);
+  await until('attente fantôme servie puis mission rendue', async () => (await job(a0)).status === 'retry_wait', 10);
+  const requeued = await until('mission reprise', async () => (await claim(fresh)).body, 25);
+  await act(fresh, requeued, 'start');
+  await act(fresh, requeued, 'complete', { result: { schema_version: 1, nonce: requeued.parameters.nonce }, artifact_ids: [] });
+  ok(requeued.generation === 2 && (await job(a0)).status === 'succeeded', `agent coupé pendant son attente : mission exécutée par un autre (génération ${requeued.generation})`);
+
   const a3 = ping(a, 0);
   ok((await claim(foreign)).status === 204, 'l\'agent du tenant B ne reçoit pas la mission de A');
   const lost = (await claim(old)).body;
@@ -184,7 +208,7 @@ async function main() {
   compose('start', 'redis');
   await until('outbox vidée', () => unpublished() === 0, 60);
   const effects = compose('exec', '-T', 'db', 'psql', '-U', 'guardian_bootstrap', '-d', 'guardian', '-tAc', "SELECT max(n) || ' ' || count(*) FROM (SELECT count(*) AS n FROM audit_logs WHERE action = 'job.succeeded.published' GROUP BY resource_id) t").stdout;
-  ok(effects === '1 4', 'Redis revenu : chaque effet publié exactement une fois');
+  ok(effects === '1 5', 'Redis revenu : chaque effet publié exactement une fois');
 
   const a5 = ping(a, 120);
   await status(a5, 'running');

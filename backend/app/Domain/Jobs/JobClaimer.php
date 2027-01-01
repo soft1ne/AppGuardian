@@ -20,6 +20,7 @@ final class JobClaimer
         private readonly JobTypeRegistry $types,
         private readonly Enrollment $enrollment,
         private readonly Audit $audit,
+        private readonly AttemptOutcome $outcome,
     ) {}
 
     /**
@@ -59,6 +60,27 @@ final class JobClaimer
             );
 
             return $job === null ? null : $this->lease($identity, $job);
+        });
+    }
+
+    /**
+     * La réponse n'a pas atteint l'agent : il ignore le jeton du bail et personne ne peut exécuter la mission.
+     * Elle est replanifiée sans attendre l'expiration. Sans effet si la tentative a démarré : l'agent l'avait donc reçue.
+     */
+    public function undelivered(AgentIdentity $identity, string $jobId, string $attemptId): bool
+    {
+        return $this->context->run($identity->organizationId, function () use ($identity, $jobId, $attemptId): bool {
+            $job = DB::selectOne("SELECT id, attempts_count, max_attempts, cancellation_requested_at FROM jobs WHERE id = ? AND current_attempt_id = ? AND status = 'leased' FOR UPDATE", [$jobId, $attemptId]);
+            $attempt = DB::selectOne("SELECT 1 FROM job_attempts WHERE id = ? AND agent_id = ? AND status = 'leased' FOR UPDATE", [$attemptId, $identity->agentId]);
+            if ($job === null || $attempt === null) {
+                return false;
+            }
+            $status = $job->cancellation_requested_at !== null
+                ? $this->outcome->cancelled($job, $attemptId)
+                : $this->outcome->failed($job, $attemptId, 'expired', 'WORKER_LOST', null, true);
+            $this->audit->system('jobs.claim_undelivered', 'job', $jobId, ['attempt_id' => $attemptId, 'job_status' => $status]);
+
+            return true;
         });
     }
 

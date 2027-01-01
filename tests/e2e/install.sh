@@ -30,3 +30,14 @@ code=$(curl -sS -o "$dir/login" -w '%{http_code}' -H "Cookie: $cookies" -H "X-XS
 echo "OK connexion du propriétaire, cookie Secure"
 for m in $(dc exec -T api env | grep -iE '^(DB_|REDIS_|APP_KEY|.*PASSWORD)' | grep -v _FILE= | grep -iE 'PASSWORD|APP_KEY' || true); do fail "secret en variable d'environnement"; done
 echo "OK aucun secret en clair dans l'environnement"
+attempt() { # connexion anonyme complète, avec une adresse annoncée par le client
+  rm -f "$jar"; curl -fsS -c "$jar" "$base/api/v1/auth/csrf" -o /dev/null
+  cookies=$(awk 'NF>=7 {sub(/^#HttpOnly_/, ""); printf "%s=%s; ", $6, $7}' "$jar"); xsrf=$(awk '$6 == "XSRF-TOKEN" {print $7}' "$jar" | sed 's/%3D/=/g')
+  [ "$(curl -sS -o /dev/null -w '%{http_code}' -H "Cookie: $cookies" -H "X-XSRF-TOKEN: $xsrf" -H 'X-Forwarded-For: 203.0.113.9' -H 'Content-Type: application/json' -d '{"email":"inconnu@install.example","password":"SYNTHETIC"}' "$base/api/v1/auth/login")" = 401 ] || fail "échec de connexion attendu"
+}
+seen() { dc logs --no-log-prefix api 2>&1 | grep -c 'login_failed.*203\.0\.113\.9' || true; }
+attempt; [ "$(seen)" = 0 ] || fail "X-Forwarded-For d'un client cru par défaut"
+printf 'set_real_ip_from 0.0.0.0/0; # test uniquement\nreal_ip_header X-Forwarded-For;\n' > "$dir/proxy.conf"; chmod 755 "$dir"; chmod 644 "$dir/proxy.conf"
+GUARDIAN_TRUSTED_PROXY_CONF=$dir/proxy.conf dc up -d --wait web >/dev/null 2>&1 || fail "proxy de confiance"
+attempt; [ "$(seen)" = 1 ] || fail "adresse du client perdue derrière le proxy de confiance"
+echo "OK X-Forwarded-For ignoré par défaut, lu derrière un proxy déclaré"

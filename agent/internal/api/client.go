@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -25,6 +26,11 @@ import (
 const (
 	maxResponse    = 1 << 20
 	requestTimeout = 15 * time.Second
+)
+
+var (
+	agentToken  = regexp.MustCompile(`^agt_[A-Za-z0-9_-]{43,128}$`)
+	problemCode = regexp.MustCompile(`^[A-Z0-9_]{1,64}$`)
 )
 
 // Problem est une réponse d'erreur du serveur (RFC 9457).
@@ -152,6 +158,9 @@ func (c *Client) post(ctx context.Context, path string, timeout time.Duration, b
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		p := &Problem{Status: resp.StatusCode}
 		_ = json.Unmarshal(data, p)
+		if !problemCode.MatchString(p.Code) {
+			p.Code = "" // texte du serveur : jamais recopié tel quel dans les journaux
+		}
 		return p
 	}
 	if len(data) > maxResponse {
@@ -179,6 +188,10 @@ func (c *Client) Rotate(ctx context.Context) (contracts.Secret, error) {
 		Token contracts.Secret `json:"token"`
 	}
 	err := c.post(ctx, "rotate-token", requestTimeout, struct{}{}, &out)
+	if err == nil && !agentToken.MatchString(out.Token.Reveal()) {
+		// Adopter ce jeton couperait l'agent ; l'ancien reste valable pendant le recouvrement.
+		return "", errors.New("jeton de rotation invalide")
+	}
 	return out.Token, err
 }
 

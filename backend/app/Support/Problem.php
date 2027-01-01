@@ -18,6 +18,7 @@ final class Problem extends RuntimeException
         public readonly string $title,
         public readonly ?string $detail = null,
         public readonly array $errors = [],
+        public readonly ?int $retryAfter = null,
     ) {
         parent::__construct($problemCode);
     }
@@ -54,6 +55,6 @@ final class Problem extends RuntimeException
             $body['errors'] = $this->errors;
         }
 
-        return new JsonResponse($body, $this->status, ['Content-Type' => 'application/problem+json']);
+        return new JsonResponse($body, $this->status, ['Content-Type' => 'application/problem+json'] + ($this->retryAfter === null ? [] : ['Retry-After' => (string) $this->retryAfter]));
     }
 }

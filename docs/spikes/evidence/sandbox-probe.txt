@@ -8,6 +8,14 @@ docker_sock=refuse
 mount=refuse
 exec_tmp=refuse
 interface_reseau=refuse
+voisin_tcp=refuse
+mknod=refuse
+secrets_montes=refuse
+environnement=
+interfaces=lo,
+routes=0
+processus_visibles=4
+montages=/,/etc/hostname,/etc/hosts,/etc/resolv.conf,/input/image,/input/repository,/output,/tmp,
 uid=65532
 capeff=CapEff:0000000000000000
 4.19.0-gvisor
