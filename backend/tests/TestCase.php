@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\World;
 
@@ -64,6 +65,11 @@ abstract class TestCase extends BaseTestCase
 
     public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
     {
+        // Chaque requête part d'un contexte neuf, comme en production : Laravel garde sinon le contrôleur dans la route.
+        $this->app->forgetScopedInstances();
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            $route->flushController();
+        }
         $response = parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
         $this->assertMatchesContract($response);
 

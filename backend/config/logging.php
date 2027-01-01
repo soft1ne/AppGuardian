@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\ScrubLogs;
 use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
@@ -16,7 +17,8 @@ return [
             'handler_with' => ['stream' => 'php://stderr'],
             'formatter' => JsonFormatter::class,
             'formatter_with' => ['includeStacktraces' => false],
-            'processors' => [PsrLogMessageProcessor::class],
+            // Ordre Monolog : le dernier déclaré s'exécute en premier. Les valeurs sont donc interpolées puis expurgées.
+            'processors' => [ScrubLogs::class, PsrLogMessageProcessor::class],
         ],
         'null' => ['driver' => 'monolog', 'handler' => NullHandler::class],
         'emergency' => ['path' => storage_path('logs/laravel.log')],

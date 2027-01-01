@@ -79,7 +79,7 @@ final class PortfolioTest extends TestCase
         $t = $this->world->tenant('alpha');
         $this->world->agent($t);
         $this->world->job($t);
-        $this->actingAs($t->owner)->getJson($t->url('overview'))->assertOk()->assertJsonPath('data.assessment', 'not_evaluated')
+        $this->actingAs($t->owner)->getJson($t->url('overview'))->assertOk()->assertJsonPath('data.compliance', 'not_evaluated')->assertJsonPath('data.sources', ['not_evaluated' => 1])
             ->assertJsonPath('data.jobs.pending', 1)->assertJsonPath('data.agents', ['online' => 0, 'offline' => 1, 'revoked' => 0]);
     }
 

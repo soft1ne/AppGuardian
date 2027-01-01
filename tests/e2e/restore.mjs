@@ -41,7 +41,7 @@ const machine = async (token, path, body, method = 'POST') => {
 const claimBody = { capacity: 1, job_types: ['diagnostic.ping'], capabilities: ['diagnostic.ping.v1'], supported_schema_versions: [1], wait_seconds: 0 };
 const beat = { version: '1', capabilities: ['diagnostic.ping.v1'], capacity: 2, active_attempts: [] };
 const act = (token, l, verb, body = {}) => machine(token, `jobs/${l.job_id}/attempts/${l.attempt_id}/${verb}`, { generation: l.generation, lease_token: l.lease_token, ...body });
-const login = async () => {
+const login = async (email = 'owner@alpha.example', secret = password) => {
   const jar = {};
   const call = async (path, body) => {
     const r = await fetch(`${origin}/api/v1${path}`, { method: body ? 'POST' : 'GET', headers: { Accept: 'application/json', 'Content-Type': 'application/json', Cookie: Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; '), 'X-XSRF-TOKEN': decodeURIComponent(jar['XSRF-TOKEN'] ?? '') }, body: body && JSON.stringify(body) });
@@ -49,7 +49,7 @@ const login = async () => {
     return { status: r.status, body: r.status === 204 ? null : await r.json() };
   };
   await call('/auth/csrf');
-  return { call, result: await call('/auth/login', { email: 'owner@alpha.example', password }) };
+  return { call, result: await call('/auth/login', { email, password: secret }) };
 };
 // Empreinte du contenu de chaque table, indépendante de l'ordre physique.
 const TABLES = "SELECT string_agg(format('SELECT %L, count(*), coalesce(md5(string_agg(t::text, E''\\n'' ORDER BY t::text)), '''') FROM %I t', relname, relname), ' UNION ALL ' ORDER BY relname) || ' ORDER BY 1' FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'";
@@ -106,6 +106,8 @@ async function main() {
   // --- Après la sauvegarde : révocation que la restauration va oublier, puis perte de l'hôte.
   A.php(`app(App\\Domain\\Tenancy\\TenantContext::class)->run('${org}', fn () => app(App\\Domain\\Agents\\Enrollment::class)->revoke('${stolen.agent_id}', 'SYNTHETIC'));`);
   ok((await machine(stolen.token, 'heartbeat', beat)).status === 401, 'agent volé révoqué après la sauvegarde');
+  A.compose(['exec', '-T', 'api', 'php', 'artisan', 'guardian:disable-user', 'viewer@alpha.example']);
+  ok((await login('viewer@alpha.example')).result.status !== 200, 'compte fermé après la sauvegarde');
   A.compose(['down', '-v', '-t', '2']);
 
   // --- Restauration
@@ -120,14 +122,21 @@ async function main() {
   B.compose(['up', '-d', '--wait', '--wait-timeout', '120', 'web']);
   await new Promise((r) => setTimeout(r, 500)); // les connexions vers l'installation A, fermées, quittent le pool de fetch
   ok((await machine(stolen.token, 'heartbeat', beat)).status === 200, 'DANGER démontré : sans neutralisation, l\'agent révoqué redevient valide');
+  ok((await login('viewer@alpha.example')).result.status === 200, 'DANGER démontré : le compte fermé se rouvre aussi, avec son ancien mot de passe');
+  B.psql("UPDATE organization_storage SET used_bytes = used_bytes + 1000"); // compteur faussé : doit être recalculé
   B.psql(readFileSync(`${root}/deploy/scripts/after-restore.sql`, 'utf8'));
+  ok((await login('viewer@alpha.example')).result.status !== 200 && (await login()).result.status !== 200, 'après neutralisation : aucun compte ne peut se connecter');
   ok((await machine(stolen.token, 'heartbeat', beat)).status === 401 && (await machine(good.token, 'heartbeat', beat)).status === 401, 'après neutralisation : toutes les identités machine exigent un réenrôlement');
   ok((await before.call('/me')).status === 401, 'les sessions d\'avant la perte sont fermées');
   B.compose(['up', '-d', '--wait', '--wait-timeout', '120']);
   const minutes = ((Date.now() - t0) / 1000).toFixed(0);
 
-  const after = await login();
-  ok(after.result.status === 200, 'connexion avec le compte restauré');
+  const renewed = `SYNTHETIC-${crypto.randomUUID()}`;
+  const reopened = B.php(`$t = new Symfony\\Component\\Console\\Tester\\CommandTester(tap(app(App\\Console\\Commands\\DisableUserCommand::class))->setLaravel(app())); $t->setInputs(['${renewed}', '${renewed}']); $t->execute(['email' => 'owner@alpha.example', '--undo' => true, '--new-password' => true]); echo $t->getDisplay();`);
+  const after = await login('owner@alpha.example', renewed);
+  ok(reopened.includes('owner sur alpha') && after.result.status === 200 && (await login()).result.status !== 200, 'compte légitime rouvert un par un : droits affichés, ancien mot de passe refusé');
+  ok((await login('viewer@alpha.example')).result.status !== 200, 'le compte fermé le reste');
+  ok(B.psql("SELECT bool_and(used_bytes = (SELECT coalesce(sum(size_bytes), 0) FROM artifacts a WHERE a.organization_id = s.organization_id AND a.state <> 'expired')) FROM organization_storage s") === 't', 'stockage utilisé recalculé');
   const beta = B.psql("SELECT id FROM organizations WHERE slug = 'beta'");
   ok((await after.call(`/orgs/${beta}/applications`)).status === 404 && (await after.call(`/orgs/${org}/applications`)).body.data.length > 0, 'isolation entre organisations conservée');
   ok(B.psql('SET ROLE guardian_app; SELECT count(*) FROM applications') === '0', 'rôle applicatif sans contexte : aucune ligne');

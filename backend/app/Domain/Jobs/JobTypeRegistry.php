@@ -13,10 +13,14 @@ final class JobTypeRegistry
     private const array CONTRACT_TYPES = ['connection.verify', 'repository.discover', 'repository.scan', 'image.scan', 'sbom.rescan', 'eol.evaluate'];
 
     /** @var array<string, JobType> */
-    private array $types = [];
+    private array $types;
 
     public function __construct(string $environment, bool $developmentTypes)
     {
+        $this->types = [
+            'connection.verify' => new JobType('connection.verify', 1, [], 120, 'jobs/connection.verify.v1.json', 'results/connection.verify.v1.json'),
+            'repository.scan' => new JobType('repository.scan', 1, ['git.fetch.v1', 'trivy.fs.v1', 'syft.dir.v1', 'gitleaks.dir.v1'], 1800, 'jobs/repository.scan.v1.json', 'results/scan-result.v2.json'),
+        ];
         // Double verrou : environnement de développement ET option explicite. Le code est absent de l'image de production.
         if ($developmentTypes && in_array($environment, ['local', 'testing'], true) && class_exists(DiagnosticPing::class)) {
             $this->types['diagnostic.ping'] = DiagnosticPing::definition();

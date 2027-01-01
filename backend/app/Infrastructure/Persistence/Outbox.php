@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence;
 
 use App\Domain\Audit\Audit;
+use App\Domain\Inventory\JobEvents;
 use App\Domain\Tenancy\TenantContext;
 use App\Domain\Tenancy\TenantDirectory;
 use App\Jobs\PublishOutboxEvent;
@@ -23,6 +24,7 @@ final class Outbox
         private readonly TenantContext $context,
         private readonly TenantDirectory $tenants,
         private readonly Audit $audit,
+        private readonly JobEvents $effects,
     ) {}
 
     /** @param array<string, string> $payload identifiants uniquement */
@@ -57,17 +59,39 @@ final class Outbox
         }, inTransaction: false);
     }
 
-    /** Exécute l'effet au plus une fois. Retourne faux si l'événement est déjà publié ou inconnu. */
+    /** Exécute l'effet au plus une fois. Retourne faux si l'événement est déjà publié, inconnu, en cours ailleurs ou à reprendre. */
     public function publish(string $organizationId, string $eventId): bool
     {
+        try {
+            return $this->attempt($organizationId, $eventId);
+        } catch (Throwable $e) {
+            // Le message d'une exception SQL contient les valeurs traitées : seule sa nature est journalisée.
+            Log::error('outbox_effect_failed', ['event_id' => $eventId, 'exception' => $e::class, 'code' => (string) $e->getCode(), 'at' => basename($e->getFile()).':'.$e->getLine()]);
+            $this->context->run($organizationId, function () use ($eventId): void {
+                $event = DB::selectOne('SELECT payload FROM outbox_events WHERE id = ? AND published_at IS NULL FOR UPDATE SKIP LOCKED', [$eventId]);
+                if ($event !== null) {
+                    $this->effects->failed(json_decode($event->payload, true, 8, JSON_THROW_ON_ERROR));
+                }
+            });
+
+            return false;
+        }
+    }
+
+    private function attempt(string $organizationId, string $eventId): bool
+    {
         return $this->context->run($organizationId, function () use ($eventId): bool {
-            $event = DB::selectOne('SELECT id, event_type, payload FROM outbox_events WHERE id = ? AND published_at IS NULL FOR UPDATE', [$eventId]);
+            $event = DB::selectOne('SELECT id, event_type, payload FROM outbox_events WHERE id = ? AND published_at IS NULL FOR UPDATE SKIP LOCKED', [$eventId]);
             if ($event === null) {
                 return false;
             }
             /** @var array<string, string> $payload */
             $payload = json_decode($event->payload, true, 8, JSON_THROW_ON_ERROR);
-            // Effet de la phase 2. L'ingestion normalisée des résultats s'ajoutera ici en phase 3.
+            if (! $this->effects->apply($event->event_type, $payload)) {
+                DB::update('UPDATE outbox_events SET available_at = clock_timestamp() + make_interval(secs => 5) WHERE id = ?', [$eventId]);
+
+                return false;
+            }
             $this->audit->system($event->event_type.'.published', 'job', $payload['job_id'] ?? null, $payload);
             DB::update('UPDATE outbox_events SET published_at = clock_timestamp() WHERE id = ?', [$eventId]);
 

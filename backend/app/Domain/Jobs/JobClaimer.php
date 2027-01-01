@@ -40,23 +40,20 @@ final class JobClaimer
                 return null;
             }
             // Seules les capacités à la fois enregistrées et annoncées comptent.
-            $types = $this->types->claimable(
-                $jobTypes,
-                json_decode($pool->allowed_job_types, true, 8, JSON_THROW_ON_ERROR),
-                array_values(array_intersect($capabilities, json_decode($agent->capabilities, true, 8, JSON_THROW_ON_ERROR))),
-                $schemaVersions,
-            );
+            $proven = array_values(array_intersect($capabilities, json_decode($agent->capabilities, true, 8, JSON_THROW_ON_ERROR)));
+            $types = $this->types->claimable($jobTypes, json_decode($pool->allowed_job_types, true, 8, JSON_THROW_ON_ERROR), $proven, $schemaVersions);
             if ($types === []) {
                 return null;
             }
             $job = DB::selectOne(
-                "SELECT id, type, schema_version, parameters, timeout_seconds, lease_generation FROM jobs
+                "SELECT id, type, schema_version, parameters, timeout_seconds, lease_generation, required_capability FROM jobs
                  WHERE organization_id = ? AND pool_id = ? AND status = 'pending' AND available_at <= clock_timestamp()
                    AND attempts_count < max_attempts AND cancellation_requested_at IS NULL
                    AND type = ANY(ARRAY(SELECT jsonb_array_elements_text(?::jsonb)))
+                   AND (required_capability IS NULL OR required_capability = ANY(ARRAY(SELECT jsonb_array_elements_text(?::jsonb))))
                  ORDER BY priority DESC, available_at, created_at, id
                  FOR UPDATE SKIP LOCKED LIMIT 1",
-                [$identity->organizationId, $identity->poolId, json_encode($types, JSON_THROW_ON_ERROR)],
+                [$identity->organizationId, $identity->poolId, json_encode($types, JSON_THROW_ON_ERROR), json_encode($proven, JSON_THROW_ON_ERROR)],
             );
 
             return $job === null ? null : $this->lease($identity, $job);
@@ -127,7 +124,7 @@ final class JobClaimer
             'lease_expires_at' => $attempt->lease_expires_at,
             'hard_deadline_at' => $attempt->hard_deadline_at,
             'server_time' => $attempt->claimed_at,
-            'required_capabilities' => $this->types->get($job->type)->capabilities ?? [],
+            'required_capabilities' => array_values(array_filter([...$this->types->get($job->type)->capabilities ?? [], $job->required_capability])),
             'parameters' => json_decode($job->parameters, false, 64, JSON_THROW_ON_ERROR),
             'limits' => config('guardian.jobs.limits'),
         ];

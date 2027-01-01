@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Domain\Agents\Enrollment;
+use App\Domain\Jobs\ArtifactIntake;
+use App\Domain\Jobs\LeaseProof;
+use App\Domain\Storage\StorageQuota;
+use Illuminate\Support\Facades\Artisan;
+use Tests\Support\Race;
+use Tests\Support\Report;
+use Tests\Support\Repository;
+use Tests\Support\RunsScans;
+use Tests\Support\Tenant;
+use Tests\Support\World;
+use Tests\TestCase;
+
+/** Quotas, conservation et purge des artefacts. */
+final class StorageTest extends TestCase
+{
+    use RunsScans;
+
+    private Tenant $a;
+
+    private Repository $r;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->a = $this->world->tenant('alpha');
+        $this->r = $this->repository($this->a);
+    }
+
+    private function quota(Tenant $t, int $bytes): void
+    {
+        $this->world->in($t->id, fn () => app(StorageQuota::class)->setLimit($bytes));
+    }
+
+    private function used(Tenant $t): int
+    {
+        return (int) (World::root()->selectOne('SELECT used_bytes FROM organization_storage WHERE organization_id = ?', [$t->id])->used_bytes ?? 0);
+    }
+
+    /** Invariant : le compteur est exactement la somme des objets non supprimés. */
+    private function assertExact(Tenant $t): void
+    {
+        self::assertSame((int) World::root()->selectOne("SELECT COALESCE(sum(size_bytes), 0) AS n FROM artifacts WHERE organization_id = ? AND state <> 'expired'", [$t->id])->n, $this->used($t));
+    }
+
+    /** @return list<string> */
+    private function files(): array
+    {
+        return glob(config('guardian.storage_path').'/org/*/jobs/*/attempts/*/*') ?: [];
+    }
+
+    public function test_quota_is_exact_under_concurrency(): void
+    {
+        $lease = $this->begin($this->r);
+        $this->quota($this->a, 350_000);
+        $put = function (string $key) use ($lease): string {
+            $proof = new LeaseProof(app(Enrollment::class)->authenticate($lease['agent']['token']), $lease['job_id'], $lease['attempt_id'], $lease['generation'], $lease['lease_token']);
+            $content = str_repeat('a', 100_000);
+            fwrite($stream = fopen('php://temp', 'r+'), $content);
+            rewind($stream);
+
+            return app(ArtifactIntake::class)->store($proof, $key, hash('sha256', $content), 100_000, $stream)['artifact_id'];
+        };
+        $results = Race::run(8, fn (int $i): string => $put("part-{$i}"));
+        $refused = array_filter($results, fn (string $r) => $r === 'error:STORAGE_QUOTA_EXCEEDED');
+        self::assertCount(5, $refused, json_encode($results));
+        self::assertSame(300_000, $this->used($this->a));
+        self::assertCount(3, $this->files());
+        $this->assertExact($this->a);
+
+        // Libération et réservation simultanées : la purge rend la place sans fausser le compteur.
+        $this->attempt($this->r, $lease, 'fail', ['error_code' => 'INVALID_INPUT', 'retryable' => false]);
+        $lease = $this->begin($this->r);
+        Race::run(6, fn (int $i): mixed => $i < 2 ? app(ArtifactIntake::class)->purge() : rescue(fn () => $put("suite-{$i}"), 'refusé', false));
+        app(ArtifactIntake::class)->purge();
+        self::assertLessThanOrEqual(350_000, $this->used($this->a));
+        $this->assertExact($this->a);
+    }
+
+    public function test_quota_of_one_organization_does_not_affect_another(): void
+    {
+        $b = $this->world->tenant('beta');
+        $rb = $this->repository($b);
+        $this->quota($this->a, 10);
+        $lease = $this->begin($this->r);
+        $this->send($lease, 'inventory.ndjson', Report::make()->inventory(), 409);
+        $this->attempt($this->r, $lease, 'fail', ['error_code' => 'STORAGE_QUOTA_EXCEEDED', 'retryable' => true]);
+        $this->ingest($this->a);
+        // Refus définitif et visible : réessayer ne libère pas de place.
+        self::assertSame(['aborted', 'STORAGE_QUOTA_EXCEEDED'], array_values((array) World::root()->selectOne('SELECT status, error_code FROM scans')));
+        self::assertSame('ingested', $this->scan($rb, Report::make())->status);
+        self::assertSame(0, Artisan::call('guardian:storage-quota', ['organization' => $this->a->id, 'mebibytes' => '100']));
+        self::assertSame('ingested', $this->scan($this->r, Report::make())->status);
+        self::assertSame(1, Artisan::call('guardian:storage-quota', ['organization' => 'x']));
+    }
+
+    public function test_evidence_expires_by_kind_and_releases_space(): void
+    {
+        $this->scan($this->r, Report::make()->library('lodash'));
+        $kept = fn (string $kind) => (int) World::root()->selectOne('SELECT round(extract(epoch FROM expires_at - clock_timestamp()) / 86400) AS d FROM artifacts WHERE kind = ?', [$kind])->d;
+        self::assertSame([30, 365], [$kept('inventory'), $kept('sbom')]);
+        self::assertSame(0, app(ArtifactIntake::class)->purge());
+        World::root()->update("UPDATE artifacts SET expires_at = clock_timestamp() WHERE kind = 'inventory'");
+        self::assertSame(1, app(ArtifactIntake::class)->purge());
+        self::assertCount(1, $this->files());
+        self::assertSame(strlen(Report::SBOM), $this->used($this->a));
+        $this->assertExact($this->a);
+        // L'inventaire normalisé reste consultable ; le fichier brut est annoncé indisponible.
+        $scan = World::root()->selectOne('SELECT id FROM scans')->id;
+        $detail = $this->actingAs($this->a->owner)->getJson($this->a->url("scans/{$scan}"))->assertOk()->json('data');
+        self::assertSame([false, true], array_column($detail['artifacts'], 'available'));
+        $this->getJson($this->a->url("artifacts/{$detail['artifacts'][0]['id']}/download"))->assertStatus(404);
+        $this->getJson($this->a->url("applications/{$this->a->applicationId}/components"))->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_orphan_files_are_swept_and_known_ones_kept(): void
+    {
+        $this->scan($this->r, Report::make());
+        $known = $this->files();
+        $orphan = dirname($known[0]).'/'.str_repeat('ab', 16);
+        file_put_contents($orphan, 'SYNTHETIC');
+        self::assertSame(0, app(ArtifactIntake::class)->sweepOrphans(), 'un fichier récent peut être en cours de réception');
+        foreach ([$orphan, ...$known] as $file) {
+            touch($file, time() - 3 * 86400);
+        }
+        self::assertSame(1, app(ArtifactIntake::class)->sweepOrphans());
+        self::assertSame($known, $this->files());
+    }
+
+    public function test_altered_evidence_is_never_served(): void
+    {
+        $this->scan($this->r, Report::make());
+        $artifact = World::root()->selectOne("SELECT id, object_key FROM artifacts WHERE kind = 'sbom'");
+        file_put_contents(config('guardian.storage_path').'/'.$artifact->object_key, str_replace('1.6', '1.5', Report::SBOM));
+        $this->actingAs($this->a->owner)->getJson($this->a->url("artifacts/{$artifact->id}/download"))->assertStatus(503)->assertJsonPath('code', 'ARTIFACT_CORRUPTED');
+    }
+}

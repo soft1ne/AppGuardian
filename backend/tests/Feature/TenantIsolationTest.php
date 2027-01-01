@@ -8,6 +8,9 @@ use App\Domain\Identity\Permission;
 use App\Domain\Identity\Role;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Tests\Support\Report;
+use Tests\Support\Repository;
+use Tests\Support\RunsScans;
 use Tests\Support\Tenant;
 use Tests\Support\World;
 use Tests\TestCase;
@@ -15,6 +18,10 @@ use Tests\TestCase;
 /** AC-01 et AC-17 : parcours systématique de toutes les routes d'organisation. */
 final class TenantIsolationTest extends TestCase
 {
+    use RunsScans;
+
+    private ?Repository $repository = null;
+
     /** Corps valides par route, pour atteindre le contrôle testé et non une erreur de validation. */
     private function bodies(Tenant $t): array
     {
@@ -28,6 +35,10 @@ final class TenantIsolationTest extends TestCase
             'zones.create' => ['name' => 'PROD', 'network_mode' => 'airgap'],
             'pools.create' => ['zone_id' => $t->zoneId, 'name' => 'p2', 'allowed_job_types' => []],
             'enrollment_tokens.create' => ['expires_in' => 60],
+            'connections.create' => ['name' => 'nouvelle', 'pool_id' => $t->poolId, 'type' => 'gitlab', 'base_url' => 'https://gitlab.synthetic.test'],
+            'connections.verify' => [],
+            'resources.link' => ['connection_id' => (string) Str::uuid7(), 'project_key' => '42'],
+            'scans.create' => ['resource_id' => (string) Str::uuid7()],
         ];
     }
 
@@ -50,13 +61,22 @@ final class TenantIsolationTest extends TestCase
 
         $token = World::root()->selectOne('SELECT id FROM enrollment_tokens WHERE organization_id = ?', [$t->id])->id;
 
-        return ['{enrollment_token}' => $token, '{application}' => $t->applicationId, '{pool}' => $t->poolId, '{agent}' => $agent['agent_id'], '{job}' => $this->world->job($t)];
+        $r = $this->repository($t, $t->id === ($this->repository->tenant->id ?? $t->id) ? '42' : '43');
+        $this->repository ??= $r;
+        $scan = $this->scan($r, Report::make()->library('lodash')->cve('CVE-2026-0001'));
+        $one = fn (string $table): string => World::root()->selectOne("SELECT id FROM {$table} WHERE organization_id = ? ORDER BY id LIMIT 1", [$t->id])->id;
+        $inventory = ['{connection}' => $r->connectionId, '{scan}' => $scan->id, '{finding}' => $one('findings'), '{artifact}' => $one('artifacts')];
+        $this->app['auth']->forgetGuards();
+
+        return $inventory + ['{enrollment_token}' => $token, '{application}' => $t->applicationId, '{pool}' => $t->poolId, '{agent}' => $agent['agent_id'], '{job}' => $this->world->job($t)];
     }
 
     private function snapshot(Tenant $t): string
     {
         $state = [];
-        foreach (['organizations' => 'id', 'memberships' => 'organization_id', 'zones' => 'organization_id', 'agent_pools' => 'organization_id', 'applications' => 'organization_id', 'environments' => 'organization_id', 'agents' => 'organization_id', 'jobs' => 'organization_id', 'enrollment_tokens' => 'organization_id', 'audit_logs' => 'organization_id'] as $table => $column) {
+        foreach (['organizations' => 'id', 'memberships' => 'organization_id', 'zones' => 'organization_id', 'agent_pools' => 'organization_id', 'applications' => 'organization_id', 'environments' => 'organization_id', 'agents' => 'organization_id', 'jobs' => 'organization_id', 'enrollment_tokens' => 'organization_id', 'audit_logs' => 'organization_id', 'connections' => 'organization_id', 'resources' => 'organization_id', 'application_resources' => 'organization_id',
+            'scans' => 'organization_id', 'snapshots' => 'organization_id', 'components' => 'organization_id', 'findings' => 'organization_id', 'finding_observations' => 'organization_id', 'vulnerabilities' => 'organization_id',
+            'sboms' => 'organization_id', 'scan_runs' => 'organization_id', 'artifacts' => 'organization_id', 'organization_storage' => 'organization_id'] as $table => $column) {
             $state[$table] = World::root()->select("SELECT to_jsonb(t) AS j FROM {$table} t WHERE {$column} = ? ORDER BY 1", [$t->id]);
         }
 
@@ -79,7 +99,7 @@ final class TenantIsolationTest extends TestCase
                     continue; // collection légitime de A, couverte plus bas
                 }
                 $this->app->forgetScopedInstances();
-                $response = $this->json($method, $path, $this->bodies($a)[$name] ?? [], ['If-Match' => '"1"']);
+                $response = $this->json($method, $path, $this->bodies($a)[$name] ?? [], ['If-Match' => '"1"'], JSON_FORCE_OBJECT);
                 $response->assertStatus(404);
                 self::assertSame(['type', 'title', 'status', 'code', 'request_id'], array_keys($response->json()), $name);
                 $count++;
@@ -95,7 +115,7 @@ final class TenantIsolationTest extends TestCase
         $b = $this->world->tenant('beta');
         $this->ids($b);
         $this->actingAs($a->owner);
-        foreach (['applications' => 1, 'zones' => 1, 'pools' => 1, 'agents' => 0, 'jobs' => 0] as $path => $expected) {
+        foreach (['applications' => 1, 'zones' => 1, 'pools' => 1, 'agents' => 0, 'jobs' => 0, 'connections' => 0, 'findings' => 0] as $path => $expected) {
             self::assertStringNotContainsString($b->id, $this->getJson($a->url($path))->assertOk()->assertJsonCount($expected, 'data')->getContent());
         }
         $this->getJson($a->url('pools?zone_id='.$b->zoneId))->assertOk()->assertJsonCount(0, 'data');

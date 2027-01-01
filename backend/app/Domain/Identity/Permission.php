@@ -12,6 +12,8 @@ enum Permission: string
     case WriteApplications = 'applications.write';
     case ReadApplications = 'applications.read';
     case RunScans = 'scans.run';
+    case ReadFindings = 'findings.read';
+    case ReadRawEvidence = 'evidence.read';
     case ReadJobs = 'jobs.read';
     case ReadAudit = 'audit.read';
 
@@ -23,8 +25,8 @@ enum Permission: string
             self::ReadInfrastructure => [Role::Owner, Role::Admin, Role::Security, Role::Maintainer],
             self::WriteApplications => [Role::Owner, Role::Admin, Role::Maintainer],
             self::RunScans => [Role::Owner, Role::Admin, Role::Security, Role::Maintainer],
-            self::ReadAudit => [Role::Owner, Role::Admin, Role::Security],
-            self::ReadApplications, self::ReadJobs => Role::cases(),
+            self::ReadAudit, self::ReadRawEvidence => [Role::Owner, Role::Admin, Role::Security],
+            self::ReadApplications, self::ReadJobs, self::ReadFindings => Role::cases(),
         };
     }
 }

@@ -15,6 +15,16 @@ final class Redactor
         '#\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*#' => '[REDACTED]',
     ];
 
+    /** Formes reconnaissables à coup sûr. Pour les textes d'un inventaire, où « token validation » est un titre légitime. */
+    public static function tokens(string $text): string
+    {
+        return (string) preg_replace([
+            '#\b([a-z][a-z0-9+.-]*://)[^/\s:@]*:[^/\s@]*@#i',
+            '#\b(glpat-|gh[pousr]_|github_pat_|xox[abpr]-|AKIA|agt_|enr_|lse_)[A-Za-z0-9_-]{8,}#',
+            '#\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*#',
+        ], ['$1[REDACTED]@', '[REDACTED]', '[REDACTED]'], $text);
+    }
+
     public static function clean(string $text, int $max = 500): string
     {
         $text = (string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', mb_scrub($text));

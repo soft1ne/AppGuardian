@@ -98,6 +98,8 @@ final class PureLogicTest extends TestCase
             'applications.read' => 'owner,admin,security,maintainer,viewer',
             'scans.run' => 'owner,admin,security,maintainer',
             'jobs.read' => 'owner,admin,security,maintainer,viewer',
+            'findings.read' => 'owner,admin,security,maintainer,viewer',
+            'evidence.read' => 'owner,admin,security',
             'audit.read' => 'owner,admin,security',
         ];
         foreach (Permission::cases() as $permission) {

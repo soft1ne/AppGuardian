@@ -30,7 +30,7 @@ final class DemoSeeder extends Seeder
             $pool = $context->run($id, function () use ($directory, $viewer): string {
                 $directory->setMembership($viewer, Role::Viewer);
                 $zone = Zone::create(['name' => 'INT', 'network_mode' => 'restricted']);
-                $pool = AgentPool::create(['zone_id' => $zone->id, 'name' => 'int-01', 'allowed_job_types' => ['diagnostic.ping']]);
+                $pool = AgentPool::create(['zone_id' => $zone->id, 'name' => 'int-01', 'allowed_job_types' => ['diagnostic.ping', 'connection.verify', 'repository.scan']]);
                 $app = Application::create(['slug' => 'portail', 'name' => 'Portail SYNTHETIC', 'criticality' => 'high']);
                 Environment::create(['application_id' => $app->id, 'zone_id' => $zone->id, 'slug' => 'int', 'kind' => 'int']);
 

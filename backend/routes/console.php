@@ -16,5 +16,6 @@ Schedule::call(function (): void {
 Schedule::call(fn () => app(LeaseSweeper::class)->promoteRetries())->name('GuardianPromoteRetries')->everyTenSeconds();
 Schedule::call(fn () => app(Outbox::class)->dispatchDue())->name('GuardianOutboxDispatch')->everyFiveSeconds();
 Schedule::call(fn () => app(ArtifactIntake::class)->purge())->name('GuardianPurgeStaging')->everyFiveMinutes();
+Schedule::call(fn () => app(ArtifactIntake::class)->sweepOrphans())->name('GuardianSweepOrphans')->dailyAt('03:20');
 Schedule::call(fn () => app(TenantDirectory::class)->each('purge_idempotency', fn () => DB::table('idempotency_records')->where('expires_at', '<=', now())->delete()))
     ->name('GuardianPurgeIdempotency')->hourly();

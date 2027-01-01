@@ -2,12 +2,12 @@
  "openapi": "3.1.0",
  "info": {
   "title": "AppGuardian API",
-  "version": "1.0.0-phase2",
+  "version": "1.0.0-phase3",
   "license": {
    "name": "Propriétaire",
    "identifier": "LicenseRef-Proprietary"
   },
-  "description": "Contrat de l'API v1. Il couvre uniquement les routes implémentées (phases 1 et 2).\nLes routes des phases suivantes sont ajoutées ici **avant** leur implémentation.\n\n- Dates UTC ISO 8601, identifiants UUID, tailles en octets, durées en secondes.\n- Erreurs au format RFC 9457. Un objet d'un autre tenant est indiscernable d'un objet inexistant (404).\n- `X-Request-ID` est retourné sur toutes les réponses.\n"
+  "description": "Contrat de l'API v1. Il couvre uniquement les routes implémentées (phases 1 à 3).\nLes routes des phases suivantes sont ajoutées ici **avant** leur implémentation.\n\n- Dates UTC ISO 8601, identifiants UUID, tailles en octets, durées en secondes.\n- Erreurs au format RFC 9457. Un objet d'un autre tenant est indiscernable d'un objet inexistant (404).\n- `X-Request-ID` est retourné sur toutes les réponses.\n"
  },
  "servers": [
   {
@@ -25,6 +25,9 @@
   },
   {
    "name": "organisation"
+  },
+  {
+   "name": "inventaire"
   },
   {
    "name": "agents-admin"
@@ -1243,6 +1246,912 @@
     }
    }
   },
+  "/orgs/{org}/connections": {
+   "parameters": [
+    {
+     "$ref": "#/components/parameters/Org"
+    }
+   ],
+   "get": {
+    "operationId": "listConnections",
+    "tags": [
+     "inventaire"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Cursor"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "meta"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Connection"
+           }
+          },
+          "meta": {
+           "$ref": "#/components/schemas/PageMeta"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   },
+   "post": {
+    "operationId": "createConnection",
+    "tags": [
+     "inventaire"
+    ],
+    "description": "Déclare une connexion. Le jeton GitLab reste dans la configuration locale de l'agent ; il n'a aucun champ où figurer.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "name",
+         "pool_id",
+         "type",
+         "base_url"
+        ],
+        "properties": {
+         "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+         },
+         "pool_id": {
+          "$ref": "#/components/schemas/Uuid"
+         },
+         "type": {
+          "const": "gitlab"
+         },
+         "base_url": {
+          "type": "string",
+          "maxLength": 262,
+          "pattern": "^https://[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:[0-9]{1,5})?$"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Créé",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/Connection"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/orgs/{org}/connections/{connection}": {
+   "parameters": [
+    {
+     "$ref": "#/components/parameters/Org"
+    },
+    {
+     "name": "connection",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "$ref": "#/components/schemas/Uuid"
+     }
+    }
+   ],
+   "get": {
+    "operationId": "getConnection",
+    "tags": [
+     "inventaire"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/Connection"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/orgs/{org}/connections/{connection}/verify": {
+   "parameters": [
+    {
+     "$ref": "#/components/parameters/Org"
+    },
+    {
+     "name": "connection",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "$ref": "#/components/schemas/Uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "verifyConnection",
+    "tags": [
+     "inventaire"
+    ],
+    "description": "Demande à un agent du pool de vérifier la connexion, en lecture seule.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Accepté",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/Connection"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/orgs/{org}/applications/{application}/resources": {
+   "parameters": [
+    {
+     "$ref": "#/components/parameters/Org"
+    },
+    {
+     "$ref": "#/components/parameters/Application"
+    }
+   ],
+   "get": {
+    "operationId": "listApplicationResources",
+    "tags": [
+     "inventaire"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Cursor"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "meta"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Resource"
+           }
+          },
+          "meta": {
+           "$ref": "#/components/schemas/PageMeta"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   },
+   "post": {
+    "operationId": "linkResource",
+    "tags": [
+     "inventaire"
+    ],
+    "description": "Rattache un dépôt que l'agent a déclaré autorisé lors de la dernière vérification.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "connection_id",
+         "project_key"
+        ],
+        "properties": {
+         "connection_id": {
+          "$ref": "#/components/schemas/Uuid"
+         },
+         "project_key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._/-]{1,255}$"
+         },
+         "role": {
+          "$ref": "#/components/schemas/ResourceRole"
+         },
+         "default_ref": {
+          "type": "string",
+          "pattern": "^refs/(heads|tags)/[A-Za-z0-9._/-]{1,200}$"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Créé",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/Resource"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/orgs/{org}/applications/{application}/scans": {
+   "parameters": [
+    {
+     "$ref": "#/components/parameters/Org"
+    },
+    {
+     "$ref": "#/components/parameters/Application"
+    }
+   ],
+   "get": {
+    "operationId": "listScans",
+    "tags": [
+     "inventaire"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Cursor"
+     },
+     {
+      "name": "resource_id",
+      "in": "query",
+      "schema": {
+       "$ref": "#/components/schemas/Uuid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "meta"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Scan"
+           }
+          },
+          "meta": {
+           "$ref": "#/components/schemas/PageMeta"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   },
+   "post": {
+    "operationId": "createScan",
+    "tags": [
+     "inventaire"
+    ],
+    "description": "Crée une mission d'analyse. Sans `ref`, la référence par défaut du dépôt est utilisée.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/IdempotencyKey"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "resource_id"
+        ],
+        "properties": {
+         "resource_id": {
+          "$ref": "#/components/schemas/Uuid"
+         },
+         "ref": {
+          "type": "string",
+          "pattern": "^refs/(heads|tags)/[A-Za-z0-9._/-]{1,200}$"
+         },
+         "profile": {
+          "const": "source-standard-v1"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Accepté",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/Scan"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/orgs/{org}/scans/{scan}": {
+   "parameters": [
+    {
+     "$ref": "#/components/parameters/Org"
+    },
+    {
+     "name": "scan",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "$ref": "#/components/schemas/Uuid"
+     }
+    }
+   ],
+   "get": {
+    "operationId": "getScan",
+    "tags": [
+     "inventaire"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/ScanDetail"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/orgs/{org}/applications/{application}/snapshots": {
+   "parameters": [
+    {
+     "$ref": "#/components/parameters/Org"
+    },
+    {
+     "$ref": "#/components/parameters/Application"
+    }
+   ],
+   "get": {
+    "operationId": "listSnapshots",
+    "tags": [
+     "inventaire"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Cursor"
+     },
+     {
+      "name": "resource_id",
+      "in": "query",
+      "schema": {
+       "$ref": "#/components/schemas/Uuid"
+      }
+     },
+     {
+      "name": "scope",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "source"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "meta"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Snapshot"
+           }
+          },
+          "meta": {
+           "$ref": "#/components/schemas/PageMeta"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/orgs/{org}/applications/{application}/components": {
+   "parameters": [
+    {
+     "$ref": "#/components/parameters/Org"
+    },
+    {
+     "$ref": "#/components/parameters/Application"
+    }
+   ],
+   "get": {
+    "operationId": "listComponents",
+    "tags": [
+     "inventaire"
+    ],
+    "description": "Sans `snapshot_id`, inventaire de la dernière analyse exploitable de chaque dépôt sur sa référence par défaut.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Cursor"
+     },
+     {
+      "name": "snapshot_id",
+      "in": "query",
+      "schema": {
+       "$ref": "#/components/schemas/Uuid"
+      }
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "schema": {
+       "$ref": "#/components/schemas/ComponentType"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "maxLength": 100
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "meta"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Component"
+           }
+          },
+          "meta": {
+           "$ref": "#/components/schemas/PageMeta"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/orgs/{org}/findings": {
+   "parameters": [
+    {
+     "$ref": "#/components/parameters/Org"
+    }
+   ],
+   "get": {
+    "operationId": "listFindings",
+    "tags": [
+     "inventaire"
+    ],
+    "description": "Triés par gravité décroissante.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Cursor"
+     },
+     {
+      "name": "application_id",
+      "in": "query",
+      "schema": {
+       "$ref": "#/components/schemas/Uuid"
+      }
+     },
+     {
+      "name": "resource_id",
+      "in": "query",
+      "schema": {
+       "$ref": "#/components/schemas/Uuid"
+      }
+     },
+     {
+      "name": "class",
+      "in": "query",
+      "schema": {
+       "$ref": "#/components/schemas/FindingClass"
+      }
+     },
+     {
+      "name": "severity",
+      "in": "query",
+      "schema": {
+       "$ref": "#/components/schemas/Severity"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "schema": {
+       "$ref": "#/components/schemas/FindingStatus"
+      }
+     },
+     {
+      "name": "fixable",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "true"
+       ]
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "maxLength": 100
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "meta"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Finding"
+           }
+          },
+          "meta": {
+           "$ref": "#/components/schemas/PageMeta"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/orgs/{org}/findings/{finding}": {
+   "parameters": [
+    {
+     "$ref": "#/components/parameters/Org"
+    },
+    {
+     "name": "finding",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "$ref": "#/components/schemas/Uuid"
+     }
+    }
+   ],
+   "get": {
+    "operationId": "getFinding",
+    "tags": [
+     "inventaire"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data"
+         ],
+         "properties": {
+          "data": {
+           "$ref": "#/components/schemas/Finding"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/orgs/{org}/findings/{finding}/observations": {
+   "parameters": [
+    {
+     "$ref": "#/components/parameters/Org"
+    },
+    {
+     "name": "finding",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "$ref": "#/components/schemas/Uuid"
+     }
+    }
+   ],
+   "get": {
+    "operationId": "listObservations",
+    "tags": [
+     "inventaire"
+    ],
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/Limit"
+     },
+     {
+      "$ref": "#/components/parameters/Cursor"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "data",
+          "meta"
+         ],
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Observation"
+           }
+          },
+          "meta": {
+           "$ref": "#/components/schemas/PageMeta"
+          }
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
+  "/orgs/{org}/artifacts/{artifact}/download": {
+   "parameters": [
+    {
+     "$ref": "#/components/parameters/Org"
+    },
+    {
+     "name": "artifact",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "$ref": "#/components/schemas/Uuid"
+     }
+    }
+   ],
+   "get": {
+    "operationId": "downloadArtifact",
+    "tags": [
+     "inventaire"
+    ],
+    "description": "Preuve produite par l'agent. L'empreinte est revérifiée avant l'envoi et le téléchargement est audité.",
+    "responses": {
+     "200": {
+      "description": "Contenu",
+      "content": {
+       "application/octet-stream": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "default": {
+      "$ref": "#/components/responses/Problem"
+     }
+    }
+   }
+  },
   "/agents/enroll": {
    "post": {
     "operationId": "enrollAgent",
@@ -1977,7 +2886,7 @@
     "in": "query",
     "schema": {
      "type": "string",
-     "maxLength": 512
+     "pattern": "^[A-Za-z0-9_-]{1,4096}$"
     }
    },
    "IdempotencyKey": {
@@ -2317,6 +3226,1014 @@
      "CANCELLED"
     ]
    },
+   "ResourceRole": {
+    "type": "string",
+    "enum": [
+     "frontend",
+     "backend",
+     "worker",
+     "db",
+     "other"
+    ]
+   },
+   "Severity": {
+    "type": "string",
+    "enum": [
+     "critical",
+     "high",
+     "medium",
+     "low",
+     "unknown"
+    ]
+   },
+   "FindingClass": {
+    "type": "string",
+    "enum": [
+     "cve",
+     "secret"
+    ]
+   },
+   "FindingStatus": {
+    "type": "string",
+    "enum": [
+     "open",
+     "resolved"
+    ]
+   },
+   "ComponentType": {
+    "type": "string",
+    "enum": [
+     "library",
+     "platform"
+    ]
+   },
+   "ScannerName": {
+    "type": "string",
+    "enum": [
+     "trivy",
+     "syft",
+     "gitleaks",
+     "eol"
+    ]
+   },
+   "ScannerStatus": {
+    "type": "string",
+    "enum": [
+     "complete",
+     "partial",
+     "error",
+     "unsupported"
+    ]
+   },
+   "ScanStatus": {
+    "type": "string",
+    "enum": [
+     "pending",
+     "ingested",
+     "rejected",
+     "failed",
+     "aborted"
+    ],
+    "description": "Enregistrement du résultat, distinct de l'état de la mission : pending (mission ou enregistrement en cours), ingested,\nrejected (résultat refusé par le serveur), failed (enregistrement impossible), aborted (mission échouée ou annulée, aucun résultat).\n"
+   },
+   "Completeness": {
+    "type": [
+     "string",
+     "null"
+    ],
+    "enum": [
+     "complete",
+     "partial",
+     "error",
+     null
+    ],
+    "description": "Couverture recalculée par le serveur d'après le profil. Nulle tant qu'aucun résultat n'est enregistré."
+   },
+   "Compliance": {
+    "const": "not_evaluated",
+    "description": "Aucune politique n'existe avant la phase 6 ; aucun résultat d'analyse n'est présenté comme une conformité."
+   },
+   "AssessmentState": {
+    "type": "string",
+    "enum": [
+     "not_evaluated",
+     "error",
+     "stale",
+     "partial",
+     "complete"
+    ],
+    "description": "complete qualifie la couverture de l'analyse, pas l'absence de risque."
+   },
+   "Assessment": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "state",
+     "scan_id",
+     "observed_at",
+     "knowledge_updated_at",
+     "last_scan_failed"
+    ],
+    "properties": {
+     "state": {
+      "$ref": "#/components/schemas/AssessmentState"
+     },
+     "scan_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "observed_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "knowledge_updated_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "last_scan_failed": {
+      "type": "boolean"
+     }
+    }
+   },
+   "ConnectionVerification": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "host",
+     "provider_version",
+     "token",
+     "projects",
+     "patterns",
+     "warnings"
+    ],
+    "properties": {
+     "host": {
+      "type": "string"
+     },
+     "provider_version": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "token": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "scopes",
+       "expires_at",
+       "write_access"
+      ],
+      "properties": {
+       "scopes": {
+        "type": [
+         "array",
+         "null"
+        ],
+        "items": {
+         "type": "string"
+        }
+       },
+       "expires_at": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date"
+       },
+       "write_access": {
+        "type": "string",
+        "enum": [
+         "none",
+         "present",
+         "unknown"
+        ]
+       }
+      }
+     },
+     "projects": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "project_key",
+        "path",
+        "default_branch"
+       ],
+       "properties": {
+        "project_key": {
+         "type": "string"
+        },
+        "path": {
+         "type": "string"
+        },
+        "default_branch": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       }
+      }
+     },
+     "patterns": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "Connection": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "name",
+     "type",
+     "zone_id",
+     "pool_id",
+     "base_url",
+     "status",
+     "error_code",
+     "agents_ready",
+     "job_id",
+     "job_status",
+     "verification",
+     "last_verified_at",
+     "created_at"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "name": {
+      "type": "string"
+     },
+     "type": {
+      "const": "gitlab"
+     },
+     "zone_id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "pool_id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "base_url": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "unverified",
+       "verified",
+       "failed"
+      ]
+     },
+     "error_code": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "agents_ready": {
+      "type": "integer",
+      "description": "Agents en ligne du pool qui annoncent cette connexion."
+     },
+     "job_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "job_status": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/JobStatus"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "verification": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/ConnectionVerification"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "last_verified_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "created_at": {
+      "$ref": "#/components/schemas/Timestamp"
+     }
+    }
+   },
+   "Resource": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "connection_id",
+     "type",
+     "project_key",
+     "display_name",
+     "role",
+     "default_ref",
+     "assessment",
+     "created_at"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "connection_id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "type": {
+      "const": "repository"
+     },
+     "project_key": {
+      "type": "string"
+     },
+     "display_name": {
+      "type": "string"
+     },
+     "role": {
+      "$ref": "#/components/schemas/ResourceRole"
+     },
+     "default_ref": {
+      "type": "string"
+     },
+     "assessment": {
+      "$ref": "#/components/schemas/Assessment"
+     },
+     "created_at": {
+      "$ref": "#/components/schemas/Timestamp"
+     }
+    }
+   },
+   "Scan": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "application_id",
+     "resource_id",
+     "resource_name",
+     "job_id",
+     "job_status",
+     "requested_ref",
+     "profile",
+     "status",
+     "completeness",
+     "compliance",
+     "error_code",
+     "snapshot_id",
+     "commit",
+     "observed_at",
+     "created_at"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "application_id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "resource_id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "resource_name": {
+      "type": "string"
+     },
+     "job_id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "job_status": {
+      "$ref": "#/components/schemas/JobStatus"
+     },
+     "requested_ref": {
+      "type": "string"
+     },
+     "profile": {
+      "type": "string"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ScanStatus"
+     },
+     "completeness": {
+      "$ref": "#/components/schemas/Completeness"
+     },
+     "compliance": {
+      "$ref": "#/components/schemas/Compliance"
+     },
+     "error_code": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "snapshot_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "commit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "observed_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "created_at": {
+      "$ref": "#/components/schemas/Timestamp"
+     }
+    }
+   },
+   "ScannerRun": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "version",
+     "status",
+     "error_code",
+     "ecosystems",
+     "unsupported",
+     "bundle_id",
+     "knowledge_updated_at",
+     "stale"
+    ],
+    "properties": {
+     "name": {
+      "$ref": "#/components/schemas/ScannerName"
+     },
+     "version": {
+      "type": "string"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ScannerStatus"
+     },
+     "error_code": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "ecosystems": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "unsupported": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "bundle_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "knowledge_updated_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "stale": {
+      "type": "boolean",
+      "description": "Base plus ancienne que le délai de fraîcheur à la date de lecture."
+     }
+    }
+   },
+   "ScanDetail": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "application_id",
+     "resource_id",
+     "resource_name",
+     "job_id",
+     "job_status",
+     "requested_ref",
+     "profile",
+     "status",
+     "completeness",
+     "compliance",
+     "error_code",
+     "snapshot_id",
+     "commit",
+     "observed_at",
+     "created_at",
+     "warnings",
+     "scanners",
+     "counts",
+     "artifacts"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "application_id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "resource_id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "resource_name": {
+      "type": "string"
+     },
+     "job_id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "job_status": {
+      "$ref": "#/components/schemas/JobStatus"
+     },
+     "requested_ref": {
+      "type": "string"
+     },
+     "profile": {
+      "type": "string"
+     },
+     "status": {
+      "$ref": "#/components/schemas/ScanStatus"
+     },
+     "completeness": {
+      "$ref": "#/components/schemas/Completeness"
+     },
+     "compliance": {
+      "$ref": "#/components/schemas/Compliance"
+     },
+     "error_code": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "snapshot_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "commit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "observed_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "created_at": {
+      "$ref": "#/components/schemas/Timestamp"
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "scanners": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ScannerRun"
+      }
+     },
+     "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "libraries",
+       "platforms",
+       "cve",
+       "secret",
+       "new",
+       "resolved",
+       "unknown"
+      ],
+      "properties": {
+       "libraries": {
+        "type": "integer"
+       },
+       "platforms": {
+        "type": "integer"
+       },
+       "cve": {
+        "type": "integer"
+       },
+       "secret": {
+        "type": "integer"
+       },
+       "new": {
+        "type": "integer"
+       },
+       "resolved": {
+        "type": "integer"
+       },
+       "unknown": {
+        "type": "integer"
+       }
+      }
+     },
+     "artifacts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "id",
+        "kind",
+        "size_bytes",
+        "sha256",
+        "available"
+       ],
+       "properties": {
+        "id": {
+         "$ref": "#/components/schemas/Uuid"
+        },
+        "kind": {
+         "type": "string",
+         "enum": [
+          "inventory",
+          "sbom"
+         ]
+        },
+        "size_bytes": {
+         "type": "integer"
+        },
+        "sha256": {
+         "type": "string"
+        },
+        "available": {
+         "type": "boolean"
+        }
+       }
+      }
+     }
+    }
+   },
+   "Snapshot": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "resource_id",
+     "resource_name",
+     "scope",
+     "immutable_ref",
+     "captured_at",
+     "components",
+     "sbom_artifact_id",
+     "created_at"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "resource_id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "resource_name": {
+      "type": "string"
+     },
+     "scope": {
+      "const": "source"
+     },
+     "immutable_ref": {
+      "type": "string"
+     },
+     "captured_at": {
+      "$ref": "#/components/schemas/Timestamp"
+     },
+     "components": {
+      "type": "integer"
+     },
+     "sbom_artifact_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "created_at": {
+      "$ref": "#/components/schemas/Timestamp"
+     }
+    }
+   },
+   "Component": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "type",
+     "ecosystem",
+     "name",
+     "version",
+     "purl",
+     "locations",
+     "open_findings"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "type": {
+      "$ref": "#/components/schemas/ComponentType"
+     },
+     "ecosystem": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     },
+     "purl": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "locations": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "open_findings": {
+      "type": "integer"
+     }
+    }
+   },
+   "FindingComponent": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "ecosystem",
+     "name",
+     "version",
+     "purl"
+    ],
+    "properties": {
+     "ecosystem": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     },
+     "purl": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   },
+   "Finding": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "application_id",
+     "application_name",
+     "resource_id",
+     "resource_name",
+     "source_ref",
+     "class",
+     "rule_id",
+     "aliases",
+     "title",
+     "severity",
+     "status",
+     "component",
+     "location",
+     "line",
+     "fixed_versions",
+     "last_state",
+     "last_reason",
+     "knowledge_updated_at",
+     "first_seen_at",
+     "last_seen_at",
+     "resolved_at"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "application_id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "application_name": {
+      "type": "string"
+     },
+     "resource_id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "resource_name": {
+      "type": "string"
+     },
+     "source_ref": {
+      "type": "string"
+     },
+     "class": {
+      "$ref": "#/components/schemas/FindingClass"
+     },
+     "rule_id": {
+      "type": "string"
+     },
+     "aliases": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "title": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "severity": {
+      "$ref": "#/components/schemas/Severity"
+     },
+     "status": {
+      "$ref": "#/components/schemas/FindingStatus"
+     },
+     "component": {
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/FindingComponent"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "location": {
+      "type": "string"
+     },
+     "line": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "fixed_versions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "last_state": {
+      "type": "string",
+      "enum": [
+       "present",
+       "absent",
+       "unknown"
+      ],
+      "description": "Conclusion de la dernière analyse ; unknown si elle ne couvrait pas ce constat."
+     },
+     "last_reason": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "knowledge_updated_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "first_seen_at": {
+      "$ref": "#/components/schemas/Timestamp"
+     },
+     "last_seen_at": {
+      "$ref": "#/components/schemas/Timestamp"
+     },
+     "resolved_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     }
+    }
+   },
+   "Observation": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "scan_id",
+     "commit",
+     "scanner",
+     "scanner_version",
+     "state",
+     "reason",
+     "severity",
+     "fixed_versions",
+     "knowledge_updated_at",
+     "observed_at"
+    ],
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "scan_id": {
+      "$ref": "#/components/schemas/Uuid"
+     },
+     "commit": {
+      "type": "string"
+     },
+     "scanner": {
+      "$ref": "#/components/schemas/ScannerName"
+     },
+     "scanner_version": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "present",
+       "absent",
+       "unknown"
+      ]
+     },
+     "reason": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "severity": {
+      "$ref": "#/components/schemas/Severity"
+     },
+     "fixed_versions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "knowledge_updated_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "observed_at": {
+      "$ref": "#/components/schemas/Timestamp"
+     }
+    }
+   },
    "PageMeta": {
     "type": "object",
     "required": [
@@ -2405,7 +4322,10 @@
      "environments",
      "agents",
      "jobs",
-     "assessment"
+     "compliance",
+     "sources",
+     "findings",
+     "storage"
     ],
     "properties": {
      "applications": {
@@ -2440,9 +4360,57 @@
        "type": "integer"
       }
      },
-     "assessment": {
-      "const": "not_evaluated",
-      "description": "Aucune analyse n'existe avant la phase 3 ; l'absence de preuve n'est jamais présentée comme une conformité."
+     "compliance": {
+      "$ref": "#/components/schemas/Compliance"
+     },
+     "sources": {
+      "type": "object",
+      "description": "Applications actives par état de leur analyse de source.",
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "$ref": "#/components/schemas/AssessmentState"
+      }
+     },
+     "findings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "cve",
+       "secret"
+      ],
+      "description": "Constats ouverts.",
+      "properties": {
+       "cve": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "propertyNames": {
+         "$ref": "#/components/schemas/Severity"
+        }
+       },
+       "secret": {
+        "type": "integer"
+       }
+      }
+     },
+     "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "used_bytes",
+       "quota_bytes"
+      ],
+      "properties": {
+       "used_bytes": {
+        "type": "integer"
+       },
+       "quota_bytes": {
+        "type": "integer"
+       }
+      }
      }
     }
    },
@@ -2457,6 +4425,10 @@
      "exposure",
      "owner_user_id",
      "version",
+     "source",
+     "build",
+     "runtime",
+     "compliance",
      "archived_at",
      "created_at",
      "updated_at"
@@ -2470,6 +4442,20 @@
      },
      "name": {
       "type": "string"
+     },
+     "source": {
+      "$ref": "#/components/schemas/Assessment"
+     },
+     "build": {
+      "const": "not_observed",
+      "description": "Aucune preuve de build avant la phase 4."
+     },
+     "runtime": {
+      "const": "not_observed",
+      "description": "Aucune preuve d'exécution avant la phase 4."
+     },
+     "compliance": {
+      "$ref": "#/components/schemas/Compliance"
      },
      "criticality": {
       "$ref": "#/components/schemas/Criticality"

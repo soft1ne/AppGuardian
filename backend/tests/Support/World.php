@@ -22,6 +22,8 @@ final class World
 {
     public const PASSWORD = 'SYNTHETIC-password-1';
 
+    private const array TYPES = ['diagnostic.ping', 'connection.verify', 'repository.scan'];
+
     private int $sequence = 0;
 
     public function tenant(string $slug): Tenant
@@ -31,7 +33,7 @@ final class World
 
         return $this->in($id, function () use ($id, $owner): Tenant {
             $zone = Zone::create(['name' => 'INT', 'network_mode' => 'restricted']);
-            $pool = AgentPool::create(['zone_id' => $zone->id, 'name' => 'int-01', 'allowed_job_types' => ['diagnostic.ping']]);
+            $pool = AgentPool::create(['zone_id' => $zone->id, 'name' => 'int-01', 'allowed_job_types' => self::TYPES]);
             $app = Application::create(['slug' => 'portail', 'name' => 'Portail', 'criticality' => 'high']);
 
             return new Tenant($id, $owner, $zone->id, $pool->id, $app->id);
@@ -52,10 +54,10 @@ final class World
     }
 
     /** @return array{agent_id: string, token: string} */
-    public function agent(Tenant $tenant, ?string $poolId = null, string $name = 'agent'): array
+    public function agent(Tenant $tenant, ?string $poolId = null, string $name = 'agent', array $capabilities = ['diagnostic.ping.v1']): array
     {
         $enrollment = $this->in($tenant->id, fn () => app(Enrollment::class)->issueToken($poolId ?? $tenant->poolId, 600, null));
-        $agent = app(Enrollment::class)->enroll($enrollment['token'], $name, 1, 'test', ['diagnostic.ping.v1']);
+        $agent = app(Enrollment::class)->enroll($enrollment['token'], $name, 1, 'test', $capabilities);
 
         return ['agent_id' => $agent['agent_id'], 'token' => $agent['token']];
     }
@@ -63,7 +65,7 @@ final class World
     public function pool(Tenant $tenant, string $name, int $concurrency = 10): string
     {
         return $this->in($tenant->id, fn () => AgentPool::create([
-            'zone_id' => $tenant->zoneId, 'name' => $name, 'allowed_job_types' => ['diagnostic.ping'], 'max_concurrency' => $concurrency,
+            'zone_id' => $tenant->zoneId, 'name' => $name, 'allowed_job_types' => self::TYPES, 'max_concurrency' => $concurrency,
         ])->id);
     }
 

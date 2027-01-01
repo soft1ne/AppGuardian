@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Domain\Applications\Application;
 use App\Domain\Applications\Environment;
 use App\Domain\Audit\Audit;
+use App\Domain\Inventory\Assessments;
 use App\Domain\Tenancy\Zone;
 use App\Http\Present;
 use App\Infrastructure\Persistence\CursorPage;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 
 final class ApplicationController
 {
-    public function __construct(private readonly Audit $audit, private readonly Idempotency $idempotency) {}
+    public function __construct(private readonly Audit $audit, private readonly Idempotency $idempotency, private readonly Assessments $assessments) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -32,7 +33,10 @@ final class ApplicationController
             $query->where(fn ($w) => $w->where('name', 'ilike', $pattern)->orWhere('slug', 'ilike', $pattern));
         }
 
-        return CursorPage::respond($request, $query, Present::application(...));
+        return CursorPage::respond(
+            $request, $query, fn (Application $a, array $sources) => Present::application($a, Assessments::combine($sources[$a->id])),
+            load: fn ($page) => $this->assessments->resources($page->pluck('id')->all()),
+        );
     }
 
     public function store(Request $request): JsonResponse
@@ -43,8 +47,8 @@ final class ApplicationController
             $application = Application::create((array) $body);
             $this->audit->user('applications.created', 'application', $application->id, ['slug' => $body->slug]);
 
-            return [$application->id, Present::application($application->refresh())];
-        }, fn (string $id) => Present::application(Application::query()->findOrFail($id)));
+            return [$application->id, $this->present($application->refresh())];
+        }, fn (string $id) => $this->present(Application::query()->findOrFail($id)));
     }
 
     public function show(Request $request): JsonResponse
@@ -102,9 +106,15 @@ final class ApplicationController
         }, fn (string $id) => Present::environment(Environment::query()->findOrFail($id)));
     }
 
+    /** @return array<string, mixed> */
+    private function present(Application $application): array
+    {
+        return Present::application($application, Assessments::combine($this->assessments->resources([$application->id])[$application->id]));
+    }
+
     private function single(Application $application): JsonResponse
     {
-        return new JsonResponse(['data' => Present::application($application)], 200, ['ETag' => '"'.$application->version.'"']);
+        return new JsonResponse(['data' => $this->present($application)], 200, ['ETag' => '"'.$application->version.'"']);
     }
 
     private function assertNotArchived(Application $application): void

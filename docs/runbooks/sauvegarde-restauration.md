@@ -76,7 +76,14 @@ Le dump utilise `guardian_bootstrap` : la RLS forcée s'applique aussi au propri
    ```
 
 7. Supprimer les fichiers déchiffrés et démarrer le reste (`make up`).
-8. Désactiver de nouveau les comptes fermés depuis la sauvegarde (`guardian:disable-user`), et retirer les droits supprimés depuis.
+8. Tous les comptes sont fermés par l'étape 5. Rouvrir chaque compte légitime, avec un nouveau mot de passe ; la commande affiche les droits rendus :
+
+   ```bash
+   docker compose -p guardian exec api php artisan guardian:disable-user personne@exemple --undo --new-password
+   ```
+
+   Comparer ces rôles avec la situation actuelle et rabaisser ceux qui avaient été réduits depuis (`guardian:set-member`).
+   Laisser fermé tout compte dont la légitimité est incertaine.
 9. Vérifier la connexion et l'isolation, puis rouvrir le réseau et réenregistrer chaque agent.
 
 Adapter `-p guardian` et les fichiers `-f` à votre installation.
@@ -84,7 +91,8 @@ Adapter `-p guardian` et les fichiers `-f` à votre installation.
 ## Pourquoi l'étape 5 est obligatoire
 
 Une restauration ramène ce qui a été révoqué depuis la sauvegarde. La répétition le démontre : un agent volé puis révoqué redevient
-valide. Le script ferme toutes les sessions et invalide tous les jetons machine. Les missions en cours reviennent à la file.
+valide. De même, un compte fermé après un départ se rouvre avec
+son ancien mot de passe. Le script ferme tous les comptes et toutes les sessions, invalide tous les jetons machine et recalcule le stockage utilisé. Les missions en cours reviennent à la file.
 Une annulation demandée après la sauvegarde est perdue : vérifier les missions en attente avant de rouvrir.
 
 Pour un simple exercice, utiliser une instance isolée, sans sortie réseau, afin qu'aucune notification réelle ne parte.

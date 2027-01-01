@@ -25,7 +25,7 @@ return [
             'maxJobs' => 1000,
             'memory' => 128,
             'tries' => 3,
-            'timeout' => 60,
+            'timeout' => 300, // enregistrement d'un inventaire de taille maximale
             'nice' => 0,
         ],
     ],

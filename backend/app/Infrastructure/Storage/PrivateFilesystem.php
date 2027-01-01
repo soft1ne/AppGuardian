@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Infrastructure\Storage;
 
 use App\Support\Problem;
+use FilesystemIterator;
 use InvalidArgumentException;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 use RuntimeException;
 
 /** Stockage privé sur un hôte unique. Les clés sont générées par le serveur, jamais par un client. */
@@ -46,6 +49,25 @@ final class PrivateFilesystem implements ArtifactStorage
         }
 
         return ['size' => $size, 'sha256' => hash_final($hash)];
+    }
+
+    public function read(string $key)
+    {
+        return @fopen($this->path($key), 'rb') ?: throw new RuntimeException('Artefact illisible.');
+    }
+
+    public function olderThan(string $organizationId, int $seconds): iterable
+    {
+        $base = "{$this->root}/org/{$organizationId}";
+        if (! preg_match('/^[0-9a-f-]{36}$/D', $organizationId) || ! is_dir($base)) {
+            return;
+        }
+        $limit = time() - $seconds;
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file->isFile() && ! $file->isLink() && $file->getMTime() < $limit) {
+                yield substr($file->getPathname(), strlen($this->root) + 1);
+            }
+        }
     }
 
     public function delete(string $key): void

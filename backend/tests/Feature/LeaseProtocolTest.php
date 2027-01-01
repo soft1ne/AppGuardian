@@ -650,12 +650,37 @@ final class LeaseProtocolTest extends TestCase
         } finally {
             stream_wrapper_unregister('expiring');
         }
+        // Rien n'attend la purge : l'objet est supprimé et sa place rendue dès le refus.
+        self::assertSame([], $this->storedFiles());
+        self::assertSame(1, $this->rows("artifacts WHERE state = 'expired'"));
+        self::assertSame(1, $this->rows('organization_storage WHERE used_bytes = 0'));
+        self::assertSame(1, app(LeaseSweeper::class)->sweep());
+    }
+
+    /** Serveur tué pendant la réception : aucun nettoyage n'a pu s'exécuter, seules les tâches planifiées rattrapent. */
+    public function test_ac18_server_killed_during_upload_leaves_only_purgeable_data(): void
+    {
+        $agent = $this->world->agent($this->a);
+        $this->world->job($this->a);
+        $lease = $this->claim($agent);
+        $this->act($agent, $lease, 'start');
+        $proof = new LeaseProof(app(Enrollment::class)->authenticate($agent['token']), $lease['job_id'], $lease['attempt_id'], 1, $lease['lease_token']);
+        stream_wrapper_register('expiring', ExpiringStream::class);
+        ExpiringStream::$onRead = fn () => posix_kill((int) getmypid(), SIGKILL);
+        try {
+            self::assertSame([null], Race::run(1, fn () => app(ArtifactIntake::class)->store($proof, 'rapport', hash('sha256', 'SYNTHETIC'), 9, fopen('expiring://x', 'r'))));
+        } finally {
+            stream_wrapper_unregister('expiring');
+        }
         self::assertSame(1, $this->rows("artifacts WHERE state = 'staged'"));
         self::assertCount(1, $this->storedFiles());
+        self::assertSame(1, $this->rows('organization_storage WHERE used_bytes = 9'));
+        World::elapse($lease['attempt_id'], 91);
         self::assertSame(1, app(LeaseSweeper::class)->sweep());
         self::assertSame(1, app(ArtifactIntake::class)->purge());
         self::assertSame([], $this->storedFiles());
         self::assertSame(1, $this->rows("artifacts WHERE state = 'expired'"));
+        self::assertSame(1, $this->rows('organization_storage WHERE used_bytes = 0'));
     }
 
     // ------------------------------------------------------------------ erreurs et machine d'états

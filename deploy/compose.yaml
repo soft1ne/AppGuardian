@@ -1,4 +1,4 @@
-# AppGuardian sur un hôte unique (phases 1-2). Lancer avec : make up
+# AppGuardian sur un hôte unique (phases 1 à 3). Lancer avec : make up
 # Les images de base et leurs digests viennent de versions.lock.
 name: guardian
 
@@ -89,9 +89,11 @@ services:
   horizon:
     <<: *server
     command: [php, artisan, horizon]
-    stop_grace_period: 65s
+    # Un arrêt plus court interromprait l'enregistrement d'un gros inventaire : rien ne serait perdu, mais tout serait refait.
+    stop_grace_period: 310s
     environment: *environment
     secrets: [app_key, db_app_password, redis_password]
+    volumes: [artifacts:/var/lib/guardian/artifacts:ro]
     depends_on: {migrate: {condition: service_completed_successfully}, redis: {condition: service_healthy}}
     healthcheck: {test: [CMD-SHELL, "php artisan horizon:status | grep -q running"], interval: 30s, timeout: 10s, retries: 3, start_period: 20s}
 

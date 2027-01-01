@@ -23,11 +23,11 @@ final class Idempotency
      * @param  Closure(): array{string, array<string, mixed>}  $create  identifiant et représentation
      * @param  Closure(string): array<string, mixed>  $replay  représentation sans secret à partir de l'identifiant
      */
-    public function create(Request $request, Closure $create, Closure $replay): JsonResponse
+    public function create(Request $request, Closure $create, Closure $replay, int $status = 201): JsonResponse
     {
         $key = $request->header('Idempotency-Key');
         if ($key === null) {
-            return new JsonResponse(['data' => $create()[1]], 201);
+            return new JsonResponse(['data' => $create()[1]], $status);
         }
         if (! preg_match('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/', $key)) {
             throw Problem::invalid(['Idempotency-Key' => ['UUID attendu']]);
@@ -54,8 +54,8 @@ final class Idempotency
             return new JsonResponse(['data' => $replay($record->response_ref)], (int) $record->response_status);
         }
         [$id, $data] = $create();
-        DB::table('idempotency_records')->where($scope)->update(['response_status' => 201, 'response_ref' => $id]);
+        DB::table('idempotency_records')->where($scope)->update(['response_status' => $status, 'response_ref' => $id]);
 
-        return new JsonResponse(['data' => $data], 201);
+        return new JsonResponse(['data' => $data], $status);
     }
 }

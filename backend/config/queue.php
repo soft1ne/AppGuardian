@@ -10,7 +10,7 @@ return [
             'driver' => 'redis',
             'connection' => 'default',
             'queue' => 'default',
-            'retry_after' => 90,
+            'retry_after' => 330, // supérieur au délai d'Horizon
             'block_for' => null,
             'after_commit' => true,
         ],

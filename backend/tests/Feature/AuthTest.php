@@ -90,4 +90,21 @@ final class AuthTest extends TestCase
         self::assertSame(0, DB::table('sessions')->where('user_id', $tenant->owner->id)->count());
         self::assertSame(1, (int) World::root()->selectOne("SELECT count(*) AS n FROM audit_logs WHERE action = 'user.disabled'")->n);
     }
+
+    /** Après une restauration, l'ancien mot de passe peut être celui qui avait fui. */
+    public function test_account_is_reopened_with_a_new_password_only(): void
+    {
+        $tenant = $this->world->tenant('alpha');
+        $email = $tenant->owner->email;
+        $login = fn (string $password): int => $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => $password])->getStatusCode();
+        $this->artisan('guardian:disable-user', ['email' => $email])->assertSuccessful();
+        $reopen = fn (string $first) => $this->artisan('guardian:disable-user', ['email' => $email, '--undo' => true, '--new-password' => true])
+            ->expectsQuestion('Nouveau mot de passe (12 caractères minimum)', $first);
+        $reopen('court')->assertFailed();
+        $reopen('SYNTHETIC-nouveau')->expectsQuestion('Confirmation', 'SYNTHETIC-autre')->assertFailed();
+        self::assertNotSame(200, $login(World::PASSWORD));
+        $reopen('SYNTHETIC-nouveau')->expectsQuestion('Confirmation', 'SYNTHETIC-nouveau')->expectsOutputToContain('owner sur alpha')->assertSuccessful();
+        self::assertNotSame(200, $login(World::PASSWORD));
+        self::assertSame(200, $login('SYNTHETIC-nouveau'));
+    }
 }

@@ -26,6 +26,10 @@ return [
         'poll_interval_ms' => 1000,
         'limits' => ['max_input_bytes' => 536870912, 'max_artifact_bytes' => 20971520, 'cpu_seconds' => 600],
     ],
-    'retention' => ['staging_hours' => 24, 'idempotency_hours' => 24],
+    'retention' => ['staging_hours' => 24, 'idempotency_hours' => 24, 'report_days' => 30, 'evidence_days' => 365],
+    'storage' => ['default_quota_bytes' => (int) env('GUARDIAN_STORAGE_QUOTA_BYTES', 5368709120)],
+    // Au-delà, une analyse reste consultable mais est présentée comme périmée.
+    'freshness' => ['knowledge_days' => 7, 'scan_days' => 30],
+    'inventory' => ['max_active_scans' => (int) env('GUARDIAN_MAX_ACTIVE_SCANS', 50), 'max_failures' => 10],
     'outbox' => ['redispatch_after' => (int) env('GUARDIAN_OUTBOX_REDISPATCH', 60)],
 ];

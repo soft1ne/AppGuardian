@@ -11,7 +11,9 @@ use App\Domain\Applications\Application;
 use App\Domain\Applications\Environment;
 use App\Domain\Audit\Audit;
 use App\Domain\Audit\AuditLog;
+use App\Domain\Inventory\Assessments;
 use App\Domain\Jobs\JobTypeRegistry;
+use App\Domain\Storage\StorageQuota;
 use App\Domain\Tenancy\Zone;
 use App\Http\Present;
 use App\Infrastructure\Persistence\CursorPage;
@@ -31,8 +33,9 @@ final class InfrastructureController
         private readonly Enrollment $enrollment,
     ) {}
 
-    public function overview(): JsonResponse
+    public function overview(Assessments $assessments, StorageQuota $storage): JsonResponse
     {
+        $open = DB::table('findings')->where('status', 'open')->selectRaw('class, severity, count(*) AS total')->groupBy('class', 'severity')->get();
         $agents = Agent::withConnectivity()->get()->countBy(fn (Agent $a) => $a->getAttribute('status') === 'revoked' ? 'revoked' : ($a->getAttribute('connectivity') === 'online' ? 'online' : 'offline'));
 
         return new JsonResponse(['data' => [
@@ -40,7 +43,11 @@ final class InfrastructureController
             'environments' => Environment::query()->count(),
             'agents' => ['online' => $agents['online'] ?? 0, 'offline' => $agents['offline'] ?? 0, 'revoked' => $agents['revoked'] ?? 0],
             'jobs' => (object) DB::table('jobs')->selectRaw('status, count(*) AS total')->groupBy('status')->pluck('total', 'status')->all(),
-            'assessment' => 'not_evaluated',
+            // Aucune politique avant la phase 6 : des analyses complètes ne valent pas conformité.
+            'compliance' => 'not_evaluated',
+            'sources' => (object) $assessments->summary(),
+            'findings' => ['cve' => (object) $open->where('class', 'cve')->pluck('total', 'severity')->all(), 'secret' => (int) $open->where('class', 'secret')->sum('total')],
+            'storage' => $storage->usage(),
         ]]);
     }
 

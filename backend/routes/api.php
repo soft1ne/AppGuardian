@@ -4,7 +4,9 @@ use App\Domain\Identity\Permission;
 use App\Http\Controllers\AgentProtocolController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\InfrastructureController;
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\JobController;
 use App\Http\Middleware\AuthenticateAgent;
 use App\Http\Middleware\EnterOrganization;
@@ -12,7 +14,7 @@ use App\Http\Middleware\ValidateContract;
 use Illuminate\Support\Facades\Route;
 
 $uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-Route::patterns(array_fill_keys(['org', 'application', 'pool', 'enrollment_token', 'agent', 'job', 'attempt'], $uuid));
+Route::patterns(array_fill_keys(['org', 'application', 'pool', 'enrollment_token', 'agent', 'job', 'attempt', 'connection', 'scan', 'finding', 'artifact'], $uuid));
 Route::pattern('artifact_key', '[a-z0-9][a-z0-9._-]{0,63}');
 
 // --- Navigateur : session same-origin et CSRF
@@ -38,6 +40,21 @@ Route::middleware('browser')->group(function (): void {
         $route('POST', 'applications/{application}/archive', [ApplicationController::class, 'archive'], 'applications.archive', Permission::WriteApplications);
         $route('GET', 'applications/{application}/environments', [ApplicationController::class, 'environments'], 'environments.list', Permission::ReadApplications);
         $route('POST', 'applications/{application}/environments', [ApplicationController::class, 'storeEnvironment'], 'environments.create', Permission::WriteApplications);
+        $route('GET', 'applications/{application}/resources', [ConnectionController::class, 'resources'], 'resources.list', Permission::ReadApplications);
+        $route('POST', 'applications/{application}/resources', [ConnectionController::class, 'link'], 'resources.link', Permission::WriteApplications);
+        $route('GET', 'applications/{application}/scans', [InventoryController::class, 'scans'], 'scans.list', Permission::ReadFindings);
+        $route('POST', 'applications/{application}/scans', [InventoryController::class, 'launch'], 'scans.create', Permission::RunScans);
+        $route('GET', 'scans/{scan}', [InventoryController::class, 'scan'], 'scans.read', Permission::ReadFindings);
+        $route('GET', 'applications/{application}/snapshots', [InventoryController::class, 'snapshots'], 'snapshots.list', Permission::ReadFindings);
+        $route('GET', 'applications/{application}/components', [InventoryController::class, 'components'], 'components.list', Permission::ReadFindings);
+        $route('GET', 'findings', [InventoryController::class, 'findings'], 'findings.list', Permission::ReadFindings);
+        $route('GET', 'findings/{finding}', [InventoryController::class, 'finding'], 'findings.read', Permission::ReadFindings);
+        $route('GET', 'findings/{finding}/observations', [InventoryController::class, 'observations'], 'observations.list', Permission::ReadFindings);
+        $route('GET', 'artifacts/{artifact}/download', [InventoryController::class, 'download'], 'artifacts.download', Permission::ReadRawEvidence);
+        $route('GET', 'connections', [ConnectionController::class, 'index'], 'connections.list', Permission::ReadInfrastructure);
+        $route('POST', 'connections', [ConnectionController::class, 'store'], 'connections.create', Permission::ManageInfrastructure);
+        $route('GET', 'connections/{connection}', [ConnectionController::class, 'show'], 'connections.read', Permission::ReadInfrastructure);
+        $route('POST', 'connections/{connection}/verify', [ConnectionController::class, 'verify'], 'connections.verify', Permission::ManageInfrastructure);
         $route('GET', 'zones', [InfrastructureController::class, 'zones'], 'zones.list', Permission::ReadInfrastructure);
         $route('POST', 'zones', [InfrastructureController::class, 'storeZone'], 'zones.create', Permission::ManageInfrastructure);
         $route('GET', 'pools', [InfrastructureController::class, 'pools'], 'pools.list', Permission::ReadInfrastructure);

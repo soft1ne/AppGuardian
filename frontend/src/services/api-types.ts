@@ -371,6 +371,239 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orgs/{org}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        get: operations["listConnections"];
+        put?: never;
+        /** @description Déclare une connexion. Le jeton GitLab reste dans la configuration locale de l'agent ; il n'a aucun champ où figurer. */
+        post: operations["createConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/connections/{connection}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                connection: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get: operations["getConnection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/connections/{connection}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                connection: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Demande à un agent du pool de vérifier la connexion, en lecture seule. */
+        post: operations["verifyConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/applications/{application}/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        get: operations["listApplicationResources"];
+        put?: never;
+        /** @description Rattache un dépôt que l'agent a déclaré autorisé lors de la dernière vérification. */
+        post: operations["linkResource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/applications/{application}/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        get: operations["listScans"];
+        put?: never;
+        /** @description Crée une mission d'analyse. Sans `ref`, la référence par défaut du dépôt est utilisée. */
+        post: operations["createScan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/scans/{scan}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                scan: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get: operations["getScan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/applications/{application}/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        get: operations["listSnapshots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/applications/{application}/components": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        /** @description Sans `snapshot_id`, inventaire de la dernière analyse exploitable de chaque dépôt sur sa référence par défaut. */
+        get: operations["listComponents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        /** @description Triés par gravité décroissante. */
+        get: operations["listFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/findings/{finding}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                finding: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get: operations["getFinding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/findings/{finding}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                finding: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get: operations["listObservations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/artifacts/{artifact}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                artifact: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** @description Preuve produite par l'agent. L'empreinte est revérifiée avant l'envoi et le téléchargement est audité. */
+        get: operations["downloadArtifact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agents/enroll": {
         parameters: {
             query?: never;
@@ -572,6 +805,243 @@ export interface components {
         AttemptStatus: "leased" | "running" | "succeeded" | "failed" | "expired" | "cancelled";
         /** @enum {string} */
         AgentErrorCode: "NETWORK_TIMEOUT" | "UPSTREAM_429" | "UPSTREAM_5XX" | "WORKER_LOST" | "TRANSIENT_STORAGE" | "AUTH_INVALID" | "TARGET_FORBIDDEN" | "LOCAL_POLICY_DENIED" | "SCHEMA_UNSUPPORTED" | "SCANNER_INCOMPATIBLE" | "LIMIT_EXCEEDED" | "STORAGE_QUOTA_EXCEEDED" | "INVALID_INPUT" | "KNOWLEDGE_MISSING" | "CANCELLED";
+        /** @enum {string} */
+        ResourceRole: "frontend" | "backend" | "worker" | "db" | "other";
+        /** @enum {string} */
+        Severity: "critical" | "high" | "medium" | "low" | "unknown";
+        /** @enum {string} */
+        FindingClass: "cve" | "secret";
+        /** @enum {string} */
+        FindingStatus: "open" | "resolved";
+        /** @enum {string} */
+        ComponentType: "library" | "platform";
+        /** @enum {string} */
+        ScannerName: "trivy" | "syft" | "gitleaks" | "eol";
+        /** @enum {string} */
+        ScannerStatus: "complete" | "partial" | "error" | "unsupported";
+        /**
+         * @description Enregistrement du résultat, distinct de l'état de la mission : pending (mission ou enregistrement en cours), ingested,
+         *     rejected (résultat refusé par le serveur), failed (enregistrement impossible), aborted (mission échouée ou annulée, aucun résultat).
+         * @enum {string}
+         */
+        ScanStatus: "pending" | "ingested" | "rejected" | "failed" | "aborted";
+        /**
+         * @description Couverture recalculée par le serveur d'après le profil. Nulle tant qu'aucun résultat n'est enregistré.
+         * @enum {string|null}
+         */
+        Completeness: "complete" | "partial" | "error" | null;
+        /**
+         * @description Aucune politique n'existe avant la phase 6 ; aucun résultat d'analyse n'est présenté comme une conformité.
+         * @constant
+         */
+        Compliance: "not_evaluated";
+        /**
+         * @description complete qualifie la couverture de l'analyse, pas l'absence de risque.
+         * @enum {string}
+         */
+        AssessmentState: "not_evaluated" | "error" | "stale" | "partial" | "complete";
+        Assessment: {
+            state: components["schemas"]["AssessmentState"];
+            scan_id: string | null;
+            /** Format: date-time */
+            observed_at: string | null;
+            /** Format: date-time */
+            knowledge_updated_at: string | null;
+            last_scan_failed: boolean;
+        };
+        ConnectionVerification: {
+            host: string;
+            provider_version: string | null;
+            token: {
+                scopes: string[] | null;
+                /** Format: date */
+                expires_at: string | null;
+                /** @enum {string} */
+                write_access: "none" | "present" | "unknown";
+            };
+            projects: {
+                project_key: string;
+                path: string;
+                default_branch: string | null;
+            }[];
+            patterns: string[];
+            warnings: string[];
+        };
+        Connection: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            /** @constant */
+            type: "gitlab";
+            zone_id: components["schemas"]["Uuid"];
+            pool_id: components["schemas"]["Uuid"];
+            base_url: string;
+            /** @enum {string} */
+            status: "unverified" | "verified" | "failed";
+            error_code: string | null;
+            /** @description Agents en ligne du pool qui annoncent cette connexion. */
+            agents_ready: number;
+            job_id: string | null;
+            job_status: components["schemas"]["JobStatus"] | null;
+            verification: components["schemas"]["ConnectionVerification"] | null;
+            /** Format: date-time */
+            last_verified_at: string | null;
+            created_at: components["schemas"]["Timestamp"];
+        };
+        Resource: {
+            id: components["schemas"]["Uuid"];
+            connection_id: components["schemas"]["Uuid"];
+            /** @constant */
+            type: "repository";
+            project_key: string;
+            display_name: string;
+            role: components["schemas"]["ResourceRole"];
+            default_ref: string;
+            assessment: components["schemas"]["Assessment"];
+            created_at: components["schemas"]["Timestamp"];
+        };
+        Scan: {
+            id: components["schemas"]["Uuid"];
+            application_id: components["schemas"]["Uuid"];
+            resource_id: components["schemas"]["Uuid"];
+            resource_name: string;
+            job_id: components["schemas"]["Uuid"];
+            job_status: components["schemas"]["JobStatus"];
+            requested_ref: string;
+            profile: string;
+            status: components["schemas"]["ScanStatus"];
+            completeness: components["schemas"]["Completeness"];
+            compliance: components["schemas"]["Compliance"];
+            error_code: string | null;
+            snapshot_id: string | null;
+            commit: string | null;
+            /** Format: date-time */
+            observed_at: string | null;
+            created_at: components["schemas"]["Timestamp"];
+        };
+        ScannerRun: {
+            name: components["schemas"]["ScannerName"];
+            version: string;
+            status: components["schemas"]["ScannerStatus"];
+            error_code: string | null;
+            ecosystems: string[];
+            unsupported: string[];
+            bundle_id: string | null;
+            /** Format: date-time */
+            knowledge_updated_at: string | null;
+            /** @description Base plus ancienne que le délai de fraîcheur à la date de lecture. */
+            stale: boolean;
+        };
+        ScanDetail: {
+            id: components["schemas"]["Uuid"];
+            application_id: components["schemas"]["Uuid"];
+            resource_id: components["schemas"]["Uuid"];
+            resource_name: string;
+            job_id: components["schemas"]["Uuid"];
+            job_status: components["schemas"]["JobStatus"];
+            requested_ref: string;
+            profile: string;
+            status: components["schemas"]["ScanStatus"];
+            completeness: components["schemas"]["Completeness"];
+            compliance: components["schemas"]["Compliance"];
+            error_code: string | null;
+            snapshot_id: string | null;
+            commit: string | null;
+            /** Format: date-time */
+            observed_at: string | null;
+            created_at: components["schemas"]["Timestamp"];
+            warnings: string[];
+            scanners: components["schemas"]["ScannerRun"][];
+            counts: {
+                libraries: number;
+                platforms: number;
+                cve: number;
+                secret: number;
+                new: number;
+                resolved: number;
+                unknown: number;
+            };
+            artifacts: {
+                id: components["schemas"]["Uuid"];
+                /** @enum {string} */
+                kind: "inventory" | "sbom";
+                size_bytes: number;
+                sha256: string;
+                available: boolean;
+            }[];
+        };
+        Snapshot: {
+            id: components["schemas"]["Uuid"];
+            resource_id: components["schemas"]["Uuid"];
+            resource_name: string;
+            /** @constant */
+            scope: "source";
+            immutable_ref: string;
+            captured_at: components["schemas"]["Timestamp"];
+            components: number;
+            sbom_artifact_id: string | null;
+            created_at: components["schemas"]["Timestamp"];
+        };
+        Component: {
+            id: components["schemas"]["Uuid"];
+            type: components["schemas"]["ComponentType"];
+            ecosystem: string;
+            name: string;
+            version: string;
+            purl: string | null;
+            locations: string[];
+            open_findings: number;
+        };
+        FindingComponent: {
+            ecosystem: string;
+            name: string;
+            version: string;
+            purl: string | null;
+        };
+        Finding: {
+            id: components["schemas"]["Uuid"];
+            application_id: components["schemas"]["Uuid"];
+            application_name: string;
+            resource_id: components["schemas"]["Uuid"];
+            resource_name: string;
+            source_ref: string;
+            class: components["schemas"]["FindingClass"];
+            rule_id: string;
+            aliases: string[];
+            title: string | null;
+            severity: components["schemas"]["Severity"];
+            status: components["schemas"]["FindingStatus"];
+            component: components["schemas"]["FindingComponent"] | null;
+            location: string;
+            line: number | null;
+            fixed_versions: string[];
+            /**
+             * @description Conclusion de la dernière analyse ; unknown si elle ne couvrait pas ce constat.
+             * @enum {string}
+             */
+            last_state: "present" | "absent" | "unknown";
+            last_reason: string | null;
+            /** Format: date-time */
+            knowledge_updated_at: string | null;
+            first_seen_at: components["schemas"]["Timestamp"];
+            last_seen_at: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            resolved_at: string | null;
+        };
+        Observation: {
+            id: components["schemas"]["Uuid"];
+            scan_id: components["schemas"]["Uuid"];
+            commit: string;
+            scanner: components["schemas"]["ScannerName"];
+            scanner_version: string;
+            /** @enum {string} */
+            state: "present" | "absent" | "unknown";
+            reason: string | null;
+            severity: components["schemas"]["Severity"];
+            fixed_versions: string[];
+            /** Format: date-time */
+            knowledge_updated_at: string | null;
+            observed_at: components["schemas"]["Timestamp"];
+        };
         PageMeta: {
             next_cursor: string | null;
         };
@@ -604,16 +1074,39 @@ export interface components {
             jobs: {
                 [key: string]: number;
             };
-            /**
-             * @description Aucune analyse n'existe avant la phase 3 ; l'absence de preuve n'est jamais présentée comme une conformité.
-             * @constant
-             */
-            assessment: "not_evaluated";
+            compliance: components["schemas"]["Compliance"];
+            /** @description Applications actives par état de leur analyse de source. */
+            sources: {
+                [key: string]: number;
+            };
+            /** @description Constats ouverts. */
+            findings: {
+                cve: {
+                    [key: string]: number;
+                };
+                secret: number;
+            };
+            storage: {
+                used_bytes: number;
+                quota_bytes: number;
+            };
         };
         Application: {
             id: components["schemas"]["Uuid"];
             slug: string;
             name: string;
+            source: components["schemas"]["Assessment"];
+            /**
+             * @description Aucune preuve de build avant la phase 4.
+             * @constant
+             */
+            build: "not_observed";
+            /**
+             * @description Aucune preuve d'exécution avant la phase 4.
+             * @constant
+             */
+            runtime: "not_observed";
+            compliance: components["schemas"]["Compliance"];
             criticality: components["schemas"]["Criticality"];
             exposure: components["schemas"]["Exposure"];
             owner_user_id: string | null;
@@ -1617,6 +2110,472 @@ export interface operations {
                         data: components["schemas"]["AuditEvent"][];
                         meta: components["schemas"]["PageMeta"];
                     };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listConnections: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Connection"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createConnection: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    pool_id: components["schemas"]["Uuid"];
+                    /** @constant */
+                    type: "gitlab";
+                    base_url: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Connection"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                connection: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Connection"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    verifyConnection: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                org: components["parameters"]["Org"];
+                connection: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Accepté */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Connection"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listApplicationResources: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Resource"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    linkResource: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    connection_id: components["schemas"]["Uuid"];
+                    project_key: string;
+                    role?: components["schemas"]["ResourceRole"];
+                    default_ref?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Resource"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listScans: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+                resource_id?: components["schemas"]["Uuid"];
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Scan"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createScan: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    resource_id: components["schemas"]["Uuid"];
+                    ref?: string;
+                    /** @constant */
+                    profile?: "source-standard-v1";
+                };
+            };
+        };
+        responses: {
+            /** @description Accepté */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Scan"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                scan: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ScanDetail"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listSnapshots: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+                resource_id?: components["schemas"]["Uuid"];
+                scope?: "source";
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Snapshot"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listComponents: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+                snapshot_id?: components["schemas"]["Uuid"];
+                type?: components["schemas"]["ComponentType"];
+                q?: string;
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Component"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listFindings: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+                application_id?: components["schemas"]["Uuid"];
+                resource_id?: components["schemas"]["Uuid"];
+                class?: components["schemas"]["FindingClass"];
+                severity?: components["schemas"]["Severity"];
+                status?: components["schemas"]["FindingStatus"];
+                fixable?: "true";
+                q?: string;
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Finding"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                finding: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Finding"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listObservations: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                finding: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Observation"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    downloadArtifact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                artifact: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contenu */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
             default: components["responses"]["Problem"];
