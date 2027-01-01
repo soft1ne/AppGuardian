@@ -2,7 +2,7 @@
 
 Suivi des risques logiciels d'un parc applicatif, en SaaS ou On-Premise, y compris sans accès Internet.
 
-**État : phases 0 à 2 terminées, phase 3 livrée et à valider.** AppGuardian analyse un dépôt GitLab depuis l'interface : dépendances, socles, CVE et secrets. Aucun essai n'a encore eu lieu sur une véritable instance GitLab. Ne pas utiliser en production (voir `docs/backlog.md`).
+**État : phases 0 à 3 validées. Suite proposée dans `docs/revues/analyse-v2.md`, à valider.** AppGuardian analyse un dépôt GitLab depuis l'interface : dépendances, socles, CVE et secrets. Aucun essai n'a encore eu lieu sur une véritable instance GitLab. Ne pas utiliser en production (voir `docs/backlog.md`).
 
 | Dossier | Contenu |
 |---|---|

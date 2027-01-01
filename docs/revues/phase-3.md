@@ -1,6 +1,6 @@
 # Rapport de la phase 3 — Inventaire source
 
-Date : 1er janvier 2027. Périmètre : Linux amd64, données SYNTHETIC. **À valider avant la phase 4.**
+Date : 1er janvier 2027. Périmètre : Linux amd64, données SYNTHETIC. **Validée le 1er janvier 2027, sous réserve des limites de la section 6.**
 
 **Avis : la phase 3 est complète pour son périmètre. Un point n'est pas prouvé : aucune véritable instance GitLab n'était disponible.**
 L'API GitLab est simulée par `tests/e2e/gitlab.mjs`. Sont réels : Git sur HTTPS avec AC privée et jeton, l'agent, gVisor, Trivy, Syft, Gitleaks, la base de vulnérabilités, le serveur et le navigateur.
