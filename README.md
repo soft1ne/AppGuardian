@@ -8,7 +8,9 @@ Suivi des risques logiciels d'un parc applicatif, en SaaS ou On-Premise, y compr
 |---|---|
 | `AppGuardian_Dossier_Conception_Technique.md` | Référentiel technique |
 | `AppGuardian_Addendum_Conception_V2.md` | Addendum V2 : maintenance continue. Finalité validée, choix techniques à valider |
-| `docs/revues/analyse-v2.md` | Analyse de la V2 et roadmap consolidée, à valider |
+| `docs/revues/analyse-v2.md` | Analyse de la V2 et roadmap, validées avec ajustements |
+| `docs/revues/m0.md` | Preuves de M0 et décisions attendues avant M1 |
+| `docs/revues/correspondance-criteres.md` | Devenir de chaque critère V1 et V2 |
 | `AGENTS.md` | Invariants et règles de travail |
 | `docs/` | Décisions (`adr/`), suivi (`backlog.md`), exploitation (`runbooks/`), spikes |
 | `contracts/` | OpenAPI et schémas JSON, source unique pour PHP, Go et TypeScript |

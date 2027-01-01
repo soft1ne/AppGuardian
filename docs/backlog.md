@@ -45,15 +45,24 @@ Rapport : `docs/revues/phase-3.md`, validé sous réserve des limites qu'il déc
 
 Reste ouvert :
 
-- [ ] Essai sur une véritable instance GitLab (API simulée jusqu'ici)
+- [x] Essai sur une véritable instance GitLab : CE 19.6.4, voir `tests/gitlab/README.md`
+- [x] Attributions et exécutions comptées séparément (ADR-030)
 - [ ] Secrets dans `package-lock.json` et `go.sum`, exclus par les règles de Gitleaks
 - [ ] Détacher un dépôt, supprimer une connexion
-- [ ] Attente longue d'un agent qui s'arrête : la mission qu'elle prend est rendue aussitôt, mais consomme une des trois tentatives (correction décidée : compter séparément distributions et exécutions)
+- [ ] Paquet Python dont le nom contient un point : présent deux fois dans l'inventaire (trouvé en M0)
 
-## Suite : roadmap consolidée, à valider
+## Clôture V1 : terminée, et M0 : en attente de validation
 
-`docs/revues/analyse-v2.md` propose d'intégrer l'addendum V2 et de répartir les phases 4 à 6 ci-dessous : clôture V1, M0, M1, M2, M3a, vérifications avant pilote.
-**Aucun développement avant validation.** Jusque-là, le découpage ci-dessous reste la référence.
+Roadmap validée avec ajustements : `docs/revues/analyse-v2.md`. Critères : `docs/revues/correspondance-criteres.md`. Preuves et décisions : `docs/revues/m0.md`.
+**M1 ne commence qu'après validation du rapport M0.** Les phases 4 à 7 ci-dessous sont réparties dans les lots M ; elles restent ici comme liste de contrôle.
+
+À reprendre en M1 :
+
+- [ ] Recalcul : deux formes des noms Python ; paquet source obligatoire pour les paquets système, sinon couverture partielle ; emplacement rétabli avec l'écosystème dans la clé
+- [ ] Ports des fournisseurs Git, puis GitHub en lecture avec la même suite de contrat
+- [ ] Conservation étendue aux versions déployées (ADR-029)
+
+À prouver avant M3 : avant/après sur Laravel, archives Composer comprises.
 
 ## Phase 4 — Parc et images
 

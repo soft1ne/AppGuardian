@@ -1,0 +1,27 @@
+# Modèle que le client ajoute lui-même. Les parcours et le moteur viennent toujours du commit de base, jamais du correctif.
+stages: [verifier, deployer]
+parcours:
+  stage: verifier
+  image: m0-tests
+  rules: [{ if: '$CI_PIPELINE_SOURCE == "merge_request_event"' }]
+  variables: { GIT_DEPTH: "0" }
+  id_tokens: { PREUVE_JWT: { aud: "https://guardian.example" } }
+  script:
+    - mkdir -p preuves; git worktree prune; git worktree add -q /tmp/base "$CI_MERGE_REQUEST_DIFF_BASE_SHA"; git worktree add -q /tmp/candidat "$CI_COMMIT_SHA"
+    - |
+      for s in base candidat; do
+        cd /tmp/$s; npm ci --ignore-scripts --no-audit --no-fund >/dev/null && npm run build >/dev/null || { echo "construction en échec : $s"; continue; }
+        DB_FILE=/tmp/$s.db PORT=3000 node server.js 2>/dev/null & pid=$!; sleep 2
+        sujet="{\"commit\":\"$(git rev-parse HEAD)\",\"verrou\":\"$(sha256sum package-lock.json | cut -d' ' -f1)\"}"
+        echo "— $s"; cp /tmp/base/.appguardian/parcours.mjs /node_modules/parcours.mjs
+        node /node_modules/parcours.mjs http://127.0.0.1:3000 /tmp/base/.appguardian/suite.json "$CI_PROJECT_DIR/preuves/$s.json" "$sujet"
+        kill $pid; wait $pid || true
+      done
+    - printf '%s' "$PREUVE_JWT" > "$CI_PROJECT_DIR/preuves/identite.jwt"
+  artifacts: { paths: [preuves], expire_in: 1 day }
+production:
+  stage: deployer
+  image: m0-tests
+  rules: [{ if: '$CI_COMMIT_BRANCH == "main"', when: manual }]
+  environment: production
+  script: ["sha256sum package-lock.json"]

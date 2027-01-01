@@ -1,6 +1,13 @@
 # Analyse de l'addendum V2 et roadmap consolidée
 
-1er janvier 2027. État analysé : `a417ab7`, phases 0 à 3 validées. **Rien de ce document n'est développé** ; la roadmap attend votre validation.
+1er janvier 2027. État analysé : `a417ab7`, phases 0 à 3 validées. **Validée le 1er janvier 2027, avec les ajustements ci-dessous.**
+
+> **Ajustements validés.** Ils priment sur le texte d'origine, conservé pour mémoire.
+> 1. **Deux modes d'exécution**, délégué et géré, partagent contrats, politiques, vérifications et preuves. Le délégué peut être livré en premier, mais **le mode géré minimal fait partie du MVP destiné aux créateurs**. La CI du client n'est jamais un prérequis.
+> 2. GitLab est qualifié en premier ; **GitHub arrive assez tôt** pour montrer le parcours complet d'une application créée avec l'IA. Les fonctions sont partagées derrière une abstraction des fournisseurs Git.
+> 3. Écriture Git à partir de M2, après validation de l'ADR et de ses preuves. Produire, vérifier, approuver et publier restent quatre opérations distinctes. Aucune fusion ni mise en production automatique.
+> 4. Aucun critère V1 supprimé : [matrice de correspondance](correspondance-criteres.md).
+> 5. Preuves de M0 : [m0.md](m0.md). Le « 508 sur 508 » du § 4 ne couvre que npm et Composer ; le périmètre exact est dans ce rapport.
 
 Statuts employés : **[V]** validé par vous · **[R]** recommandation de cette analyse · **[H]** hypothèse à vérifier auprès de clients · **[P]** preuve technique requise avant de s'engager.
 
@@ -226,22 +233,30 @@ Ajout demandé : un **arrêt d'urgence** par organisation et par installation, q
 
 Aucun critère V1 n'est supprimé. AC-11 et AC-21 passent en M1 ; AC-13 se partage entre M1 et le pilote isolé ; AC-12 et l'image d'AC-09 suivent leurs connecteurs ; AC-14 suit les politiques, avec la CLI après le MVP.
 
-## 9. Roadmap consolidée [R]
+## 9. Roadmap consolidée, ajustée le 1er janvier 2027
 
 ```mermaid
 flowchart LR
-  C[Clôture V1] --> M1[M1 Veille]
-  M0[M0 Preuves] --> M2
-  M1 --> M2[M2 Correctif et MR]
-  M2 --> M3a[M3a Avant/après en CI]
+  C[Clôture V1 ✓] --> M1[M1 Veille<br/>GitLab, puis GitHub en lecture]
+  M0[M0 Preuves ✓] --> M1
+  M1 --> M2[M2 Correctif<br/>MR GitLab, puis PR GitHub]
+  M2 --> M3a[M3a Mode délégué]
+  M2 --> M3b[M3b-min Mode géré minimal]
   M3a --> PI[Vérifications avant pilote]
-  PI --> MVP((MVP commercial))
-  MVP --> M3b[M3b Environnements gérés]
-  MVP --> GH[GitHub et SaaS]
-  M3b --> M4[M4 Exploitation bornée]
-  M4 --> M5[M5 CLI et MCP]
-  M4 --> M6[M6 Portefeuille]
+  M3b --> PI
+  PI --> E((MVP équipes))
+  PI --> K((MVP créateurs))
+  K --> M4[M4 à M6]
 ```
+
+| Offre | Contenu |
+|---|---|
+| **MVP équipes** | M1, M2, M3a, vérifications avant pilote ; GitLab, sur site ou isolé |
+| **MVP créateurs** | Le même socle, plus GitHub, **M3b-min** et le parcours guidé avec tests assistés ; revue d'isolation indépendante avant ouverture à plusieurs clients |
+
+**M3b-min** : Node et PHP/Laravel, construction et parcours sous gVisor, sans hébergement ni adresse publique. Critères M07, M10 à M17, M25 et G-1 à G-4. Dépend de l'ADR-040 et de votre accord sur l'invariant 6.
+
+Les détails des lots ci-dessous restent valables, sauf deux points : « GitHub et SaaS » et « M3b » du tableau « Après le MVP » sont remplacés par ce qui précède.
 
 Taille relative : S, M, L. Aucune durée n'est avancée, faute de base pour l'estimer.
 
@@ -351,6 +366,8 @@ Les ADR-035, 036 et 040 modifient une frontière de sécurité. Elles exigent vo
 | Correctifs indirects souvent impossibles | Conseil motivé plutôt que correctif forcé ; taux mesuré en M1 |
 
 ## 13. Décisions attendues
+
+*Traitées : voir les ajustements en tête de document. Les décisions en cours sont dans [m0.md](m0.md#9-décisions-attendues).*
 
 1. **Comparaison avant/après dans la CI du client pour le MVP**, environnements gérés ensuite. *Recommandé.*
 2. **GitLab et entreprises d'abord**, GitHub et créateurs ensuite. *Recommandé.* L'inverse est possible, mais impose la GitHub App, la revue SaaS et M3b avant toute vente.
