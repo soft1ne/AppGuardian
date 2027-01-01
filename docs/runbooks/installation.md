@@ -21,7 +21,15 @@ Prérequis : Docker avec Compose, un reverse proxy TLS devant le serveur, un nom
 Le serveur écoute en HTTP sur `127.0.0.1:8080` seulement (`GUARDIAN_BIND`). Le reverse proxy doit :
 - terminer TLS 1.2 ou plus, et vérifier le certificat client sur `/api/v1/agents/` si mTLS est exigé ;
 - accepter des réponses de 60 s (attente longue des agents) et des corps de 21 Mio sur les artefacts ;
-- limiter lui-même les tentatives par adresse IP : derrière lui, AppGuardian ne voit que l'adresse du proxy. La limite par compte reste active.
+- remplacer `X-Forwarded-For` par l'adresse réelle du client, sans recopier la valeur reçue.
+
+**Déclarer ce proxy est nécessaire.** Sinon tous les clients partagent une seule adresse, et 30 connexions ratées par minute suffisent à
+bloquer tout le monde. Créer un fichier puis indiquer son chemin absolu dans `GUARDIAN_TRUSTED_PROXY_CONF` :
+
+```nginx
+set_real_ip_from 172.18.0.1; # adresse du proxy vue par le conteneur web ; jamais une plage large
+real_ip_header X-Forwarded-For;
+```
 
 Les cookies portent `Secure` : la connexion ne fonctionne pas en HTTP hors démonstration.
 
@@ -34,4 +42,7 @@ Les cookies portent `Secure` : la connexion ne fonctionne pas en HTTP hors démo
 | Mise à jour | Nouvelles images puis `make up` : le service `migrate` s'exécute avant l'API |
 | Secrets | Sauvegarder `deploy/secrets/` séparément de la base. `init-secrets.sh` n'écrase jamais |
 | Changer un mot de passe PostgreSQL | Remplacer le fichier, rejouer `/docker-entrypoint-initdb.d/10-roles.sh` dans `db`, recréer les services |
-| Sauvegarde | **Procédure non livrée ni testée** (phase 6). Ne pas confier de données réelles avant |
+| Sauvegarde | `sauvegarde-restauration.md`. À ordonnancer vous-même jusqu'à la phase 7 |
+| Départ d'un utilisateur | `guardian:disable-user <email>` : ferme ses sessions et révoque ses jetons d'enrôlement. `--undo` réactive le compte |
+| Nombre d'agents | 16 attentes longues par organisation, 40 au total (`GUARDIAN_POLLS_PER_ORGANIZATION`, `GUARDIAN_POLLS_TOTAL`). Au-delà, les agents interrogent toutes les 5 à 7 s. Rester nettement sous `GUARDIAN_HTTP_MAX_THREADS` (64) |
+| Pooler PostgreSQL | Mode « transaction » incompatible : les attentes utilisent des verrous de session |

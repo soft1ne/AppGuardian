@@ -23,5 +23,6 @@ Vérifier une configuration ou une mission sans contacter le serveur : `guardian
 | Code de sortie 77 | Identité révoquée ou expirée. Révoquer l'ancien agent, supprimer le fichier de jeton, réenregistrer |
 | Agent arrêté plus de 30 jours | Son jeton a expiré : réenregistrer |
 | Jeton compromis | Révoquer dans l'interface : effet immédiat, les missions sont reprises par un autre agent |
+| Limites locales | L'agent applique le minimum entre ses limites et celles de la mission |
 | Coupure réseau | L'agent abandonne avant l'expiration du bail. Rien à faire |
 | « aucun type de mission exécutable » | Normal avec l'agent de production jusqu'à la phase 3 |

@@ -13,7 +13,7 @@ Statuts : V validé, D retenu, H hypothèse, P à prouver.
 | 006 | Multi-tenant par organisation avec RLS | D, précisé par 021 |
 | 007 | MVP en lecture seule | D |
 | 008 | Trivy, Syft, Gitleaks | D |
-| 009 | CycloneDX et PURL | D, version d'import à figer en phase 4 |
+| 009 | CycloneDX et PURL | D, version d'import à figer avant l'import (phase 4) |
 | 010 | GitLab, GitHub App, registre OCI | D |
 | 011 | Bundles signés hors ligne | D |
 | [012](0012-scanners-epingles-hors-ligne.md) | Scanners épinglés et redistribution | Prouvé ; revue juridique requise |

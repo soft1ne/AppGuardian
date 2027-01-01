@@ -14,4 +14,13 @@ Sans tenant, la RLS ne renvoie rien. Un rôle `BYPASSRLS` ou une table non prot�
 ## Limite assumée
 La RLS protège des oublis de filtre, pas d'un attaquant exécutant du SQL arbitraire comme `guardian_app` : il pourrait poser lui-même la variable. C'est une défense supplémentaire, comme le prévoit l'ADR-006.
 
+## Revue des exceptions
+| Politique | Ouvre | Condition |
+|---|---|---|
+| `memberships_self`, `organizations_self` | Lecture de ses propres appartenances et organisations | `app.user_id`, sans tenant |
+| `agent_credentials_possession`, `enrollment_tokens_possession` | Lecture de la ligne dont on présente l'empreinte | `app.credential_hash`, sans tenant |
+
+Toutes sont en `SELECT` et inertes dès qu'un tenant est posé. `test_rls_exceptions_are_exactly_the_reviewed_ones` échoue si une politique est ajoutée ou élargie.
+Hors RLS : `users`, `sessions`, `tenant_registry`, `migrations`. Le rôle applicatif peut donc lire les empreintes de mots de passe de tous les utilisateurs.
+
 Preuves : `SchemaSecurityTest`, `TenantIsolationTest`.
