@@ -9,7 +9,10 @@ use Illuminate\Support\Facades\Schedule;
 
 // Aucun withoutOverlapping/onOneServer : les verrous PostgreSQL garantissent la correction,
 // même avec deux schedulers ou sans Redis (dossier 15.1).
-Schedule::call(fn () => app(LeaseSweeper::class)->sweep())->name('GuardianSweepLeases')->everyTenSeconds();
+Schedule::call(function (): void {
+    app(LeaseSweeper::class)->sweep();
+    touch(sys_get_temp_dir().'/guardian-last-sweep'); // témoin lu par guardian-scheduler-health
+})->name('GuardianSweepLeases')->everyTenSeconds();
 Schedule::call(fn () => app(LeaseSweeper::class)->promoteRetries())->name('GuardianPromoteRetries')->everyTenSeconds();
 Schedule::call(fn () => app(Outbox::class)->dispatchDue())->name('GuardianOutboxDispatch')->everyFiveSeconds();
 Schedule::call(fn () => app(ArtifactIntake::class)->purge())->name('GuardianPurgeStaging')->everyFiveMinutes();

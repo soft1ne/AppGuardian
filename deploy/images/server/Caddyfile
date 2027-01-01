@@ -30,6 +30,7 @@
 			}
 		}
 	}
+	log_skip /health/*
 	request_body {
 		max_size 32MB
 	}

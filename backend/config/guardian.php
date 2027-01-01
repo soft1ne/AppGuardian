@@ -22,5 +22,5 @@ return [
         'limits' => ['max_input_bytes' => 536870912, 'max_artifact_bytes' => 20971520, 'cpu_seconds' => 600],
     ],
     'retention' => ['staging_hours' => 24, 'idempotency_hours' => 24],
-    'outbox' => ['redispatch_after' => 60],
+    'outbox' => ['redispatch_after' => (int) env('GUARDIAN_OUTBOX_REDISPATCH', 60)],
 ];

@@ -1,1 +1,1 @@
-packages: [contracts, frontend]
+packages: [contracts, frontend, tests/e2e]

@@ -35,23 +35,39 @@ RUN --mount=type=secret,id=proxy_ca,required=false \
     if [ -s /run/secrets/proxy_ca ]; then export SSL_CERT_FILE=/run/secrets/proxy_ca; fi; \
     composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress
 COPY backend/ ./
+
 # ADR-020 : aucun handler factice dans l'image de production.
+FROM vendor AS vendor-prod
 RUN rm -rf app/Domain/Jobs/Development app/Console/Commands/Development tests database/seeders \
     && composer dump-autoload --no-dev --classmap-authoritative --no-scripts
 
-FROM base AS prod
-COPY --from=vendor /app /app
+# Démonstration locale : même code, avec diagnostic.ping et les données SYNTHETIC.
+FROM vendor AS vendor-demo
+RUN rm -rf tests && composer dump-autoload --no-dev --classmap-authoritative --no-scripts
+
+FROM base AS runtime
 COPY contracts/dist /contracts/dist
 COPY contracts/schemas /contracts/schemas
 COPY deploy/images/server/Caddyfile /etc/caddy/Caddyfile
 COPY deploy/images/server/bin/ /usr/local/bin/
 RUN setcap -r /usr/local/bin/frankenphp; \
     chmod 0755 /usr/local/bin/guardian-*; \
-    mkdir -p /var/lib/guardian/artifacts /app/storage/framework/views /app/storage/framework/cache/data; \
-    php artisan package:discover --ansi; \
-    chown -R 10001:10001 /var/lib/guardian /app/storage; \
+    mkdir -p /var/lib/guardian/artifacts; \
+    chown -R 10001:10001 /var/lib/guardian; \
     chmod 0700 /var/lib/guardian/artifacts
-ENV GUARDIAN_OPCACHE_VALIDATE=0 GUARDIAN_CONTRACTS_PATH=/contracts XDG_CONFIG_HOME=/tmp/caddy XDG_DATA_HOME=/tmp/caddy
-USER 10001:10001
+ENV GUARDIAN_OPCACHE_VALIDATE=0 GUARDIAN_CONTRACTS_PATH=/contracts GUARDIAN_STORAGE_PATH=/var/lib/guardian/artifacts \
+    XDG_CONFIG_HOME=/tmp/caddy XDG_DATA_HOME=/tmp/caddy
+# Chaque service déclare sa propre sonde dans compose.yaml.
+HEALTHCHECK NONE
 EXPOSE 8080
 CMD ["guardian-http"]
+
+FROM runtime AS demo
+COPY --from=vendor-demo /app /app
+RUN mkdir -p storage/framework/views storage/framework/cache/data && php artisan package:discover && chown -R 10001:10001 storage
+USER 10001:10001
+
+FROM runtime AS prod
+COPY --from=vendor-prod /app /app
+RUN mkdir -p storage/framework/views storage/framework/cache/data && php artisan package:discover && chown -R 10001:10001 storage
+USER 10001:10001

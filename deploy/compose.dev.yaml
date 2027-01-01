@@ -1,0 +1,17 @@
+# DÉMONSTRATION LOCALE : données SYNTHETIC, diagnostic.ping, HTTP en boucle locale. Jamais en production.
+x-demo: &demo
+  image: appguardian/server:demo
+  environment: &env
+    APP_ENV: local
+    SESSION_SECURE_COOKIE: "false"
+    GUARDIAN_DEVELOPMENT_JOB_TYPES: "true"
+    GUARDIAN_LEASE_SECONDS: ${GUARDIAN_LEASE_SECONDS:-90}
+    GUARDIAN_RETRY_DELAYS: ${GUARDIAN_RETRY_DELAYS:-30,120}
+    GUARDIAN_RETRY_JITTER: ${GUARDIAN_RETRY_JITTER:-10}
+    GUARDIAN_OUTBOX_REDISPATCH: ${GUARDIAN_OUTBOX_REDISPATCH:-60}
+
+services:
+  migrate: {<<: *demo}
+  api: {<<: *demo}
+  horizon: {<<: *demo}
+  scheduler: {<<: *demo}

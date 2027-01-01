@@ -1,0 +1,25 @@
+# Copier en deploy/agent.yaml. Cette configuration locale prime toujours sur les demandes du serveur.
+server_url: https://guardian.internal.example
+agent_name: zone-int-01
+# Doit être dans un répertoire modifiable par l'agent : le jeton est renouvelé automatiquement.
+token_file: /var/lib/guardian-agent/token
+tls:
+  ca_file: /etc/guardian/ca.pem
+  # client_cert_file et client_key_file pour mTLS
+concurrency: 2
+shutdown_grace: 30s
+security:
+  allowed_job_types: [connection.verify, repository.discover, repository.scan, image.scan, sbom.rescan]
+  allowed_connections: []
+  allowed_git_hosts: []
+  allowed_registry_hosts: []
+  allow_code_execution: false
+  allow_repository_write: false
+  allow_production_deploy: false
+  upload_raw_reports: false
+  max_input_bytes: 536870912
+  max_artifact_bytes: 20971520
+network:
+  offline: true
+# connections:
+#   gitlab-int: {id: <identifiant serveur>, kind: git, host: gitlab.internal.example}
