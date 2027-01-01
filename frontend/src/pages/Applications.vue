@@ -2,7 +2,9 @@
 import { onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import AssessmentState from '../components/AssessmentState.vue';
 import ErrorBanner from '../components/ErrorBanner.vue';
+import StatusChip from '../components/StatusChip.vue';
 import { api, newIdempotencyKey, type Application } from '../services/api';
 import { usePagedList } from '../services/list';
 import { useSession } from '../stores/session';
@@ -51,11 +53,11 @@ const options = (group: 'criticality' | 'exposure', values: string[]) => values.
   <ErrorBanner :error="list.error.value" :retry="list.reload" />
   <p v-if="!list.loading.value && !list.error.value && list.items.value.length === 0">{{ search ? t('common.empty') : t('applications.empty') }}</p>
   <q-markup-table v-else-if="list.items.value.length" flat bordered>
-    <thead><tr><th class="text-left">{{ t('common.name') }}</th><th class="text-left">{{ t('applications.criticality') }}</th><th class="text-left">{{ t('applications.exposure') }}</th></tr></thead>
+    <thead><tr><th class="text-left">{{ t('common.name') }}</th><th class="text-left">{{ t('applications.criticality') }}</th><th class="text-left">{{ t('applications.exposure') }}</th><th class="text-left">{{ t('applications.source') }}</th><th class="text-left">{{ t('applications.compliance') }}</th></tr></thead>
     <tbody>
       <tr v-for="a in list.items.value" :key="a.id">
         <td><router-link :to="{ name: 'application', params: { org, id: a.id } }">{{ a.name }}</router-link></td>
-        <td>{{ t(`criticality.${a.criticality}`) }}</td><td>{{ t(`exposure.${a.exposure}`) }}</td>
+        <td>{{ t(`criticality.${a.criticality}`) }}</td><td>{{ t(`exposure.${a.exposure}`) }}</td><td><AssessmentState :value="a.source" /></td><td><StatusChip :status="a.compliance" :label="t(`compliance.${a.compliance}`)" /></td>
       </tr>
     </tbody>
   </q-markup-table>

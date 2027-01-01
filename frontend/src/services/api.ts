@@ -10,6 +10,14 @@ export type Agent = Schemas['Agent'];
 export type Job = Schemas['Job'];
 export type JobDetail = Schemas['JobDetail'];
 export type Overview = Schemas['Overview'];
+export type Assessment = Schemas['Assessment'];
+export type Connection = Schemas['Connection'];
+export type Resource = Schemas['Resource'];
+export type Scan = Schemas['Scan'];
+export type ScanDetail = Schemas['ScanDetail'];
+export type Component = Schemas['Component'];
+export type Finding = Schemas['Finding'];
+export type Observation = Schemas['Observation'];
 export type EnrollmentToken = Schemas['EnrollmentToken'];
 export type Identity = { user: { id: string; email: string }; organizations: Organization[] };
 export type Page<T> = { data: T[]; meta: { next_cursor: string | null } };
@@ -79,5 +87,18 @@ export const api = {
   revokeAgent: (org: string, id: string, reason: string) => request<undefined>('POST', `/orgs/${org}/agents/${id}/revoke`, { reason }),
   jobs: (org: string, p: { cursor?: string | null; status?: string | null } = {}) => request<Page<Job>>('GET', `/orgs/${org}/jobs${query(p)}`),
   job: (org: string, id: string) => data<JobDetail>(request('GET', `/orgs/${org}/jobs/${id}`)),
+  connections: (org: string) => request<Page<Connection>>('GET', `/orgs/${org}/connections?limit=100`),
+  createConnection: (org: string, body: Pick<Connection, 'name' | 'pool_id' | 'type' | 'base_url'>, key: string) => data<Connection>(request('POST', `/orgs/${org}/connections`, body, idempotent(key))),
+  verifyConnection: (org: string, id: string, key: string) => data<Connection>(request('POST', `/orgs/${org}/connections/${id}/verify`, {}, idempotent(key))),
+  resources: (org: string, app: string) => request<Page<Resource>>('GET', `/orgs/${org}/applications/${app}/resources?limit=100`),
+  linkResource: (org: string, app: string, body: { connection_id: string; project_key: string; role: Resource['role']; default_ref?: string }, key: string) => data<Resource>(request('POST', `/orgs/${org}/applications/${app}/resources`, body, idempotent(key))),
+  scans: (org: string, app: string, cursor?: string | null) => request<Page<Scan>>('GET', `/orgs/${org}/applications/${app}/scans${query({ cursor, limit: '10' })}`),
+  launchScan: (org: string, app: string, resource: string, key: string) => data<Scan>(request('POST', `/orgs/${org}/applications/${app}/scans`, { resource_id: resource }, idempotent(key))),
+  scan: (org: string, id: string) => data<ScanDetail>(request('GET', `/orgs/${org}/scans/${id}`)),
+  components: (org: string, app: string, p: { cursor?: string | null; type?: string; q?: string } = {}) => request<Page<Component>>('GET', `/orgs/${org}/applications/${app}/components${query(p)}`),
+  findings: (org: string, p: Record<string, string | null | undefined> = {}) => request<Page<Finding>>('GET', `/orgs/${org}/findings${query(p)}`),
+  finding: (org: string, id: string) => data<Finding>(request('GET', `/orgs/${org}/findings/${id}`)),
+  observations: (org: string, id: string, cursor?: string | null) => request<Page<Observation>>('GET', `/orgs/${org}/findings/${id}/observations${query({ cursor })}`),
+  artifactUrl: (org: string, id: string) => `/api/v1/orgs/${org}/artifacts/${id}/download`,
   cancelJob: (org: string, id: string, reason: string) => data<Job>(request('POST', `/orgs/${org}/jobs/${id}/cancel`, { reason })),
 };

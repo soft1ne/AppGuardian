@@ -6,8 +6,12 @@ import { effectScope, type Component } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { i18n } from '../src/i18n';
 import ApplicationDetail from '../src/pages/ApplicationDetail.vue';
+import Connections from '../src/pages/Connections.vue';
+import FindingDetail from '../src/pages/FindingDetail.vue';
+import Findings from '../src/pages/Findings.vue';
 import JobDetail from '../src/pages/JobDetail.vue';
 import Overview from '../src/pages/Overview.vue';
+import ScanDetail from '../src/pages/ScanDetail.vue';
 import { routes } from '../src/router';
 import { api, ApiError } from '../src/services/api';
 import { toneOf } from '../src/services/format';
@@ -34,6 +38,21 @@ function signIn(role: 'owner' | 'viewer'): void {
   session.organizationId = ORG;
 }
 
+/** Réponses par fin de chemin ; toute autre collection est vide. */
+function serve(routes: Record<string, unknown>): void {
+  fetchMock.mockImplementation(async (url) => {
+    const path = String(url).split('?')[0] ?? '';
+    const match = Object.entries(routes).find(([suffix]) => path.endsWith(suffix));
+    return reply(200, { data: match?.[1] ?? [], meta: { next_cursor: null } });
+  });
+}
+const assessment = { state: 'not_evaluated', scan_id: null, observed_at: null, knowledge_updated_at: null, last_scan_failed: false };
+const application = { id: ID, slug: 'p', name: 'Portail', source: assessment, build: 'not_observed', runtime: 'not_observed', compliance: 'not_evaluated', criticality: 'high', exposure: 'unknown', owner_user_id: null, version: 1, archived_at: null, created_at: T, updated_at: T };
+const resource = { id: ID, connection_id: ID, type: 'repository', project_key: '42', display_name: 'equipe/portail', role: 'backend', default_ref: 'refs/heads/main', assessment, created_at: T };
+const counts = { libraries: 0, platforms: 0, cve: 0, secret: 0, new: 0, resolved: 0, unknown: 0 };
+const scan = { id: ID, application_id: ID, resource_id: ID, resource_name: 'equipe/portail', job_id: ID, job_status: 'succeeded', requested_ref: 'refs/heads/main', profile: 'source-standard-v1', status: 'ingested', completeness: 'partial', compliance: 'not_evaluated', error_code: null, snapshot_id: ID, commit: 'a'.repeat(40), observed_at: T, created_at: T, warnings: [] as string[], scanners: [] as unknown[], counts, artifacts: [] as unknown[] };
+const finding = { id: ID, application_id: ID, application_name: 'Portail', resource_id: ID, resource_name: 'equipe/portail', source_ref: 'refs/heads/main', class: 'cve', rule_id: 'CVE-2026-0001', aliases: [], title: 'SYNTHETIC', severity: 'high', status: 'open', component: { ecosystem: 'npm', name: 'lodash', version: '1.0.0', purl: null }, location: 'package-lock.json', line: null, fixed_versions: ['1.0.1'], last_state: 'present', last_reason: null, knowledge_updated_at: T, first_seen_at: T, last_seen_at: T, resolved_at: null };
+
 describe('présentation du risque', () => {
   it("n'affiche jamais un état inconnu comme favorable", () => {
     for (const status of ['unknown', 'not_evaluated', 'pending', 'never_seen', 'cancelled', '', 'nouveau_statut']) expect(toneOf(status)).toBe('neutral');
@@ -41,18 +60,20 @@ describe('présentation du risque', () => {
   });
   it('annonce explicitement que rien n’est évalué', async () => {
     signIn('viewer');
-    fetchMock.mockResolvedValueOnce(reply(200, { data: { applications: 2, environments: 1, agents: { online: 0, offline: 1, revoked: 0 }, jobs: { failed: 1 }, assessment: 'not_evaluated' } }));
+    fetchMock.mockResolvedValueOnce(reply(200, { data: { applications: 2, environments: 1, agents: { online: 0, offline: 1, revoked: 0 }, jobs: { failed: 1 }, compliance: 'not_evaluated', sources: { not_evaluated: 2 }, findings: { cve: {}, secret: 0 }, storage: { used_bytes: 0, quota_bytes: 1 } } }));
     const w = await render(Overview, { org: ORG });
-    expect(w.get('[data-testid=assessment]').text()).toContain('non évalués');
+    expect(w.get('[data-testid=assessment]').text()).toContain('non évaluée');
+    expect(w.text()).toContain('Vérifiez la couverture');
     expect(w.find('[data-tone=positive]').exists()).toBe(false);
   });
   it('sépare source, build et runtime, et signale le runtime non observé', async () => {
     signIn('viewer');
-    fetchMock.mockImplementation(async (url) => String(url).includes('environments') ? reply(200, { data: [], meta: { next_cursor: null } })
-      : reply(200, { data: { id: ID, slug: 'p', name: '<img src=x onerror=alert(1)>', criticality: 'high', exposure: 'unknown', owner_user_id: null, version: 1, archived_at: null, created_at: T, updated_at: T } }));
+    serve({ [`/applications/${ID}`]: { ...application, name: '<img src=x onerror=alert(1)>' } });
     const w = await render(ApplicationDetail, { org: ORG, id: ID });
     expect(w.get('[data-testid=scope-runtime]').text()).toContain('Non observé');
+    expect(w.get('[data-testid=scope-build]').text()).toContain('Non observé');
     expect(w.get('[data-testid=scope-source]').text()).toContain('Non évalué');
+    expect(w.get('[data-testid=compliance]').text()).toContain('Non évaluée');
     expect(w.find('img').exists()).toBe(false);
   });
 });
@@ -106,4 +127,107 @@ it('interroge avec recul puis s’arrête', async () => {
   await vi.advanceTimersByTimeAsync(100); expect(step).toHaveBeenCalledTimes(2);
   await vi.advanceTimersByTimeAsync(60_000); expect(step).toHaveBeenCalledTimes(3);
   scope.stop();
+});
+
+describe('analyses', () => {
+  it('distingue mission réussie, analyse partielle et conformité non évaluée', async () => {
+    signIn('owner');
+    const run = { name: 'trivy', version: '0.77.0', status: 'partial', error_code: 'KNOWLEDGE_STALE', ecosystems: ['npm'], unsupported: ['conan'], bundle_id: 'x', knowledge_updated_at: T, stale: true };
+    serve({ [`/scans/${ID}`]: { ...scan, warnings: ['submodule_skipped', 'code_inconnu'], scanners: [run, { ...run, name: 'eol', status: 'unsupported', error_code: 'KNOWLEDGE_MISSING', stale: false }] } });
+    const w = await render(ScanDetail, { org: ORG, id: ID });
+    expect(w.get('[data-testid=axis-job] [data-tone]').attributes('data-tone')).toBe('positive');
+    expect(w.get('[data-testid=axis-coverage]').text()).toContain('Partielle');
+    expect(w.get('[data-testid=axis-coverage] [data-tone]').attributes('data-tone')).toBe('warning');
+    expect(w.get('[data-testid=axis-compliance] [data-tone]').attributes('data-tone')).toBe('neutral');
+    expect(w.get('[data-testid=scanners]').text()).toMatch(/conan.*Périmé.*Non évalué/s);
+    // Un avertissement non traduit reste visible plutôt que masqué.
+    expect(w.get('[data-testid=limits]').text()).toMatch(/Sous-modules.*code_inconnu/s);
+  });
+  it('n’affiche ni résultat ni couverture quand l’enregistrement est refusé', async () => {
+    signIn('viewer');
+    serve({ [`/scans/${ID}`]: { ...scan, status: 'rejected', completeness: null, error_code: 'COVERAGE_INCONSISTENT' } });
+    const w = await render(ScanDetail, { org: ORG, id: ID });
+    expect(w.get('[data-testid=no-result]').text()).toContain('Couverture déclarée incohérente');
+    expect(w.get('[data-testid=axis-coverage]').text()).toContain('Inconnue');
+    expect(w.find('[data-testid=counts]').exists()).toBe(false);
+  });
+  it('réserve le téléchargement des preuves brutes', async () => {
+    const artifacts = [{ id: ID, kind: 'sbom', size_bytes: 2048, sha256: 'b'.repeat(64), available: true }, { id: ORG, kind: 'inventory', size_bytes: 1, sha256: 'c'.repeat(64), available: false }];
+    serve({ [`/scans/${ID}`]: { ...scan, artifacts } });
+    signIn('viewer');
+    expect((await render(ScanDetail, { org: ORG, id: ID })).find(`a[href*="/artifacts/"]`).exists()).toBe(false);
+    signIn('owner');
+    const owner = await render(ScanDetail, { org: ORG, id: ID });
+    expect(owner.findAll(`a[href*="/artifacts/"]`)).toHaveLength(1);
+    expect(owner.text()).toContain('Supprimé après sa durée de conservation');
+  });
+  it('affiche chaque état de la source avec son explication, seul le complet étant favorable', async () => {
+    signIn('viewer');
+    for (const [state, text, tone] of [['not_evaluated', 'rien ne peut être conclu', 'neutral'], ['error', 'rien ne peut être conclu', 'negative'], ['stale', 'peuvent manquer', 'warning'], ['partial', 'pas été couverts', 'warning'], ['complete', 'ne signifie pas absence de risque', 'positive']] as const) {
+      serve({ [`/applications/${ID}`]: { ...application, source: { ...assessment, state, last_scan_failed: state === 'partial' } } });
+      const w = await render(ApplicationDetail, { org: ORG, id: ID });
+      expect(w.get('[data-testid=scope-source]').text()).toContain(text);
+      expect(w.get('[data-testid=scope-source] [data-tone]').attributes('data-tone')).toBe(tone);
+      expect(w.get('[data-testid=scope-source]').text().includes('vient de la précédente')).toBe(state === 'partial');
+      w.unmount();
+    }
+  });
+  it('lance une analyse avec le corps et la clé attendus', async () => {
+    signIn('owner');
+    serve({ [`/applications/${ID}`]: application, '/resources': [resource] });
+    const w = await render(ApplicationDetail, { org: ORG, id: ID });
+    await w.get('[data-testid=resources] button').trigger('click');
+    await flushPromises();
+    const call = fetchMock.mock.calls.find(([url, init]) => String(url).endsWith('/scans') && init?.method === 'POST');
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ resource_id: ID });
+    expect((call?.[1]?.headers as Record<string, string>)['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
+    w.unmount();
+    signIn('viewer');
+    expect((await render(ApplicationDetail, { org: ORG, id: ID })).text()).not.toContain('Lancer une analyse');
+  });
+});
+
+describe('constats', () => {
+  it('affiche composant, correctif et gravité inconnue sans la minimiser', async () => {
+    signIn('viewer');
+    serve({ '/findings': [finding, { ...finding, id: ORG, class: 'secret', rule_id: 'generic-api-key', severity: 'unknown', component: null, title: null, location: 'src/a.js', line: 3, fixed_versions: [] }] });
+    const text = (await render(Findings, { org: ORG })).get('[data-testid=findings]').text();
+    expect(text).toMatch(/CVE-2026-0001.*lodash.*1\.0\.1.*Inconnue.*src\/a\.js:3/s);
+  });
+  it('ne présente pas une liste vide comme une preuve', async () => {
+    signIn('viewer');
+    serve({});
+    expect((await render(Findings, { org: ORG })).text()).toContain('ne prouve pas');
+  });
+  it('explique un constat sans conclusion et un secret résolu', async () => {
+    signIn('viewer');
+    serve({ [`/findings/${ID}`]: { ...finding, last_state: 'unknown', last_reason: 'scanner_error' } });
+    const unknown = await render(FindingDetail, { org: ORG, id: ID });
+    expect(unknown.get('[data-testid=last-unknown]').text()).toContain('n\'a pas abouti');
+    expect(unknown.get('[data-testid=finding-status]').text()).toContain('Ouvert');
+    serve({ [`/findings/${ID}`]: { ...finding, class: 'secret', component: null, status: 'resolved', resolved_at: T } });
+    expect((await render(FindingDetail, { org: ORG, id: ID })).get('[data-testid=secret-notice]').text()).toContain('révoquez-le');
+  });
+});
+
+describe('connexions', () => {
+  const connection = { id: ID, name: 'gitlab-int', type: 'gitlab', zone_id: ID, pool_id: ID, base_url: 'https://gitlab.synthetic.test', status: 'unverified', error_code: null, agents_ready: 0, job_id: null, job_status: null, verification: null, last_verified_at: null, created_at: T };
+  it('fournit la configuration de l’agent sans jamais demander le jeton', async () => {
+    signIn('owner');
+    serve({ '/connections': [connection], '/pools': [{ id: ID, zone_id: ID, name: 'p', enabled: true, allowed_job_types: ['connection.verify', 'repository.scan'], max_concurrency: 1, created_at: T }] });
+    const w = await render(Connections, { org: ORG });
+    const config = w.get('[data-testid=agent-config]').text();
+    expect(config).toContain(`allowed_connections: [${ID}]`);
+    expect(config).toContain('host: gitlab.synthetic.test');
+    expect(w.find('input[type=password]').exists()).toBe(false);
+    expect(w.text()).toContain('Aucun agent en ligne');
+    w.unmount();
+  });
+  it('signale un jeton capable d’écrire', async () => {
+    signIn('owner');
+    serve({ '/connections': [{ ...connection, status: 'verified', agents_ready: 1, last_verified_at: T, verification: { host: 'gitlab.synthetic.test', provider_version: '18.0.0', token: { scopes: ['api'], expires_at: null, write_access: 'present' }, projects: [{ project_key: '42', path: 'equipe/portail', default_branch: 'main' }], patterns: [], warnings: ['token_can_write'] } }] });
+    const w = await render(Connections, { org: ORG });
+    expect(w.text()).toMatch(/Écriture possible.*equipe\/portail.*lecture seule/s);
+    w.unmount();
+  });
 });

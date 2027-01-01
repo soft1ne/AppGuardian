@@ -7,3 +7,11 @@ body { background: #f4f6f7; color: #1b2529; }
 .facts dt { color: #55656c; }
 .facts dd { margin: 0; }
 @media (max-width: 600px) { .facts { grid-template-columns: 1fr; gap: 0; } .facts dd { margin-bottom: 10px; } }
+.severity { border-left: 4px solid #6b7a80; padding-left: 8px; white-space: nowrap; }
+.severity[data-severity=critical] { border-color: #7d0f14; font-weight: 600; }
+.severity[data-severity=high] { border-color: #a4262c; font-weight: 600; }
+.severity[data-severity=medium] { border-color: #8a5a00; }
+.severity[data-severity=low] { border-color: #1f4e5f; }
+.severity[data-severity=unknown] { border-left-style: dashed; }
+.page .q-markup-table td { white-space: normal; }
+.config { background: #f4f6f7; padding: 12px; margin: 0; overflow-x: auto; white-space: pre; }

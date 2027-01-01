@@ -8,6 +8,7 @@ const CAN = {
   manageInfrastructure: ['owner', 'admin'],
   readInfrastructure: ['owner', 'admin', 'security', 'maintainer'],
   writeApplications: ['owner', 'admin', 'maintainer'],
+  readRawEvidence: ['owner', 'admin', 'security'],
   runScans: ['owner', 'admin', 'security', 'maintainer'],
 } satisfies Record<string, Role[]>;
 

@@ -12,6 +12,8 @@ const drawer = ref(true);
 const links = computed(() => [
   { name: 'overview', icon: 'dashboard', label: t('nav.overview'), show: true },
   { name: 'applications', icon: 'apps', label: t('nav.applications'), show: true },
+  { name: 'findings', icon: 'report', label: t('nav.findings'), show: true },
+  { name: 'connections', icon: 'link', label: t('nav.connections'), show: session.can('readInfrastructure') },
   { name: 'agents', icon: 'dns', label: t('nav.agents'), show: session.can('readInfrastructure') },
   { name: 'jobs', icon: 'assignment', label: t('nav.jobs'), show: true },
 ].filter((link) => link.show));

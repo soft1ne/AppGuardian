@@ -5,11 +5,13 @@ import ErrorBanner from '../components/ErrorBanner.vue';
 import StatusChip from '../components/StatusChip.vue';
 import { api, type JobDetail } from '../services/api';
 import { dateTime } from '../services/format';
+import { useLabels } from '../services/labels';
 import { usePolling } from '../services/poll';
 import { useSession } from '../stores/session';
 
 const props = defineProps<{ org: string; id: string }>();
-const { t, te } = useI18n();
+const { t } = useI18n();
+const labels = useLabels();
 const session = useSession();
 const job = ref<JobDetail | null>(null);
 const error = ref<unknown>(null);
@@ -52,7 +54,7 @@ async function cancel(): Promise<void> {
         <tr v-for="a in job.attempts" :key="a.id">
           <td class="text-right">{{ a.generation }}</td><td>{{ a.agent_name }}</td><td><StatusChip :status="a.status" :label="t(`jobStatus.${a.status}`)" /></td>
           <td>{{ dateTime(a.claimed_at) }}</td><td>{{ a.finished_at ? dateTime(a.finished_at) : `${t('jobs.lease')} ${dateTime(a.lease_expires_at)}` }}</td>
-          <td><template v-if="a.error_code">{{ te(`errorCode.${a.error_code}`) ? t(`errorCode.${a.error_code}`) : a.error_code }}<div v-if="a.error_detail" class="text-caption">{{ a.error_detail }}</div></template></td>
+          <td><template v-if="a.error_code">{{ labels.error(a.error_code) }}<div v-if="a.error_detail" class="text-caption">{{ a.error_detail }}</div></template></td>
         </tr>
       </tbody>
     </q-markup-table>
