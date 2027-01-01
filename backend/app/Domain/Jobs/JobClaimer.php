@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Jobs;
+
+use App\Domain\Agents\AgentIdentity;
+use App\Domain\Agents\Enrollment;
+use App\Domain\Audit\Audit;
+use App\Domain\Tenancy\TenantContext;
+use App\Infrastructure\Crypto\OpaqueToken;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/** Attribution atomique d'une mission (dossier 6.3). Une transaction courte par essai. */
+final class JobClaimer
+{
+    public function __construct(
+        private readonly TenantContext $context,
+        private readonly JobTypeRegistry $types,
+        private readonly Enrollment $enrollment,
+        private readonly Audit $audit,
+    ) {}
+
+    /**
+     * @param  list<string>  $jobTypes
+     * @param  list<string>  $capabilities
+     * @param  list<int>  $schemaVersions
+     * @return array<string, mixed>|null enveloppe de mission
+     */
+    public function claim(AgentIdentity $identity, array $jobTypes, array $capabilities, array $schemaVersions): ?array
+    {
+        return $this->context->run($identity->organizationId, function () use ($identity, $jobTypes, $capabilities, $schemaVersions): ?array {
+            // Verrou de pool : rend les quotas exacts et sérialise les claims concurrents du pool.
+            $pool = DB::selectOne('SELECT enabled, allowed_job_types, max_concurrency FROM agent_pools WHERE id = ? FOR UPDATE', [$identity->poolId]);
+            $this->enrollment->assertActive($identity, forUpdate: true);
+            $agent = DB::selectOne('SELECT effective_capacity, capabilities FROM agents WHERE id = ?', [$identity->agentId]);
+            if ($pool === null || ! $pool->enabled || ! $this->hasCapacity($identity, (int) $agent->effective_capacity, (int) $pool->max_concurrency)) {
+                return null;
+            }
+            // Seules les capacités à la fois enregistrées et annoncées comptent.
+            $types = $this->types->claimable(
+                $jobTypes,
+                json_decode($pool->allowed_job_types, true, 8, JSON_THROW_ON_ERROR),
+                array_values(array_intersect($capabilities, json_decode($agent->capabilities, true, 8, JSON_THROW_ON_ERROR))),
+                $schemaVersions,
+            );
+            if ($types === []) {
+                return null;
+            }
+            $job = DB::selectOne(
+                "SELECT id, type, schema_version, parameters, timeout_seconds, lease_generation FROM jobs
+                 WHERE organization_id = ? AND pool_id = ? AND status = 'pending' AND available_at <= clock_timestamp()
+                   AND attempts_count < max_attempts AND cancellation_requested_at IS NULL
+                   AND type = ANY(ARRAY(SELECT jsonb_array_elements_text(?::jsonb)))
+                 ORDER BY priority DESC, available_at, created_at, id
+                 FOR UPDATE SKIP LOCKED LIMIT 1",
+                [$identity->organizationId, $identity->poolId, json_encode($types, JSON_THROW_ON_ERROR)],
+            );
+
+            return $job === null ? null : $this->lease($identity, $job);
+        });
+    }
+
+    private function hasCapacity(AgentIdentity $identity, int $agentCapacity, int $poolCapacity): bool
+    {
+        $active = DB::selectOne(
+            "SELECT count(*) FILTER (WHERE t.agent_id = ?) AS agent, count(*) AS pool
+             FROM job_attempts t JOIN jobs j ON j.organization_id = t.organization_id AND j.id = t.job_id
+             WHERE t.status IN ('leased', 'running') AND j.pool_id = ?",
+            [$identity->agentId, $identity->poolId],
+        );
+
+        return $active->agent < $agentCapacity && $active->pool < $poolCapacity;
+    }
+
+    /** @return array<string, mixed> */
+    private function lease(AgentIdentity $identity, object $job): array
+    {
+        $attemptId = (string) Str::uuid7();
+        $generation = (int) $job->lease_generation + 1;
+        $token = OpaqueToken::generate('lse');
+        $attempt = DB::selectOne(
+            'INSERT INTO job_attempts (id, organization_id, job_id, agent_id, generation, lease_token_hash, claimed_at, hard_deadline_at, lease_expires_at)
+             SELECT ?, ?, ?, ?, ?, ?, t.now, t.now + make_interval(secs => ?), t.now + make_interval(secs => LEAST(?::int, ?::int))
+             FROM (SELECT clock_timestamp() AS now) t
+             RETURNING claimed_at, lease_expires_at, hard_deadline_at',
+            [$attemptId, $identity->organizationId, $job->id, $identity->agentId, $generation, $token->hash,
+                $job->timeout_seconds, (int) config('guardian.jobs.lease_seconds'), $job->timeout_seconds],
+        );
+        DB::update(
+            "UPDATE jobs SET status = 'leased', current_attempt_id = ?, lease_generation = ?, attempts_count = attempts_count + 1, updated_at = clock_timestamp() WHERE id = ?",
+            [$attemptId, $generation, $job->id],
+        );
+        $this->audit->agent($identity->agentId, 'jobs.claimed', 'job', $job->id, ['attempt_id' => $attemptId, 'generation' => $generation]);
+
+        return [
+            'protocol_version' => Enrollment::PROTOCOL_VERSION,
+            'schema_version' => (int) $job->schema_version,
+            'job_id' => $job->id,
+            'attempt_id' => $attemptId,
+            'generation' => $generation,
+            'type' => $job->type,
+            'lease_token' => $token->plain,
+            'lease_expires_at' => $attempt->lease_expires_at,
+            'hard_deadline_at' => $attempt->hard_deadline_at,
+            'server_time' => $attempt->claimed_at,
+            'required_capabilities' => $this->types->get($job->type)->capabilities ?? [],
+            'parameters' => json_decode($job->parameters, false, 64, JSON_THROW_ON_ERROR),
+            'limits' => config('guardian.jobs.limits'),
+        ];
+    }
+}

@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Domain\Identity\OrganizationAccess;
+use App\Domain\Identity\Permission;
+use App\Domain\Jobs\JobTypeRegistry;
+use App\Domain\Tenancy\TenantContext;
+use App\Infrastructure\Contracts\Contracts;
+use App\Infrastructure\Storage\ArtifactStorage;
+use App\Infrastructure\Storage\PrivateFilesystem;
+use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
+
+final class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->scoped(TenantContext::class);
+        $this->app->scoped(OrganizationAccess::class);
+        $this->app->singleton(Contracts::class, fn () => new Contracts((string) config('guardian.contracts_path')));
+        $this->app->singleton(ArtifactStorage::class, fn () => new PrivateFilesystem((string) config('guardian.storage_path')));
+        $this->app->singleton(JobTypeRegistry::class, fn () => new JobTypeRegistry((string) $this->app->environment(), (bool) config('guardian.development_job_types')));
+    }
+
+    public function boot(): void
+    {
+        foreach (Permission::cases() as $permission) {
+            Gate::define($permission->value, fn () => app(OrganizationAccess::class)->allows($permission));
+        }
+        TrustProxies::at((array) config('guardian.trusted_proxies'));
+    }
+}

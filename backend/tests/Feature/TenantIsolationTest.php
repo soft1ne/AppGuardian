@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Domain\Identity\Permission;
+use App\Domain\Identity\Role;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
+use Tests\Support\Tenant;
+use Tests\Support\World;
+use Tests\TestCase;
+
+/** AC-01 et AC-17 : parcours systématique de toutes les routes d'organisation. */
+final class TenantIsolationTest extends TestCase
+{
+    /** Corps valides par route, pour atteindre le contrôle testé et non une erreur de validation. */
+    private function bodies(Tenant $t): array
+    {
+        $reason = ['reason' => 'motif de test'];
+
+        return [
+            'applications.create' => ['slug' => 'nouvelle', 'name' => 'Nouvelle', 'criticality' => 'low'],
+            'applications.update' => ['name' => 'Renommée'],
+            'applications.archive' => $reason, 'agents.revoke' => $reason, 'jobs.cancel' => $reason,
+            'environments.create' => ['slug' => 'prod', 'kind' => 'prod', 'zone_id' => $t->zoneId],
+            'zones.create' => ['name' => 'PROD', 'network_mode' => 'airgap'],
+            'pools.create' => ['zone_id' => $t->zoneId, 'name' => 'p2', 'allowed_job_types' => []],
+            'enrollment_tokens.create' => ['expires_in' => 60],
+        ];
+    }
+
+    /** @return array<string, array{string, string}> nom => [méthode, chemin] */
+    private function routes(string $org, array $ids): array
+    {
+        $out = [];
+        foreach (Route::getRoutes() as $route) {
+            if (str_contains($route->uri(), '{org}')) {
+                $out[$route->getName()] = [$route->methods()[0], '/'.strtr($route->uri(), ['{org}' => $org] + $ids)];
+            }
+        }
+
+        return $out;
+    }
+
+    private function ids(Tenant $t): array
+    {
+        $agent = $this->world->agent($t);
+
+        return ['{application}' => $t->applicationId, '{pool}' => $t->poolId, '{agent}' => $agent['agent_id'], '{job}' => $this->world->job($t)];
+    }
+
+    private function snapshot(Tenant $t): string
+    {
+        $state = [];
+        foreach (['organizations' => 'id', 'memberships' => 'organization_id', 'zones' => 'organization_id', 'agent_pools' => 'organization_id', 'applications' => 'organization_id', 'environments' => 'organization_id', 'agents' => 'organization_id', 'jobs' => 'organization_id', 'enrollment_tokens' => 'organization_id', 'audit_logs' => 'organization_id'] as $table => $column) {
+            $state[$table] = World::root()->select("SELECT to_jsonb(t) AS j FROM {$table} t WHERE {$column} = ? ORDER BY 1", [$t->id]);
+        }
+
+        return hash('sha256', serialize($state));
+    }
+
+    public function test_no_route_reveals_or_changes_another_tenant(): void
+    {
+        $a = $this->world->tenant('alpha');
+        $b = $this->world->tenant('beta');
+        $idsB = $this->ids($b);
+        $before = $this->snapshot($b);
+        $random = array_map(fn () => (string) Str::uuid7(), $idsB);
+        $this->actingAs($a->owner);
+        $count = 0;
+        // 1. Organisation B directement. 2. Objets de B sous l'organisation A. 3. Objets inexistants : réponse identique.
+        foreach ([[$b->id, $idsB], [$a->id, $idsB], [$a->id, $random], [(string) Str::uuid7(), $idsB]] as [$org, $ids]) {
+            foreach ($this->routes($org, $ids) as $name => [$method, $path]) {
+                if ($org === $a->id && ! Str::contains(Route::getRoutes()->getByName($name)->uri(), array_keys($ids))) {
+                    continue; // collection légitime de A, couverte plus bas
+                }
+                $this->app->forgetScopedInstances();
+                $response = $this->json($method, $path, $this->bodies($a)[$name] ?? [], ['If-Match' => '"1"']);
+                $response->assertStatus(404);
+                self::assertSame(['type', 'title', 'status', 'code', 'request_id'], array_keys($response->json()), $name);
+                $count++;
+            }
+        }
+        self::assertGreaterThan(50, $count);
+        self::assertSame($before, $this->snapshot($b), 'données de B inchangées');
+    }
+
+    public function test_collections_and_body_references_stay_inside_the_tenant(): void
+    {
+        $a = $this->world->tenant('alpha');
+        $b = $this->world->tenant('beta');
+        $this->ids($b);
+        $this->actingAs($a->owner);
+        foreach (['applications' => 1, 'zones' => 1, 'pools' => 1, 'agents' => 0, 'jobs' => 0] as $path => $expected) {
+            self::assertStringNotContainsString($b->id, $this->getJson($a->url($path))->assertOk()->assertJsonCount($expected, 'data')->getContent());
+        }
+        $this->getJson($a->url('pools?zone_id='.$b->zoneId))->assertOk()->assertJsonCount(0, 'data');
+        $this->postJson($a->url('pools'), ['zone_id' => $b->zoneId, 'name' => 'x', 'allowed_job_types' => []])->assertStatus(422);
+        $this->postJson($a->url("applications/{$a->applicationId}/environments"), ['slug' => 'x', 'kind' => 'dev', 'zone_id' => $b->zoneId])->assertStatus(422);
+        $this->postJson($a->url('applications'), ['slug' => 'x', 'name' => 'x', 'criticality' => 'low', 'owner_user_id' => $b->owner->id])->assertStatus(422);
+        // L'organisation du corps est refusée : elle ne peut venir que de la route.
+        $this->postJson($a->url('zones'), ['name' => 'x', 'network_mode' => 'airgap', 'organization_id' => $b->id])->assertStatus(422);
+        // Même slug dans deux organisations : aucune collision révélatrice.
+        $this->postJson($a->url('applications'), ['slug' => 'commun', 'name' => 'x', 'criticality' => 'low'])->assertCreated();
+        $this->actingAs($b->owner)->postJson($b->url('applications'), ['slug' => 'commun', 'name' => 'x', 'criticality' => 'low'])->assertCreated();
+    }
+
+    public function test_every_role_gets_exactly_its_permissions_and_denials_are_audited(): void
+    {
+        $t = $this->world->tenant('alpha');
+        $ids = $this->ids($t);
+        foreach (Role::cases() as $role) {
+            $user = $this->world->member($t, $role);
+            foreach ($this->routes($t->id, $ids) as $name => [$method, $path]) {
+                $ability = collect(Route::getRoutes()->getByName($name)->gatherMiddleware())->first(fn ($m) => is_string($m) && str_starts_with($m, 'can:'));
+                $allowed = $role->allows(Permission::from(substr($ability, 4)));
+                $this->app->forgetScopedInstances();
+                // Corps invalide : un accès autorisé échoue en validation sans rien modifier, un refus reste 403.
+                $status = $this->actingAs($user)->json($method, $path, $method === 'GET' ? [] : ['champ_inconnu' => 1])->getStatusCode();
+                self::assertSame($allowed ? ($method === 'GET' ? 200 : 422) : 403, $status, "{$role->value} {$name}");
+            }
+        }
+        $viewer = World::root()->select("SELECT action FROM audit_logs WHERE outcome = 'denied' AND actor_id = ? ORDER BY action", [$user->id]);
+        self::assertContains('applications.create', array_column($viewer, 'action'));
+        self::assertContains('jobs.cancel', array_column($viewer, 'action'));
+    }
+
+    public function test_suspended_organization_and_removed_member_lose_access(): void
+    {
+        $t = $this->world->tenant('alpha');
+        $viewer = $this->world->member($t, Role::Viewer);
+        $agent = $this->world->agent($t);
+        $this->actingAs($viewer)->getJson($t->url('overview'))->assertOk();
+        World::root()->delete('DELETE FROM memberships WHERE user_id = ?', [$viewer->id]);
+        $this->getJson($t->url('overview'))->assertStatus(404);
+        World::root()->update("UPDATE organizations SET status = 'suspended' WHERE id = ?", [$t->id]);
+        $this->actingAs($t->owner)->getJson($t->url('overview'))->assertStatus(403)->assertJsonPath('code', 'ORGANIZATION_SUSPENDED');
+        $this->agentPost($agent['token'], 'jobs/claim', ['capacity' => 1, 'job_types' => ['diagnostic.ping'], 'capabilities' => [], 'supported_schema_versions' => [1], 'wait_seconds' => 0], 401);
+    }
+
+    public function test_anonymous_access_is_refused_everywhere(): void
+    {
+        $t = $this->world->tenant('alpha');
+        foreach ($this->routes($t->id, $this->ids($t)) as [$method, $path]) {
+            $this->json($method, $path)->assertStatus(401);
+        }
+    }
+}

@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Identity;
+
+/** Matrice RBAC (dossier 4.4), limitée aux actions qui existent. Tout le reste est refusé. */
+enum Permission: string
+{
+    case ManageInfrastructure = 'infrastructure.manage';
+    case ReadInfrastructure = 'infrastructure.read';
+    case WriteApplications = 'applications.write';
+    case ReadApplications = 'applications.read';
+    case RunScans = 'scans.run';
+    case ReadJobs = 'jobs.read';
+    case ReadAudit = 'audit.read';
+
+    /** @return list<Role> */
+    public function roles(): array
+    {
+        return match ($this) {
+            self::ManageInfrastructure => [Role::Owner, Role::Admin],
+            self::ReadInfrastructure => [Role::Owner, Role::Admin, Role::Security, Role::Maintainer],
+            self::WriteApplications => [Role::Owner, Role::Admin, Role::Maintainer],
+            self::RunScans => [Role::Owner, Role::Admin, Role::Security, Role::Maintainer],
+            self::ReadAudit => [Role::Owner, Role::Admin, Role::Security],
+            self::ReadApplications, self::ReadJobs => Role::cases(),
+        };
+    }
+}

@@ -1,0 +1,70 @@
+<?php
+
+use App\Domain\Identity\Permission;
+use App\Http\Controllers\AgentProtocolController;
+use App\Http\Controllers\ApplicationController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\InfrastructureController;
+use App\Http\Controllers\JobController;
+use App\Http\Middleware\AuthenticateAgent;
+use App\Http\Middleware\EnterOrganization;
+use App\Http\Middleware\ValidateContract;
+use Illuminate\Support\Facades\Route;
+
+$uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+Route::patterns(array_fill_keys(['org', 'application', 'pool', 'agent', 'job', 'attempt'], $uuid));
+Route::pattern('artifact_key', '[a-z0-9][a-z0-9._-]{0,63}');
+
+// --- Navigateur : session same-origin et CSRF
+Route::middleware('browser')->group(function (): void {
+    Route::get('auth/csrf', [AuthController::class, 'csrf'])->name('auth.csrf');
+    Route::post('auth/login', [AuthController::class, 'login'])->middleware(ValidateContract::class)->name('auth.login');
+    Route::middleware(['auth:web', ValidateContract::class])->group(function (): void {
+        Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+        Route::get('me', [AuthController::class, 'me'])->name('me');
+        Route::get('organizations', [AuthController::class, 'organizations'])->name('organizations.index');
+    });
+
+    // Ordre : identité → appartenance (404) → autorisation (403) → validation (4xx) → action, dans une transaction.
+    Route::prefix('orgs/{org}')->middleware(['auth:web', EnterOrganization::class])->group(function (): void {
+        $route = fn (string $method, string $uri, array $action, string $name, Permission $permission) => Route::match([$method], $uri, $action)
+            ->name($name)->middleware(['can:'.$permission->value, ValidateContract::class]);
+
+        $route('GET', 'overview', [InfrastructureController::class, 'overview'], 'overview.read', Permission::ReadApplications);
+        $route('GET', 'applications', [ApplicationController::class, 'index'], 'applications.list', Permission::ReadApplications);
+        $route('POST', 'applications', [ApplicationController::class, 'store'], 'applications.create', Permission::WriteApplications);
+        $route('GET', 'applications/{application}', [ApplicationController::class, 'show'], 'applications.read', Permission::ReadApplications);
+        $route('PATCH', 'applications/{application}', [ApplicationController::class, 'update'], 'applications.update', Permission::WriteApplications);
+        $route('POST', 'applications/{application}/archive', [ApplicationController::class, 'archive'], 'applications.archive', Permission::WriteApplications);
+        $route('GET', 'applications/{application}/environments', [ApplicationController::class, 'environments'], 'environments.list', Permission::ReadApplications);
+        $route('POST', 'applications/{application}/environments', [ApplicationController::class, 'storeEnvironment'], 'environments.create', Permission::WriteApplications);
+        $route('GET', 'zones', [InfrastructureController::class, 'zones'], 'zones.list', Permission::ReadInfrastructure);
+        $route('POST', 'zones', [InfrastructureController::class, 'storeZone'], 'zones.create', Permission::ManageInfrastructure);
+        $route('GET', 'pools', [InfrastructureController::class, 'pools'], 'pools.list', Permission::ReadInfrastructure);
+        $route('POST', 'pools', [InfrastructureController::class, 'storePool'], 'pools.create', Permission::ManageInfrastructure);
+        $route('POST', 'pools/{pool}/enrollment-tokens', [InfrastructureController::class, 'storeEnrollmentToken'], 'enrollment_tokens.create', Permission::ManageInfrastructure);
+        $route('GET', 'agents', [InfrastructureController::class, 'agents'], 'agents.list', Permission::ReadInfrastructure);
+        $route('POST', 'agents/{agent}/revoke', [InfrastructureController::class, 'revokeAgent'], 'agents.revoke', Permission::ManageInfrastructure);
+        $route('GET', 'jobs', [JobController::class, 'index'], 'jobs.list', Permission::ReadJobs);
+        $route('GET', 'jobs/{job}', [JobController::class, 'show'], 'jobs.read', Permission::ReadJobs);
+        $route('POST', 'jobs/{job}/cancel', [JobController::class, 'cancel'], 'jobs.cancel', Permission::RunScans);
+        $route('GET', 'audit-events', [InfrastructureController::class, 'auditEvents'], 'audit.list', Permission::ReadAudit);
+    });
+});
+
+// --- Agents : jeton machine, sans session ni CSRF
+Route::prefix('agents')->name('agent.')->group(function (): void {
+    Route::post('enroll', [AgentProtocolController::class, 'enroll'])->middleware(ValidateContract::class)->name('enroll');
+    Route::middleware([AuthenticateAgent::class, ValidateContract::class])->group(function (): void {
+        Route::post('rotate-token', [AgentProtocolController::class, 'rotate'])->name('rotate');
+        Route::post('heartbeat', [AgentProtocolController::class, 'heartbeat'])->name('heartbeat');
+        Route::post('jobs/claim', [AgentProtocolController::class, 'claim'])->name('claim');
+        Route::prefix('jobs/{job}/attempts/{attempt}')->group(function (): void {
+            Route::post('start', [AgentProtocolController::class, 'start'])->name('start');
+            Route::post('heartbeat', [AgentProtocolController::class, 'heartbeatAttempt'])->name('attempt_heartbeat');
+            Route::post('complete', [AgentProtocolController::class, 'complete'])->name('complete');
+            Route::post('fail', [AgentProtocolController::class, 'fail'])->name('fail');
+            Route::put('artifacts/{artifact_key}', [AgentProtocolController::class, 'artifact'])->name('artifact');
+        });
+    });
+});

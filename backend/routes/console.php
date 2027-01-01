@@ -1,0 +1,17 @@
+<?php
+
+use App\Domain\Jobs\ArtifactIntake;
+use App\Domain\Jobs\LeaseSweeper;
+use App\Domain\Tenancy\TenantDirectory;
+use App\Infrastructure\Persistence\Outbox;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
+
+// Aucun withoutOverlapping/onOneServer : les verrous PostgreSQL garantissent la correction,
+// même avec deux schedulers ou sans Redis (dossier 15.1).
+Schedule::call(fn () => app(LeaseSweeper::class)->sweep())->name('GuardianSweepLeases')->everyTenSeconds();
+Schedule::call(fn () => app(LeaseSweeper::class)->promoteRetries())->name('GuardianPromoteRetries')->everyTenSeconds();
+Schedule::call(fn () => app(Outbox::class)->dispatchDue())->name('GuardianOutboxDispatch')->everyFiveSeconds();
+Schedule::call(fn () => app(ArtifactIntake::class)->purge())->name('GuardianPurgeStaging')->everyFiveMinutes();
+Schedule::call(fn () => app(TenantDirectory::class)->each('purge_idempotency', fn () => DB::table('idempotency_records')->where('expires_at', '<=', now())->delete()))
+    ->name('GuardianPurgeIdempotency')->hourly();

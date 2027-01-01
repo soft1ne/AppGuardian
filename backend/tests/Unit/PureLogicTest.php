@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Domain\Identity\Permission;
+use App\Domain\Identity\Role;
+use App\Domain\Jobs\ErrorPolicy;
+use App\Domain\Jobs\JobTypeRegistry;
+use App\Infrastructure\Crypto\OpaqueToken;
+use App\Infrastructure\Crypto\Redactor;
+use App\Infrastructure\Persistence\CanonicalJson;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class PureLogicTest extends TestCase
+{
+    #[DataProvider('secrets')]
+    public function test_redactor_removes_secrets(string $text, string $secret): void
+    {
+        self::assertStringNotContainsString($secret, Redactor::clean($text));
+    }
+
+    /** @return iterable<array{string, string}> */
+    public static function secrets(): iterable
+    {
+        yield ['clone https://bot:SYNTHpass1@git.example/x failed', 'SYNTHpass1'];
+        yield ['Authorization: Bearer SYNTHETICtoken123', 'SYNTHETICtoken123'];
+        yield ['password=SYNTHsecret, retry', 'SYNTHsecret'];
+        yield ['{"api_key": "SYNTHsecret"}', 'SYNTHsecret'];
+        yield ['token glpat-'.'SYNTHETIC0000000000', 'SYNTHETIC0000000000'];
+        yield ['using lse_SYNTHETIC_lease_token', 'SYNTHETIC_lease_token'];
+    }
+
+    public function test_redactor_bounds_and_strips_control_characters(): void
+    {
+        self::assertSame('a b', Redactor::clean("a\n\x1b\x00b"));
+        self::assertSame(500, mb_strlen(Redactor::clean(str_repeat('é', 900))));
+        self::assertSame('délai dépassé', Redactor::clean('délai dépassé'));
+    }
+
+    public function test_canonical_json_is_order_independent_but_type_sensitive(): void
+    {
+        self::assertSame(CanonicalJson::encode(json_decode('{"b":1,"a":{"d":[],"c":{}}}')), CanonicalJson::encode(json_decode('{"a":{"c":{},"d":[]},"b":1}')));
+        self::assertNotSame(CanonicalJson::encode(json_decode('{"a":[]}')), CanonicalJson::encode(json_decode('{"a":{}}')));
+        self::assertNotSame(CanonicalJson::encode([1, 2]), CanonicalJson::encode([2, 1]));
+        self::assertNotSame(CanonicalJson::encode(1), CanonicalJson::encode('1'));
+    }
+
+    public function test_tokens_have_256_bits_and_are_stored_hashed(): void
+    {
+        $a = OpaqueToken::generate('agt');
+        self::assertMatchesRegularExpression('/^agt_[A-Za-z0-9_-]{43}$/', $a->plain);
+        self::assertSame($a->hash, OpaqueToken::hash($a->plain));
+        self::assertStringNotContainsString(substr($a->plain, 4), $a->hash);
+    }
+
+    public function test_only_transient_errors_are_retryable(): void
+    {
+        foreach (['NETWORK_TIMEOUT', 'UPSTREAM_429', 'UPSTREAM_5XX', 'WORKER_LOST', 'TRANSIENT_STORAGE'] as $code) {
+            self::assertTrue(ErrorPolicy::isRetryable($code));
+        }
+        foreach (['AUTH_INVALID', 'TARGET_FORBIDDEN', 'LOCAL_POLICY_DENIED', 'SCHEMA_UNSUPPORTED', 'SCANNER_INCOMPATIBLE', 'LIMIT_EXCEEDED', 'INVALID_INPUT', 'KNOWLEDGE_MISSING', 'CANCELLED', 'INCONNU'] as $code) {
+            self::assertFalse(ErrorPolicy::isRetryable($code));
+        }
+    }
+
+    public function test_development_job_type_requires_both_environment_and_flag(): void
+    {
+        self::assertNotNull((new JobTypeRegistry('local', true))->get('diagnostic.ping'));
+        foreach ([['production', true], ['staging', true], ['local', false], ['production', false]] as [$env, $flag]) {
+            $registry = new JobTypeRegistry($env, $flag);
+            self::assertNull($registry->get('diagnostic.ping'), "{$env}");
+            self::assertFalse($registry->isAssignable('diagnostic.ping'));
+            self::assertTrue($registry->isAssignable('repository.scan'));
+        }
+    }
+
+    public function test_claimable_types_require_every_condition(): void
+    {
+        $r = new JobTypeRegistry('testing', true);
+        $t = ['diagnostic.ping'];
+        $c = ['diagnostic.ping.v1'];
+        self::assertSame($t, $r->claimable($t, $t, $c, [1]));
+        self::assertSame([], $r->claimable([], $t, $c, [1]));
+        self::assertSame([], $r->claimable($t, [], $c, [1]));
+        self::assertSame([], $r->claimable($t, $t, [], [1]));
+        self::assertSame([], $r->claimable($t, $t, $c, [2]));
+    }
+
+    public function test_rbac_matrix_of_section_4_4(): void
+    {
+        $expected = [
+            'infrastructure.manage' => 'owner,admin',
+            'infrastructure.read' => 'owner,admin,security,maintainer',
+            'applications.write' => 'owner,admin,maintainer',
+            'applications.read' => 'owner,admin,security,maintainer,viewer',
+            'scans.run' => 'owner,admin,security,maintainer',
+            'jobs.read' => 'owner,admin,security,maintainer,viewer',
+            'audit.read' => 'owner,admin,security',
+        ];
+        foreach (Permission::cases() as $permission) {
+            $allowed = array_filter(Role::cases(), fn (Role $r) => $r->allows($permission));
+            self::assertSame($expected[$permission->value], implode(',', array_map(fn (Role $r) => $r->value, $allowed)));
+        }
+    }
+}
