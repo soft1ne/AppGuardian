@@ -1,0 +1,37 @@
+# Installer le serveur (hôte unique)
+
+Prérequis : Docker avec Compose, un reverse proxy TLS devant le serveur, un nom DNS interne.
+
+1. Construire ou charger les images : `make build`. Sur un site isolé, les transférer avec `docker save` / `docker load`, images de base comprises (`versions.lock`).
+2. Démarrer : `GUARDIAN_URL=https://guardian.exemple make up`. Les secrets manquants sont créés dans `deploy/secrets/` ; aucun mot de passe par défaut n'existe.
+3. Créer le premier compte (possible une seule fois) :
+
+   ```bash
+   docker compose -p guardian exec api php artisan guardian:bootstrap-admin
+   ```
+
+4. Ajouter un membre :
+
+   ```bash
+   docker compose -p guardian exec api php artisan guardian:set-member <organisation> <email> <rôle>
+   ```
+
+## TLS
+
+Le serveur écoute en HTTP sur `127.0.0.1:8080` seulement (`GUARDIAN_BIND`). Le reverse proxy doit :
+- terminer TLS 1.2 ou plus, et vérifier le certificat client sur `/api/v1/agents/` si mTLS est exigé ;
+- accepter des réponses de 60 s (attente longue des agents) et des corps de 21 Mio sur les artefacts ;
+- limiter lui-même les tentatives par adresse IP : derrière lui, AppGuardian ne voit que l'adresse du proxy. La limite par compte reste active.
+
+Les cookies portent `Secure` : la connexion ne fonctionne pas en HTTP hors démonstration.
+
+## Exploiter
+
+| Sujet | À savoir |
+|---|---|
+| Santé | `docker compose -p guardian ps`. L'API est « degraded » sans Redis ; le protocole agent continue |
+| Planificateur | S'il est arrêté, aucun bail perdu n'est repris. Sa sonde échoue après 45 s sans balayage |
+| Mise à jour | Nouvelles images puis `make up` : le service `migrate` s'exécute avant l'API |
+| Secrets | Sauvegarder `deploy/secrets/` séparément de la base. `init-secrets.sh` n'écrase jamais |
+| Changer un mot de passe PostgreSQL | Remplacer le fichier, rejouer `/docker-entrypoint-initdb.d/10-roles.sh` dans `db`, recréer les services |
+| Sauvegarde | **Procédure non livrée ni testée** (phase 6). Ne pas confier de données réelles avant |

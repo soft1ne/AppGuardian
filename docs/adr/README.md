@@ -1,0 +1,30 @@
+# Décisions d'architecture
+
+Les décisions 001 à 015 viennent du dossier (section 1). Elles sont appliquées telles quelles, sauf mention ici.
+Statuts : V validé, D retenu, H hypothèse, P à prouver.
+
+| ADR | Objet | Statut |
+|---|---|---|
+| 001 | Laravel, Vue 3/Quasar, PostgreSQL, Redis, agent Go | V, précisé par 016, 017, 018 |
+| 002 | Même produit SaaS et On-Premise, sans IA ni service obligatoire | V |
+| 003 | Monolithe Laravel modulaire, exécution séparée | D |
+| 004 | PostgreSQL source de vérité des missions | D, précisé par 023 |
+| 005 | Agent en mode pull, bail, fencing, idempotence | D, précisé par 023 |
+| 006 | Multi-tenant par organisation avec RLS | D, précisé par 021 |
+| 007 | MVP en lecture seule | D |
+| 008 | Trivy, Syft, Gitleaks | D |
+| 009 | CycloneDX et PURL | D, version d'import à figer en phase 4 |
+| 010 | GitLab, GitHub App, registre OCI | D |
+| 011 | Bundles signés hors ligne | D |
+| [012](0012-scanners-epingles-hors-ligne.md) | Scanners épinglés et redistribution | Prouvé ; revue juridique requise |
+| [013](0013-sandbox-scanners.md) | Sandbox des scanners | Mécanisme prouvé ; intégration en phase 3 |
+| 014 | Premier marché et tarif | H, décision produit |
+| 015 | Pas de gateway, de correctif autonome ni d'IA | D |
+| [016](0016-php84-laravel13.md) | Laravel 13 au lieu de 12 | **Validation demandée** |
+| [017](0017-valkey.md) | Valkey au lieu de Redis | **Validation demandée** |
+| [018](0018-frankenphp.md) | FrankenPHP en mode classique | Accepté |
+| [019](0019-session-sans-sanctum.md) | Session Laravel sans Sanctum | Accepté |
+| [020](0020-mission-factice.md) | `diagnostic.ping` en développement | Accepté |
+| [021](0021-resolution-identite-rls.md) | Résolution d'identité sous RLS | **Validation demandée** |
+| [022](0022-ecarts-modele.md) | Écarts au modèle de données et à l'API | **Validation demandée** |
+| [023](0023-precisions-protocole.md) | Précisions du protocole agent | **Validation demandée** |

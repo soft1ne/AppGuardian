@@ -13,7 +13,7 @@ while IFS='=' read -r k v; do
   fi
 done < versions.lock
 wait
-if grep -rnE '^\s*(FROM|image:)\s' deploy 2>/dev/null | grep -vE '\$\{?[A-Z_]+|FROM (base|vendor|build|scratch|[a-z-]+) AS|FROM (base|vendor|build|scratch|ext)\b'; then
+if grep -rnE '^\s*(FROM|image:)\s' deploy 2>/dev/null | grep -vE '\$\{?[A-Z_]+|FROM (base|vendor|build|scratch|[a-z-]+) AS|FROM (base|vendor|build|scratch|ext)\b|image: appguardian/[a-z]+:demo$'; then
   echo "image littérale non issue de versions.lock"; fail=1
 fi
 [[ $fail == 0 ]] && echo "versions.lock : OK"
