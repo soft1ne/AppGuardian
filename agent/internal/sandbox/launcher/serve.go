@@ -76,7 +76,7 @@ func (l *Launcher) scan(ctx context.Context, archive io.Reader, dir string) (san
 	}{
 		{"syft", []string{"-q", "dir:/input", "-o", "cyclonedx-json@1.6"}, []mount{in}},
 		{"trivy", []string{"fs", "--scanners", "vuln", "--cache-dir", "/cache", "--cache-backend", "memory", "--skip-db-update", "--skip-java-db-update",
-			"--offline-scan", "--skip-version-check", "--list-all-pkgs", "--format", "json", "--quiet", "/input"}, []mount{in, {l.conf.TrivyDBDir, "/cache"}}},
+			"--offline-scan", "--skip-version-check", "--disable-telemetry", "--list-all-pkgs", "--format", "json", "--quiet", "/input"}, []mount{in, {l.conf.TrivyDBDir, "/cache"}}},
 		{"gitleaks", []string{"dir", "/input", "--config", "/etc/gitleaks.toml", "--ignore-gitleaks-allow", "--redact=100", "--report-format", "json",
 			"--report-path", "-", "--exit-code", "0", "--no-banner", "--log-level", "error"}, []mount{in}},
 	} {

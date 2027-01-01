@@ -23,7 +23,7 @@ final class LeaseSweeper
     {
         return $this->tenants->each('sweep_leases', function (): int {
             $jobs = DB::select(
-                "SELECT j.id, j.status, j.current_attempt_id, j.attempts_count, j.max_attempts, j.cancellation_requested_at FROM jobs j
+                "SELECT j.id, j.status, j.current_attempt_id, j.lease_generation, j.attempts_count, j.max_attempts, j.max_deliveries, j.cancellation_requested_at FROM jobs j
                  JOIN job_attempts t ON t.organization_id = j.organization_id AND t.id = j.current_attempt_id
                  WHERE t.status IN ('leased', 'running') AND (t.lease_expires_at <= clock_timestamp() OR t.hard_deadline_at <= clock_timestamp())
                  ORDER BY t.lease_expires_at LIMIT ".self::BATCH.' FOR UPDATE OF j SKIP LOCKED',

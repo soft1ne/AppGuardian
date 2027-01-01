@@ -60,4 +60,4 @@ L'analyse demande un hôte Linux dédié à la zone, avec gVisor. L'agent reste 
 8. Choisir « Vérifier » : l'agent contrôle l'accès, les droits et l'expiration du jeton, puis publie la liste des dépôts autorisés.
 9. Sur la page d'une application, rattacher un dépôt et lancer l'analyse.
 
-Le jeton GitLab doit être en lecture seule : `read_api` et `read_repository`. Le fichier doit être lisible par l'utilisateur 10001.
+Le jeton GitLab doit être en lecture seule : `read_api` et `read_repository`. Utiliser de préférence un jeton de projet : c'est sa portée, plus que ses droits, qui limite l'accès (sur GitLab 19.6.4, `read_api` seul lit aussi le code). Le fichier doit être lisible par l'utilisateur 10001.

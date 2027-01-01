@@ -1175,8 +1175,12 @@ export interface components {
             type: components["schemas"]["JobType"];
             status: components["schemas"]["JobStatus"];
             priority: number;
+            /** @description Exécutions démarrées par un agent. */
             attempts_count: number;
             max_attempts: number;
+            /** @description Nombre maximal d'attributions, démarrées ou non. */
+            max_deliveries: number;
+            /** @description Nombre d'attributions à un agent. */
             lease_generation: number;
             timeout_seconds: number;
             available_at: components["schemas"]["Timestamp"];
@@ -1193,8 +1197,12 @@ export interface components {
             type: components["schemas"]["JobType"];
             status: components["schemas"]["JobStatus"];
             priority: number;
+            /** @description Exécutions démarrées par un agent. */
             attempts_count: number;
             max_attempts: number;
+            /** @description Nombre maximal d'attributions, démarrées ou non. */
+            max_deliveries: number;
+            /** @description Nombre d'attributions à un agent. */
             lease_generation: number;
             timeout_seconds: number;
             available_at: components["schemas"]["Timestamp"];

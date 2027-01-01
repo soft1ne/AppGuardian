@@ -20,13 +20,14 @@ return [
     ],
     'jobs' => [
         'lease_seconds' => (int) env('GUARDIAN_LEASE_SECONDS', 90),
-        'max_attempts' => 3,
+        'max_attempts' => 3, // exécutions démarrées
+        'max_deliveries' => 10, // attributions, démarrées ou non (ADR-030)
         'retry_delays' => array_map('intval', explode(',', (string) env('GUARDIAN_RETRY_DELAYS', '30,120'))),
         'retry_jitter' => (int) env('GUARDIAN_RETRY_JITTER', 10),
         'poll_interval_ms' => 1000,
         'limits' => ['max_input_bytes' => 536870912, 'max_artifact_bytes' => 20971520, 'cpu_seconds' => 600],
     ],
-    'retention' => ['staging_hours' => 24, 'idempotency_hours' => 24, 'report_days' => 30, 'evidence_days' => 365],
+    'retention' => ['staging_hours' => 24, 'idempotency_hours' => 24, 'report_days' => (int) env('GUARDIAN_REPORT_DAYS', 30), 'evidence_days' => (int) env('GUARDIAN_EVIDENCE_DAYS', 365)],
     'storage' => ['default_quota_bytes' => (int) env('GUARDIAN_STORAGE_QUOTA_BYTES', 5368709120)],
     // Au-delà, une analyse reste consultable mais est présentée comme périmée.
     'freshness' => ['knowledge_days' => 7, 'scan_days' => 30],

@@ -10,6 +10,7 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\JobController;
 use App\Http\Middleware\AuthenticateAgent;
 use App\Http\Middleware\EnterOrganization;
+use App\Http\Middleware\RefuseAgentsAfterRestore;
 use App\Http\Middleware\ValidateContract;
 use Illuminate\Support\Facades\Route;
 
@@ -71,7 +72,7 @@ Route::middleware('browser')->group(function (): void {
 });
 
 // --- Agents : jeton machine, sans session ni CSRF
-Route::prefix('agents')->name('agent.')->group(function (): void {
+Route::prefix('agents')->middleware(RefuseAgentsAfterRestore::class)->name('agent.')->group(function (): void {
     Route::post('enroll', [AgentProtocolController::class, 'enroll'])->middleware(ValidateContract::class)->name('enroll');
     Route::middleware([AuthenticateAgent::class, ValidateContract::class])->group(function (): void {
         Route::post('rotate-token', [AgentProtocolController::class, 'rotate'])->name('rotate');

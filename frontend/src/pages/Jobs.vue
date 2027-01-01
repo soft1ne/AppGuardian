@@ -26,7 +26,7 @@ onMounted(list.reload);
   <ErrorBanner :error="list.error.value" :retry="list.reload" />
   <p v-if="!list.loading.value && !list.error.value && list.items.value.length === 0">{{ t('jobs.empty') }}</p>
   <q-markup-table v-else-if="list.items.value.length" flat bordered>
-    <thead><tr><th class="text-left">{{ t('jobs.type') }}</th><th class="text-left">{{ t('common.status') }}</th><th class="text-right">{{ t('jobs.attempts') }}</th><th class="text-left">{{ t('jobs.created') }}</th></tr></thead>
+    <thead><tr><th class="text-left">{{ t('jobs.type') }}</th><th class="text-left">{{ t('common.status') }}</th><th class="text-right">{{ t('jobs.executions') }}</th><th class="text-left">{{ t('jobs.created') }}</th></tr></thead>
     <tbody>
       <tr v-for="j in list.items.value" :key="j.id">
         <td><router-link :to="{ name: 'job', params: { org, id: j.id } }" class="mono">{{ j.type }}</router-link></td>

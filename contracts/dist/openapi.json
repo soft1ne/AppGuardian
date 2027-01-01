@@ -4710,6 +4710,7 @@
      "attempts_count",
      "max_attempts",
      "lease_generation",
+     "max_deliveries",
      "timeout_seconds",
      "available_at",
      "cancellation_requested_at",
@@ -4739,13 +4740,19 @@
       "type": "integer"
      },
      "attempts_count": {
-      "type": "integer"
+      "type": "integer",
+      "description": "Exécutions démarrées par un agent."
      },
      "max_attempts": {
       "type": "integer"
      },
+     "max_deliveries": {
+      "type": "integer",
+      "description": "Nombre maximal d'attributions, démarrées ou non."
+     },
      "lease_generation": {
-      "type": "integer"
+      "type": "integer",
+      "description": "Nombre d'attributions à un agent."
      },
      "timeout_seconds": {
       "type": "integer"
@@ -4785,6 +4792,7 @@
      "attempts_count",
      "max_attempts",
      "lease_generation",
+     "max_deliveries",
      "timeout_seconds",
      "available_at",
      "cancellation_requested_at",
@@ -4815,13 +4823,19 @@
       "type": "integer"
      },
      "attempts_count": {
-      "type": "integer"
+      "type": "integer",
+      "description": "Exécutions démarrées par un agent."
      },
      "max_attempts": {
       "type": "integer"
      },
+     "max_deliveries": {
+      "type": "integer",
+      "description": "Nombre maximal d'attributions, démarrées ou non."
+     },
      "lease_generation": {
-      "type": "integer"
+      "type": "integer",
+      "description": "Nombre d'attributions à un agent."
      },
      "timeout_seconds": {
       "type": "integer"

@@ -239,6 +239,53 @@ final class LeaseProtocolTest extends TestCase
         self::assertSame('running', $this->row('jobs', $jobId)->status);
     }
 
+    /** ADR-030 : une attribution que personne ne démarre ne consomme aucune exécution, mais leur nombre reste borné. */
+    public function test_undelivered_claims_never_consume_an_execution_and_are_bounded(): void
+    {
+        $agent = $this->world->agent($this->a);
+        $identity = app(Enrollment::class)->authenticate($agent['token']);
+        $jobId = $this->world->job($this->a);
+        for ($i = 1; $i <= 9; $i++) {
+            $lease = $this->claim($agent);
+            self::assertSame($i, $lease['generation']);
+            // En alternance : réponse jamais remise, puis agent mort avant de démarrer.
+            $i % 2 === 1 ? self::assertTrue(app(JobClaimer::class)->undelivered($identity, $jobId, $lease['attempt_id'])) : $this->expire($lease);
+            self::assertSame(['retry_wait', 0], [$this->row('jobs', $jobId)->status, $this->row('jobs', $jobId)->attempts_count]);
+            $this->act($agent, $lease, 'start', [], 409);
+            $this->retryNow($lease);
+        }
+        $last = $this->claim($agent);
+        self::assertSame(10, $last['generation']);
+        $this->expire($last);
+        self::assertSame(['failed', 0, 10], [$this->row('jobs', $jobId)->status, $this->row('jobs', $jobId)->attempts_count, $this->row('jobs', $jobId)->lease_generation]);
+        self::assertSame('DELIVERY_EXHAUSTED', $this->row('job_attempts', $last['attempt_id'])->error_code);
+        self::assertSame(1, $this->rows("outbox_events WHERE event_type = 'job.failed'"));
+        $this->claim($agent, 204);
+    }
+
+    public function test_only_started_attempts_count_as_executions(): void
+    {
+        $agent = $this->world->agent($this->a);
+        $identity = app(Enrollment::class)->authenticate($agent['token']);
+        $jobId = $this->world->job($this->a);
+        for ($run = 1; $run <= 3; $run++) {
+            $ghost = $this->claim($agent);
+            app(JobClaimer::class)->undelivered($identity, $jobId, $ghost['attempt_id']);
+            $this->retryNow($ghost);
+            $lease = $this->claim($agent);
+            $this->act($agent, $lease, 'start');
+            $this->act($agent, $lease, 'start'); // répétition : comptée une fois
+            self::assertSame($run, $this->row('jobs', $jobId)->attempts_count);
+            $this->act($agent, $ghost, 'start', [], 409);
+            $this->expire($lease);
+            if ($run < 3) {
+                $this->retryNow($lease);
+            }
+        }
+        self::assertSame('failed', $this->row('jobs', $jobId)->status);
+        self::assertSame('WORKER_LOST', $this->row('job_attempts', $lease['attempt_id'])->error_code);
+    }
+
     private function timedClaim(array $agent, int $wait): float
     {
         $start = hrtime(true);
@@ -371,6 +418,7 @@ final class LeaseProtocolTest extends TestCase
         foreach ([1, 2, 3] as $generation) {
             $lease = $this->claim($agent);
             self::assertSame($generation, $lease['generation']);
+            $this->act($agent, $lease, 'start');
             $this->expire($lease);
             if ($generation < 3) {
                 $this->retryNow($lease);

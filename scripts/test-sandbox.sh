@@ -23,11 +23,14 @@ Y
 cd "$ROOT/agent"; export CGO_ENABLED=0
 GUARDIAN_TEST_SANDBOX=$W/sandbox.yaml go test -count=1 ./internal/sandbox/launcher
 go build -o "$W/guardian-sandbox" ./cmd/guardian-sandbox
-go test -c -o "$W/scan.test" ./internal/scan
+# LAB_DIR : laboratoire GitLab peuplé (tests/gitlab) ; ses jetons sont copiés pour le compte sans droits de l'agent.
+RUN=EndToEnd; TAGS=
+if [ -n "${LAB_DIR:-}" ]; then RUN='EndToEnd|RealGitLab'; TAGS=gitlab; mkdir "$W/lab"; cp -r "$LAB_DIR/tokens" "$LAB_DIR/lab.json" "$GITLAB_CA" "$W/lab"; chown -R nobody "$W/lab"; export LAB_DIR=$W/lab GITLAB_CA=$W/lab/$(basename "$GITLAB_CA"); fi
+go test -tags "$TAGS" -c -o "$W/scan.test" ./internal/scan
 "$W/guardian-sandbox" serve --config "$W/sandbox.yaml" 2> "$W/log" & PID=$!
 for _ in $(seq 100); do [ -S "$W/s.sock" ] && break; kill -0 "$PID" || { cat "$W/log"; exit 1; }; sleep 0.1; done
 # L'agent n'est pas root : il ne dispose que du socket.
-cd internal/scan; GUARDIAN_TEST_SOCKET=$W/s.sock setpriv --reuid nobody --regid nogroup --clear-groups env HOME=/tmp "$W/scan.test" -test.run EndToEnd -test.v
+cd internal/scan; GUARDIAN_TEST_SOCKET=$W/s.sock setpriv --reuid nobody --regid nogroup --clear-groups env HOME=/tmp "$W/scan.test" -test.run "$RUN" -test.v
 cat "$W/log"; kill "$PID"; wait "$PID"; PID=
 [ -z "$(ls -A "$W/state/work")" ] && ! pgrep -f "$W/state" || { echo "traces restantes après l'arrêt" >&2; exit 1; }
 echo "sandbox : réussi"

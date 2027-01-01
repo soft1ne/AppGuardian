@@ -38,6 +38,7 @@ abstract class TestCase extends BaseTestCase
             self::$migrated = true;
         }
         DB::connection('root')->statement('TRUNCATE organizations, users, sessions CASCADE');
+        DB::connection('root')->statement("UPDATE installation_state SET mode = 'normal'");
         Redis::connection()->command('flushdb');
         (new Filesystem)->deleteDirectory((string) config('guardian.storage_path'));
         $this->world = new World;

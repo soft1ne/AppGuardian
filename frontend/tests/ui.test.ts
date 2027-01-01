@@ -80,7 +80,7 @@ describe('présentation du risque', () => {
 
 describe('missions', () => {
   const attempt = (generation: number, status: string, agent: string) => ({ id: ID, agent_id: ID, agent_name: agent, generation, status, phase: null, progress: null, claimed_at: T, started_at: T, last_heartbeat_at: null, lease_expires_at: T, hard_deadline_at: T, finished_at: T, error_code: status === 'expired' ? 'WORKER_LOST' : null, error_detail: null });
-  const job = { id: ID, pool_id: ID, application_id: null, type: 'repository.scan', status: 'running', priority: 0, attempts_count: 2, max_attempts: 3, lease_generation: 2, timeout_seconds: 900, available_at: T, cancellation_requested_at: null, completed_at: null, created_at: T };
+  const job = { id: ID, pool_id: ID, application_id: null, type: 'repository.scan', status: 'running', priority: 0, attempts_count: 2, max_attempts: 3, lease_generation: 2, max_deliveries: 10, timeout_seconds: 900, available_at: T, cancellation_requested_at: null, completed_at: null, created_at: T };
   it('montre les tentatives et la reprise', async () => {
     signIn('owner');
     fetchMock.mockResolvedValue(reply(200, { data: { ...job, status: 'succeeded', completed_at: T, attempts: [attempt(2, 'succeeded', 'agent-b'), attempt(1, 'expired', 'agent-a')] } }));

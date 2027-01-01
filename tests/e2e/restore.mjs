@@ -126,16 +126,25 @@ async function main() {
   B.psql("UPDATE organization_storage SET used_bytes = used_bytes + 1000"); // compteur faussé : doit être recalculé
   B.psql(readFileSync(`${root}/deploy/scripts/after-restore.sql`, 'utf8'));
   ok((await login('viewer@alpha.example')).result.status !== 200 && (await login()).result.status !== 200, 'après neutralisation : aucun compte ne peut se connecter');
-  ok((await machine(stolen.token, 'heartbeat', beat)).status === 401 && (await machine(good.token, 'heartbeat', beat)).status === 401, 'après neutralisation : toutes les identités machine exigent un réenrôlement');
+  const closed = await Promise.all([stolen, good].map((x) => machine(x.token, 'heartbeat', beat)));
+  ok(closed.every((r) => r.status === 503 && r.body.code === 'INSTALLATION_RESTORED'), 'après neutralisation : l\'installation refuse tout agent jusqu\'à la fin du contrôle');
   ok((await before.call('/me')).status === 401, 'les sessions d\'avant la perte sont fermées');
   B.compose(['up', '-d', '--wait', '--wait-timeout', '120']);
   const minutes = ((Date.now() - t0) / 1000).toFixed(0);
 
   const renewed = `SYNTHETIC-${crypto.randomUUID()}`;
-  const reopened = B.php(`$t = new Symfony\\Component\\Console\\Tester\\CommandTester(tap(app(App\\Console\\Commands\\DisableUserCommand::class))->setLaravel(app())); $t->setInputs(['${renewed}', '${renewed}']); $t->execute(['email' => 'owner@alpha.example', '--undo' => true, '--new-password' => true]); echo $t->getDisplay();`);
+  // Les commandes interactives de l'exploitant, avec les mêmes questions.
+  const operator = (command, args, inputs) => B.php(`$t = new Symfony\\Component\\Console\\Tester\\CommandTester(tap(app(App\\Console\\Commands\\${command}::class))->setLaravel(app())); $t->setInputs(${JSON.stringify(inputs).replaceAll('"', "'")}); $t->execute([${args}]); echo $t->getStatusCode(), ' ', $t->getDisplay();`);
+  const refused = [operator('RecoverAdminCommand', "'email' => 'viewer@alpha.example'", ['alpha', 'motif valable', renewed, renewed]), operator('RestoreCompleteCommand', '', ['ROUVRIR'])];
+  ok(refused.every((r) => r.startsWith('1 ')) && (await login()).result.status !== 200, 'récupération refusée à un simple lecteur ; réouverture refusée sans propriétaire actif');
+  const recovered = operator('RecoverAdminCommand', "'email' => 'owner@alpha.example'", ['alpha', 'perte de l hote', renewed, renewed]);
+  operator('RecoverAdminCommand', "'email' => 'owner@beta.example'", ['beta', 'perte de l hote', renewed, renewed]);
   const after = await login('owner@alpha.example', renewed);
-  ok(reopened.includes('owner sur alpha') && after.result.status === 200 && (await login()).result.status !== 200, 'compte légitime rouvert un par un : droits affichés, ancien mot de passe refusé');
+  ok(recovered.startsWith('0 ') && recovered.includes('owner sur alpha') && after.result.status === 200 && (await login()).result.status !== 200, 'propriétaire récupéré : droits affichés, ancien mot de passe refusé');
   ok((await login('viewer@alpha.example')).result.status !== 200, 'le compte fermé le reste');
+  ok((await machine(good.token, 'heartbeat', beat)).status === 503 && operator('RestoreCompleteCommand', '', ['ROUVRIR']).startsWith('0 '), 'réouverture contrôlée, après confirmation');
+  ok((await machine(stolen.token, 'heartbeat', beat)).status === 401 && (await machine(good.token, 'heartbeat', beat)).status === 401, 'après réouverture : toutes les identités machine exigent un réenrôlement');
+  ok(B.psql("SELECT count(*) FROM audit_logs WHERE action IN ('installation.restored', 'user.admin_recovered', 'installation.reopened')") === '6', 'restauration, récupérations et réouverture auditées dans chaque organisation');
   ok(B.psql("SELECT bool_and(used_bytes = (SELECT coalesce(sum(size_bytes), 0) FROM artifacts a WHERE a.organization_id = s.organization_id AND a.state <> 'expired')) FROM organization_storage s") === 't', 'stockage utilisé recalculé');
   const beta = B.psql("SELECT id FROM organizations WHERE slug = 'beta'");
   ok((await after.call(`/orgs/${beta}/applications`)).status === 404 && (await after.call(`/orgs/${org}/applications`)).body.data.length > 0, 'isolation entre organisations conservée');

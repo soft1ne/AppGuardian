@@ -45,5 +45,6 @@ Les cookies portent `Secure` : la connexion ne fonctionne pas en HTTP hors démo
 | Sauvegarde | `sauvegarde-restauration.md`. À ordonnancer vous-même jusqu'à la phase 7 |
 | Départ d'un utilisateur | `guardian:disable-user <email>` : ferme ses sessions et révoque ses jetons d'enrôlement. `--undo --new-password` réactive le compte avec un nouveau mot de passe |
 | Quota de stockage | 5 Gio par organisation. `guardian:storage-quota <organisation>` l'affiche, `guardian:storage-quota <organisation> <Mio>` le change. Au-delà, l'analyse échoue avec `STORAGE_QUOTA_EXCEEDED` |
+| Conservation | Inventaires 30 jours, SBOM et preuves 365 jours. `guardian:retention <organisation>` affiche, `--reports=` (7 à 365) et `--evidence=` (90 à 3650) changent, y compris pour les preuves existantes. La SBOM courante de chaque dépôt est toujours gardée |
 | Nombre d'agents | 16 attentes longues par organisation, 40 au total (`GUARDIAN_POLLS_PER_ORGANIZATION`, `GUARDIAN_POLLS_TOTAL`). Au-delà, les agents interrogent toutes les 5 à 7 s. Rester nettement sous `GUARDIAN_HTTP_MAX_THREADS` (64) |
 | Pooler PostgreSQL | Mode « transaction » incompatible : les attentes utilisent des verrous de session |

@@ -33,3 +33,7 @@ Statuts : V validé, D retenu, H hypothèse, P à prouver.
 | [026](0026-lanceur-root-ou-rootless.md) | Lanceur root ou rootless | Accepté : pas de migration |
 | [027](0027-processus-isoles-et-artefacts.md) | Processus isolés et résultats en artefacts | Accepté |
 | [028](0028-inventaire-et-constats.md) | Inventaire, constats et stockage | Accepté pour le code source ; artefact et production : ADR-029 à venir |
+| 029 | Artefacts et versions déployées | À écrire en M1, avant le code |
+| [030](0030-distributions-et-executions.md) | Attributions et exécutions comptées séparément | Accepté |
+| [031](0031-restauration-et-recuperation.md) | État « restaurée » et récupération d'un propriétaire | Accepté |
+| [032](0032-conservation-configurable.md) | Durées de conservation par organisation | Accepté |

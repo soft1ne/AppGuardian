@@ -18,11 +18,15 @@ final class AttemptOutcome
      */
     public function failed(object $job, string $attemptId, string $attemptStatus, string $code, ?string $detail, bool $retryable): string
     {
-        $this->finish($attemptId, $attemptStatus, $code, $detail);
-        if ($retryable && $job->attempts_count < $job->max_attempts) {
+        // Deux bornes indépendantes (ADR-030) : exécutions démarrées, et attributions quelle qu'en soit l'issue.
+        // La seconde arrête une mission que personne ne démarre jamais : c'est elle qui exclut un rejeu infini.
+        $deliveries = (int) $job->lease_generation;
+        $exhausted = $retryable && $deliveries >= $job->max_deliveries;
+        $this->finish($attemptId, $attemptStatus, $exhausted && $code === 'WORKER_LOST' && $job->status === 'leased' ? 'DELIVERY_EXHAUSTED' : $code, $detail);
+        if ($retryable && ! $exhausted && $job->attempts_count < $job->max_attempts) {
             DB::update(
                 "UPDATE jobs SET status = 'retry_wait', available_at = clock_timestamp() + make_interval(secs => ?), updated_at = clock_timestamp() WHERE id = ?",
-                [ErrorPolicy::delay((int) $job->attempts_count), $job->id],
+                [ErrorPolicy::delay($deliveries), $job->id],
             );
 
             return 'retry_wait';

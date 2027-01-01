@@ -145,7 +145,7 @@ final class Present
     /** @return array<string, mixed> */
     public static function job(Job $m): array
     {
-        return self::pick($m, ['id', 'pool_id', 'application_id', 'type', 'status', 'priority', 'attempts_count', 'max_attempts', 'lease_generation', 'timeout_seconds'], ['available_at', 'cancellation_requested_at', 'completed_at', 'created_at']);
+        return self::pick($m, ['id', 'pool_id', 'application_id', 'type', 'status', 'priority', 'attempts_count', 'max_attempts', 'lease_generation', 'max_deliveries', 'timeout_seconds'], ['available_at', 'cancellation_requested_at', 'completed_at', 'created_at']);
     }
 
     /** @return array<string, mixed> */

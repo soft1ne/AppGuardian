@@ -1438,7 +1438,7 @@ components:
     Job:
       type: object
       additionalProperties: false
-      required: [id, pool_id, application_id, type, status, priority, attempts_count, max_attempts, lease_generation, timeout_seconds, available_at, cancellation_requested_at, completed_at, created_at]
+      required: [id, pool_id, application_id, type, status, priority, attempts_count, max_attempts, lease_generation, max_deliveries, timeout_seconds, available_at, cancellation_requested_at, completed_at, created_at]
       properties: &jobprops
         id: {$ref: '#/components/schemas/Uuid'}
         pool_id: {$ref: '#/components/schemas/Uuid'}
@@ -1446,9 +1446,10 @@ components:
         type: {$ref: '#/components/schemas/JobType'}
         status: {$ref: '#/components/schemas/JobStatus'}
         priority: {type: integer}
-        attempts_count: {type: integer}
+        attempts_count: {type: integer, description: Exécutions démarrées par un agent.}
         max_attempts: {type: integer}
-        lease_generation: {type: integer}
+        max_deliveries: {type: integer, description: "Nombre maximal d'attributions, démarrées ou non."}
+        lease_generation: {type: integer, description: Nombre d'attributions à un agent.}
         timeout_seconds: {type: integer}
         available_at: {$ref: '#/components/schemas/Timestamp'}
         cancellation_requested_at: {type: [string, 'null'], format: date-time}
@@ -1457,7 +1458,7 @@ components:
     JobDetail:
       type: object
       additionalProperties: false
-      required: [id, pool_id, application_id, type, status, priority, attempts_count, max_attempts, lease_generation, timeout_seconds, available_at, cancellation_requested_at, completed_at, created_at, attempts]
+      required: [id, pool_id, application_id, type, status, priority, attempts_count, max_attempts, lease_generation, max_deliveries, timeout_seconds, available_at, cancellation_requested_at, completed_at, created_at, attempts]
       properties:
         <<: *jobprops
         attempts: {type: array, items: {$ref: '#/components/schemas/Attempt'}}

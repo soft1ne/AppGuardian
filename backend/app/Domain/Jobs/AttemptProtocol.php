@@ -35,7 +35,8 @@ final class AttemptProtocol
             $this->guard->assertNotCancelled($attempt);
             if ($attempt->status === 'leased') {
                 DB::update("UPDATE job_attempts SET status = 'running', started_at = clock_timestamp() WHERE id = ?", [$attempt->id]);
-                DB::update("UPDATE jobs SET status = 'running', updated_at = clock_timestamp() WHERE id = ?", [$attempt->job_id]);
+                // Une exécution ne compte qu'à partir d'ici (ADR-030) : l'agent a bien reçu la mission.
+                DB::update("UPDATE jobs SET status = 'running', attempts_count = LEAST(attempts_count + 1, max_attempts), updated_at = clock_timestamp() WHERE id = ?", [$attempt->job_id]);
             }
 
             return $this->leaseState($attempt->id);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Inventory;
 
 use App\Domain\Audit\Audit;
+use App\Domain\Storage\Retention;
 use App\Domain\Tenancy\TenantContext;
 use App\Infrastructure\Storage\ArtifactStorage;
 use Carbon\CarbonImmutable;
@@ -30,6 +31,7 @@ final class ScanIngestion
         private readonly InventoryReader $reader,
         private readonly FindingLifecycle $findings,
         private readonly Audit $audit,
+        private readonly Retention $retention,
     ) {}
 
     /** @return bool faux si une autre analyse de l'organisation est en cours d'enregistrement : à représenter plus tard */
@@ -51,7 +53,7 @@ final class ScanIngestion
             $this->record($scan, $attempt ?? throw new InvalidInventory('ATTEMPT_INVALID'));
         } catch (InvalidInventory $e) {
             $this->close($scan->id, 'rejected', $e->errorCode);
-            $this->keep($attemptId, (int) config('guardian.retention.report_days'));
+            $this->keep($attemptId, $this->retention->settings()['report_days']);
         }
 
         return true;
@@ -65,7 +67,7 @@ final class ScanIngestion
             $this->close($scan->id, $status, $code);
             DB::update(
                 "UPDATE artifacts SET expires_at = clock_timestamp() + make_interval(days => ?) WHERE state = 'ready' AND job_attempt_id IN (SELECT id FROM job_attempts WHERE job_id = ?)",
-                [(int) config('guardian.retention.report_days'), $jobId],
+                [$this->retention->settings()['report_days'], $jobId],
             );
         }
     }
@@ -129,9 +131,9 @@ final class ScanIngestion
         $new += $this->findings->present($evidence, $findings);
         $outcome = $this->findings->absent($evidence);
         DB::update('UPDATE scans SET counts = ?::jsonb WHERE id = ?', [json_encode($content['counts'] + ['new' => $new] + $outcome, JSON_THROW_ON_ERROR), $scan->id]);
-        $this->keep($attempt->id, (int) config('guardian.retention.report_days'), $inventory->id, 'inventory');
+        $this->keep($attempt->id, $this->retention->settings()['report_days'], $inventory->id, 'inventory');
         if ($sbom !== null) {
-            $this->keep($attempt->id, (int) config('guardian.retention.evidence_days'), $sbom->id, 'sbom');
+            $this->keep($attempt->id, $this->retention->settings()['evidence_days'], $sbom->id, 'sbom');
         }
         $this->audit->system('scans.ingested', 'scan', $scan->id, ['snapshot_id' => $snapshotId, 'completeness' => Coverage::completeness($runs)] + $outcome + ['new' => $new]);
     }

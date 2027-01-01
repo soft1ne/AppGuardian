@@ -140,4 +140,51 @@ final class StorageTest extends TestCase
         file_put_contents(config('guardian.storage_path').'/'.$artifact->object_key, str_replace('1.6', '1.5', Report::SBOM));
         $this->actingAs($this->a->owner)->getJson($this->a->url("artifacts/{$artifact->id}/download"))->assertStatus(503)->assertJsonPath('code', 'ARTIFACT_CORRUPTED');
     }
+
+    /** @return list<object> */
+    private function evidence(): array
+    {
+        return World::root()->select("SELECT a.id, a.kind, a.state, round(extract(epoch FROM a.expires_at - a.created_at) / 86400)::int AS days FROM artifacts a JOIN job_attempts t ON t.id = a.job_attempt_id WHERE a.kind IN ('inventory', 'sbom') ORDER BY t.started_at, a.kind");
+    }
+
+    public function test_retention_is_configurable_within_bounds_and_applies_to_existing_evidence(): void
+    {
+        $other = $this->world->tenant('beta');
+        $theirs = $this->repository($other);
+        $this->scan($theirs, Report::make());
+        $this->scan($this->r, Report::make());
+        $set = fn (array $options) => $this->artisan('guardian:retention', ['organization' => $this->a->id] + $options);
+        foreach ([['--reports' => '6'], ['--reports' => '366'], ['--evidence' => '89'], ['--evidence' => '3651'], ['--reports' => '200', '--evidence' => '100'], ['--reports' => '-30'], ['--evidence' => 'toujours']] as $bad) {
+            $set($bad)->assertFailed();
+        }
+        self::assertSame([30, 365, 30, 365], array_column($this->evidence(), 'days'));
+        $set(['--reports' => '60', '--evidence' => '730'])->assertSuccessful();
+        self::assertEqualsCanonicalizing([30, 365, 60, 730], array_column($this->evidence(), 'days'));
+        $this->scan($this->r, Report::make());
+        self::assertSame(2, count(array_filter($this->evidence(), fn (object $e) => $e->days === 730)));
+        self::assertSame(1, (int) World::root()->selectOne("SELECT count(*) AS n FROM audit_logs WHERE action = 'organization.retention_set' AND organization_id = ?", [$this->a->id])->n);
+    }
+
+    /** ADR-032 : la SBOM courante d'un dépôt suivi survit à son échéance ; remplacée ou archivée, elle est purgée. */
+    public function test_the_current_sbom_outlives_its_deadline_until_replaced_or_archived(): void
+    {
+        $expire = fn () => World::root()->update("UPDATE artifacts SET created_at = created_at - interval '400 days', expires_at = expires_at - interval '400 days' WHERE state = 'ready'");
+        $states = fn (): array => array_map(fn (object $e) => "{$e->kind}:{$e->state}", $this->evidence());
+        $this->scan($this->r, Report::make());
+        $expire();
+        app(ArtifactIntake::class)->purge();
+        self::assertSame(['inventory:expired', 'sbom:ready'], $states());
+        $this->assertExact($this->a);
+
+        $this->scan($this->r, Report::make());
+        app(ArtifactIntake::class)->purge();
+        self::assertSame(['inventory:expired', 'sbom:expired', 'inventory:ready', 'sbom:ready'], $states());
+
+        $expire();
+        World::root()->update('UPDATE applications SET archived_at = clock_timestamp() WHERE organization_id = ?', [$this->a->id]);
+        app(ArtifactIntake::class)->purge();
+        self::assertSame(array_fill(0, 2, ['inventory:expired', 'sbom:expired']), array_chunk($states(), 2));
+        $this->assertExact($this->a);
+        self::assertSame([], $this->files());
+    }
 }

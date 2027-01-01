@@ -48,7 +48,7 @@ final class JobClaimer
             $job = DB::selectOne(
                 "SELECT id, type, schema_version, parameters, timeout_seconds, lease_generation, required_capability FROM jobs
                  WHERE organization_id = ? AND pool_id = ? AND status = 'pending' AND available_at <= clock_timestamp()
-                   AND attempts_count < max_attempts AND cancellation_requested_at IS NULL
+                   AND attempts_count < max_attempts AND lease_generation < max_deliveries AND cancellation_requested_at IS NULL
                    AND type = ANY(ARRAY(SELECT jsonb_array_elements_text(?::jsonb)))
                    AND (required_capability IS NULL OR required_capability = ANY(ARRAY(SELECT jsonb_array_elements_text(?::jsonb))))
                  ORDER BY priority DESC, available_at, created_at, id
@@ -67,7 +67,7 @@ final class JobClaimer
     public function undelivered(AgentIdentity $identity, string $jobId, string $attemptId): bool
     {
         return $this->context->run($identity->organizationId, function () use ($identity, $jobId, $attemptId): bool {
-            $job = DB::selectOne("SELECT id, attempts_count, max_attempts, cancellation_requested_at FROM jobs WHERE id = ? AND current_attempt_id = ? AND status = 'leased' FOR UPDATE", [$jobId, $attemptId]);
+            $job = DB::selectOne("SELECT id, status, lease_generation, attempts_count, max_attempts, max_deliveries, cancellation_requested_at FROM jobs WHERE id = ? AND current_attempt_id = ? AND status = 'leased' FOR UPDATE", [$jobId, $attemptId]);
             $attempt = DB::selectOne("SELECT 1 FROM job_attempts WHERE id = ? AND agent_id = ? AND status = 'leased' FOR UPDATE", [$attemptId, $identity->agentId]);
             if ($job === null || $attempt === null) {
                 return false;
@@ -108,7 +108,7 @@ final class JobClaimer
                 $job->timeout_seconds, (int) config('guardian.jobs.lease_seconds'), $job->timeout_seconds],
         );
         DB::update(
-            "UPDATE jobs SET status = 'leased', current_attempt_id = ?, lease_generation = ?, attempts_count = attempts_count + 1, updated_at = clock_timestamp() WHERE id = ?",
+            "UPDATE jobs SET status = 'leased', current_attempt_id = ?, lease_generation = ?, updated_at = clock_timestamp() WHERE id = ?",
             [$attemptId, $generation, $job->id],
         );
         $this->audit->agent($identity->agentId, 'jobs.claimed', 'job', $job->id, ['attempt_id' => $attemptId, 'generation' => $generation]);

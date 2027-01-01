@@ -39,11 +39,11 @@ final class JobFactory
         $hash = hash('sha256', CanonicalJson::encode((object) ['type' => $type, 'pool' => $poolId, 'parameters' => $parameters]));
         $id = (string) Str::uuid7();
         $inserted = DB::affectingStatement(
-            'INSERT INTO jobs (id, organization_id, pool_id, application_id, type, schema_version, parameters, payload_hash, priority, timeout_seconds, max_attempts, idempotency_key, resource_id, required_capability, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?)
+            'INSERT INTO jobs (id, organization_id, pool_id, application_id, type, schema_version, parameters, payload_hash, priority, timeout_seconds, max_attempts, max_deliveries, idempotency_key, resource_id, required_capability, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT (organization_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING',
             [$id, $this->context->id(), $poolId, $applicationId, $type, $definition->schemaVersion, $payload, $hash, $priority,
-                $definition->timeoutSeconds, (int) config('guardian.jobs.max_attempts'), $idempotencyKey, $resourceId, $capability, Auth::id()],
+                $definition->timeoutSeconds, (int) config('guardian.jobs.max_attempts'), (int) config('guardian.jobs.max_deliveries'), $idempotencyKey, $resourceId, $capability, Auth::id()],
         );
         if ($inserted === 0) {
             $existing = DB::selectOne('SELECT id, payload_hash FROM jobs WHERE idempotency_key = ?', [$idempotencyKey]);

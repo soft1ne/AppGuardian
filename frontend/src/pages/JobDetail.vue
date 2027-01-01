@@ -41,12 +41,13 @@ async function cancel(): Promise<void> {
     <q-banner v-if="job.cancellation_requested_at && !terminal" class="bg-amber-1 q-mb-md" rounded>{{ t('jobs.cancelRequested') }}</q-banner>
     <dl class="facts">
       <dt>{{ t('common.status') }}</dt><dd data-testid="job-status"><StatusChip :status="job.status" :label="t(`jobStatus.${job.status}`)" /></dd>
-      <dt>{{ t('jobs.attempts') }}</dt><dd>{{ job.attempts_count }} / {{ job.max_attempts }}</dd>
+      <dt>{{ t('jobs.executions') }}</dt><dd>{{ job.attempts_count }} / {{ job.max_attempts }}</dd>
+      <dt>{{ t('jobs.deliveries') }}</dt><dd>{{ job.lease_generation }} / {{ job.max_deliveries }}</dd>
       <dt>{{ t('jobs.created') }}</dt><dd>{{ dateTime(job.created_at) }}</dd>
       <template v-if="job.status === 'retry_wait'"><dt>{{ t('jobs.nextTry') }}</dt><dd>{{ dateTime(job.available_at) }}</dd></template>
       <dt>{{ t('jobs.completed') }}</dt><dd>{{ dateTime(job.completed_at) }}</dd>
     </dl>
-    <h2>{{ t('jobs.attempts') }}</h2>
+    <h2>{{ t('jobs.deliveries') }}</h2>
     <p v-if="job.attempts.length === 0">{{ t('jobs.noAttempt') }}</p>
     <q-markup-table v-else flat bordered data-testid="attempts">
       <thead><tr><th class="text-right">{{ t('jobs.generation') }}</th><th class="text-left">{{ t('jobs.agent') }}</th><th class="text-left">{{ t('common.status') }}</th><th class="text-left">{{ t('jobs.claimed') }}</th><th class="text-left">{{ t('jobs.finished') }}</th><th class="text-left">{{ t('jobs.error') }}</th></tr></thead>

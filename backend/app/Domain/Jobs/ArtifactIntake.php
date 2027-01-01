@@ -106,7 +106,18 @@ final class ArtifactIntake
     public function purge(): int
     {
         return $this->tenants->each('purge_artifacts', function (): int {
-            $rows = DB::select("SELECT id, object_key, size_bytes FROM artifacts WHERE state IN ('staged', 'rejected', 'ready') AND expires_at <= clock_timestamp() ORDER BY expires_at LIMIT 200 FOR UPDATE SKIP LOCKED");
+            // La SBOM la plus récente de chaque dépôt suivi reste utile tant que rien ne la remplace : sans elle, plus aucune
+            // vulnérabilité nouvelle ne peut être rapprochée de l'application (ADR-032).
+            $rows = DB::select("SELECT a.id, a.object_key, a.size_bytes FROM artifacts a
+                WHERE a.state IN ('staged', 'rejected', 'ready') AND a.expires_at <= clock_timestamp()
+                  AND NOT (a.state = 'ready' AND a.kind = 'sbom' AND EXISTS (
+                    SELECT FROM scans s JOIN applications p ON p.organization_id = s.organization_id AND p.id = s.application_id
+                    WHERE s.organization_id = a.organization_id AND s.job_attempt_id = a.job_attempt_id AND s.status = 'ingested' AND p.archived_at IS NULL
+                      AND NOT EXISTS (
+                        SELECT FROM scans n JOIN artifacts x ON x.organization_id = n.organization_id AND x.job_attempt_id = n.job_attempt_id AND x.kind = 'sbom' AND x.state = 'ready'
+                        WHERE n.organization_id = s.organization_id AND n.application_id = s.application_id AND n.resource_id = s.resource_id
+                          AND n.requested_ref = s.requested_ref AND n.status = 'ingested' AND (n.started_at, n.id) > (s.started_at, s.id))))
+                ORDER BY a.expires_at LIMIT 200 FOR UPDATE OF a SKIP LOCKED");
             foreach ($rows as $row) {
                 $this->storage->delete($row->object_key);
             }

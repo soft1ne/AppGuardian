@@ -22,7 +22,7 @@ final class LeaseGuard
     {
         $this->enrollment->assertActive($proof->identity);
         $job = DB::selectOne(
-            'SELECT id, type, status, current_attempt_id, lease_generation, attempts_count, max_attempts, cancellation_requested_at FROM jobs WHERE id = ? AND pool_id = ? FOR UPDATE',
+            'SELECT id, type, status, current_attempt_id, lease_generation, attempts_count, max_attempts, max_deliveries, cancellation_requested_at FROM jobs WHERE id = ? AND pool_id = ? FOR UPDATE',
             [$proof->jobId, $proof->identity->poolId],
         ) ?? throw Problem::notFound();
         $attempt = DB::selectOne(

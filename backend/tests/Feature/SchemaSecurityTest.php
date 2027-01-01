@@ -18,7 +18,7 @@ use Tests\TestCase;
 final class SchemaSecurityTest extends TestCase
 {
     /** Tables globales volontairement sans RLS. Toute nouvelle table doit être classée ici ou protégée. */
-    private const GLOBAL = ['migrations', 'sessions', 'tenant_registry', 'users'];
+    private const GLOBAL = ['installation_state', 'migrations', 'sessions', 'tenant_registry', 'users'];
 
     public function test_application_role_has_least_privilege(): void
     {

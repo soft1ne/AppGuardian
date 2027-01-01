@@ -76,15 +76,29 @@ Le dump utilise `guardian_bootstrap` : la RLS forcée s'applique aussi au propri
    ```
 
 7. Supprimer les fichiers déchiffrés et démarrer le reste (`make up`).
-8. Tous les comptes sont fermés par l'étape 5. Rouvrir chaque compte légitime, avec un nouveau mot de passe ; la commande affiche les droits rendus :
+8. L'étape 5 a fermé tous les comptes et refuse tous les agents. Rendre d'abord l'accès à **un propriétaire par organisation** :
+
+   ```bash
+   docker compose -p guardian exec api php artisan guardian:recover-admin proprietaire@exemple
+   ```
+
+   La commande demande l'identifiant de l'organisation, un motif conservé dans l'audit et un nouveau mot de passe. Elle refuse tout compte
+   qui n'est pas déjà propriétaire. Sert aussi, hors restauration, si le seul propriétaire a perdu son mot de passe.
+9. Rouvrir les autres comptes légitimes, un par un. Comparer les rôles affichés avec la situation actuelle, et rabaisser ceux qui avaient été
+   réduits depuis (`guardian:set-member`). Laisser fermé tout compte dont la légitimité est incertaine.
 
    ```bash
    docker compose -p guardian exec api php artisan guardian:disable-user personne@exemple --undo --new-password
    ```
 
-   Comparer ces rôles avec la situation actuelle et rabaisser ceux qui avaient été réduits depuis (`guardian:set-member`).
-   Laisser fermé tout compte dont la légitimité est incertaine.
-9. Vérifier la connexion et l'isolation, puis rouvrir le réseau et réenregistrer chaque agent.
+10. Vérifier la connexion, l'isolation et les missions en attente (annuler celles qui ne doivent pas reprendre), puis rouvrir aux agents :
+
+    ```bash
+    docker compose -p guardian exec api php artisan guardian:restore-complete
+    ```
+
+    Refusé tant qu'une organisation n'a pas de propriétaire actif ou qu'une ancienne identité d'agent reste admise.
+11. Rouvrir le réseau et réenregistrer chaque agent.
 
 Adapter `-p guardian` et les fichiers `-f` à votre installation.
 
@@ -92,7 +106,7 @@ Adapter `-p guardian` et les fichiers `-f` à votre installation.
 
 Une restauration ramène ce qui a été révoqué depuis la sauvegarde. La répétition le démontre : un agent volé puis révoqué redevient
 valide. De même, un compte fermé après un départ se rouvre avec son ancien mot de passe. Le script ferme tous les comptes et toutes
-les sessions, invalide tous les jetons machine et recalcule le stockage utilisé. Les missions en cours reviennent à la file.
+les sessions, invalide tous les jetons machine, place l'installation dans l'état « restaurée » et recalcule le stockage utilisé. Les missions en cours reviennent à la file.
 Une annulation demandée après la sauvegarde est perdue : vérifier les missions en attente avant de rouvrir.
 
 Pour un simple exercice, utiliser une instance isolée, sans sortie réseau, afin qu'aucune notification réelle ne parte.
@@ -100,6 +114,6 @@ Pour un simple exercice, utiliser une instance isolée, sans sortie réseau, afi
 ## Couverture
 
 `make restore-check` vérifie : contenu de toutes les tables, propriétaires, droits, politiques RLS, triggers et fonctions ; artefacts et
-empreintes ; refus d'une mauvaise clé ou d'un fichier modifié ; neutralisation ; isolation ; reprise d'une mission en cours.
+empreintes ; refus d'une mauvaise clé ou d'un fichier modifié ; neutralisation ; refus des agents avant la fin du contrôle ; récupération du propriétaire et refus pour un autre rôle ; isolation ; reprise d'une mission en cours.
 
 Non couvert : volume réaliste, saut de version majeure de PostgreSQL, restauration à un instant donné (WAL/PITR, P1).

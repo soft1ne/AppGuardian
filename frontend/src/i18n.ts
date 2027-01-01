@@ -75,13 +75,13 @@ const fr = {
   connectivity: { online: 'En ligne', offline: 'Hors ligne', never_seen: 'Jamais vu', revoked: 'Révoqué' },
   networkMode: { connected: 'Connecté', restricted: 'Restreint', airgap: 'Isolé' },
   jobs: {
-    title: 'Missions', type: 'Type', attempts: 'Tentatives', created: 'Créée', completed: 'Terminée', detail: 'Mission', cancel: 'Annuler la mission', cancelConfirm: 'Une mission en cours s\'arrête dès que l\'agent confirme, ou à l\'expiration de son bail.',
+    title: 'Missions', type: 'Type', executions: 'Exécutions', deliveries: 'Attributions', created: 'Créée', completed: 'Terminée', detail: 'Mission', cancel: 'Annuler la mission', cancelConfirm: 'Une mission en cours s\'arrête dès que l\'agent confirme, ou à l\'expiration de son bail.',
     cancelRequested: 'Annulation demandée, en attente de l\'agent.', generation: 'Génération', agent: 'Agent', claimed: 'Attribuée', finished: 'Fin', error: 'Erreur', lease: 'Bail jusqu\'à', nextTry: 'Prochaine tentative',
     notCompliance: '« Réussie » signifie que l\'exécution est terminée, pas que l\'application est conforme.', all: 'Tous les états', empty: 'Aucune mission.', noAttempt: 'Aucun agent n\'a encore pris cette mission.',
   },
   jobStatus: { pending: 'En attente', leased: 'Attribuée', running: 'En cours', retry_wait: 'Nouvel essai prévu', succeeded: 'Réussie', failed: 'Échouée', cancelled: 'Annulée', expired: 'Bail expiré' },
   errorCode: {
-    WORKER_LOST: 'Agent perdu', CANCELLED: 'Annulée', AUTH_INVALID: 'Jeton GitLab refusé', TARGET_FORBIDDEN: 'Cible non autorisée sur l\'agent', LOCAL_POLICY_DENIED: 'Refusé par la configuration de l\'agent', LIMIT_EXCEEDED: 'Limite de taille ou de durée atteinte', INVALID_INPUT: 'Dépôt ou référence illisible',
+    WORKER_LOST: 'Agent perdu', DELIVERY_EXHAUSTED: 'Jamais démarrée malgré plusieurs attributions', CANCELLED: 'Annulée', AUTH_INVALID: 'Jeton GitLab refusé', TARGET_FORBIDDEN: 'Cible non autorisée sur l\'agent', LOCAL_POLICY_DENIED: 'Refusé par la configuration de l\'agent', LIMIT_EXCEEDED: 'Limite de taille ou de durée atteinte', INVALID_INPUT: 'Dépôt ou référence illisible',
     NETWORK_TIMEOUT: 'GitLab injoignable', TRANSIENT_STORAGE: 'Stockage ou lanceur de scanners indisponible', STORAGE_QUOTA_EXCEEDED: 'Quota de stockage atteint', SCANNER_MISSING: 'Outil absent', SCANNER_INCOMPATIBLE: 'Environnement d\'analyse insuffisamment sûr', SCANNER_FAILED: 'Outil en échec', SCANNER_TIMEOUT: 'Outil trop long', REPORT_INVALID: 'Rapport invalide',
     KNOWLEDGE_MISSING: 'Base de connaissances absente', KNOWLEDGE_STALE: 'Base périmée', CONTENT_SKIPPED: 'Contenu non analysé', LOCKFILE_NOT_ANALYSED: 'Fichier de verrouillage illisible', ECOSYSTEM_UNSUPPORTED: 'Écosystème non pris en charge', HOST_MISMATCH: 'L\'agent a vérifié une autre adresse que celle déclarée', INGESTION_FAILED: 'Enregistrement impossible',
     ARTIFACT_CORRUPTED: 'Preuve altérée', ARTIFACT_MISSING: 'Preuve manquante', INVENTORY_INVALID: 'Inventaire invalide', COVERAGE_INCONSISTENT: 'Couverture déclarée incohérente', SCHEMA_UNSUPPORTED: 'Version de contrat non prise en charge',
