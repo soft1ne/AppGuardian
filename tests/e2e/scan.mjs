@@ -111,7 +111,8 @@ async function main() {
   gitlab.commit('43', 'equipe/volumineux', { 'package-lock.json': big(6000) });
   gitlab.commit('44', 'equipe/hostile', { 'bombe.bin': Buffer.alloc(200 << 20), 'package-lock.json': '{}' });
   gitlab.commit('45', 'autre/interdit', { 'a.txt': 'SYNTHETIC' });
-  await Promise.all([startLauncher('trivy'), Promise.resolve(compose(['up', '-d', '--wait', '--wait-timeout', '120']))]);
+  compose(['up', '-d', '--wait', '--wait-timeout', '120']); // synchrone : jamais pendant une attente
+  await startLauncher('trivy');
   const seed = compose(['run', '--rm', '-T', '-e', `GUARDIAN_DEMO_PASSWORD=${password}`, 'horizon', 'php', 'artisan', 'db:seed', '--class=DemoSeeder', '--force']).out;
   const tenant = (slug) => { const m = seed.match(new RegExp(`${slug} organization=(\\S+) pool=(\\S+)`)); return { org: m[1], pool: m[2] }; };
   const [a, b] = [tenant('alpha'), tenant('beta')];
