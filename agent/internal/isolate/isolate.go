@@ -175,7 +175,7 @@ func Run(ctx context.Context, role string, limits Limits, request any, in io.Rea
 	}
 	if !cmd.ProcessState.Success() {
 		status, _ := cmd.ProcessState.Sys().(syscall.WaitStatus)
-		if status.Signaled() || stderr.contains("out of memory", "cannot allocate memory") {
+		if status.Signaled() || stderr.contains("out of memory", "cannot allocate memory") || stderr.runtimeCrash() {
 			return exceeded()
 		}
 		return &policy.Error{Code: "INVALID_INPUT", Detail: "erreur interne du traitement"}
@@ -213,4 +213,10 @@ func (t *tail) contains(any ...string) bool {
 		}
 	}
 	return false
+}
+
+// runtimeCrash reconnaît un plantage du moteur d'exécution lui-même : sans mémoire, le ramasse-miettes de Go 1.27 peut lire une adresse
+// nulle au lieu d'annoncer « out of memory ». Une erreur de notre code commence, elle, par « panic: ».
+func (t *tail) runtimeCrash() bool {
+	return bytes.HasPrefix(t.b.Bytes(), []byte("SIGSEGV: segmentation violation\nPC=")) && t.contains("\ngoroutine 0 ")
 }

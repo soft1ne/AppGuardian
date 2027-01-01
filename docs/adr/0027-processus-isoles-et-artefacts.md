@@ -12,6 +12,7 @@ Deux processus jetables, issus du même binaire, encadrent le lanceur :
 
 Limites posées par le processus lui-même avant toute lecture : mémoire (768 Mio par défaut), temps processeur, taille de fichier, descripteurs. Il est désigné
 au noyau comme première victime d'un manque de mémoire, et disparaît avec l'agent. Un dépassement devient `LIMIT_EXCEEDED`, sans nouvel essai.
+Sans mémoire, le moteur de Go 1.27 plante parfois (`SIGSEGV`) au lieu d'annoncer le manque : ce cas est reconnu et classé de la même façon.
 Les missions voisines continuent : prouvé avec un contenu de 400 Mio très compressé et une arborescence de 30^10 chemins.
 
 Ces processus gardent l'UID et le réseau du conteneur de l'agent. Ils bornent les ressources ; l'isolation d'un code hostile reste le rôle de gVisor.

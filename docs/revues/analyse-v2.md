@@ -90,6 +90,8 @@ Trois pièges découverts :
 - **Contrainte élargie.** npm a remplacé `4.17.15` par `^4.18.1` et remis en forme `package.json`. Le correctif doit préserver le style de version du projet.
 - **Télémétrie.** Trivy tente de joindre `check.trivy.dev` malgré `--skip-version-check` ; `--disable-telemetry` l'a évité dans l'essai. La sandbox n'a pas de réseau, donc rien ne sort aujourd'hui. L'option est à ajouter à la clôture.
 
+La CI de ce lot a aussi révélé deux défauts intermittents, corrigés : un manque de mémoire parfois mal classé par l'agent (`INVALID_INPUT` au lieu de `LIMIT_EXCEEDED`, sans effet sur l'isolation), et un scénario de démonstration sensible aux attentes fantômes de la décision 5.
+
 ## 5. Impacts
 
 ### 5.1. Source, artefact, production : le modèle proposé [R]

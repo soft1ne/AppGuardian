@@ -39,6 +39,17 @@ func TestMain(m *testing.M) {
 			return nil, os.WriteFile(path, make([]byte, 2<<20), 0o600)
 		},
 		"panic": func(context.Context, json.RawMessage, io.Reader, io.Writer) (any, error) { panic("SYNTHETIC-canary") },
+		"crash": func(context.Context, json.RawMessage, io.Reader, io.Writer) (any, error) {
+			// En-tête relevé lors d'un manque de mémoire réel sous Go 1.27.5.
+			_, _ = io.WriteString(os.Stderr, "SIGSEGV: segmentation violation\nPC=0x436cdc m=3 sigcode=1 addr=0x0\n\ngoroutine 0 gp=0x2781329c70e0 m=3 mp=0x2781329fb008 [idle]:\nruntime.(*spanQueue).tryDrain(0x400?, 0x0?, 0x0?)\n")
+			os.Exit(2)
+			return nil, nil
+		},
+		"nil": func(_ context.Context, request json.RawMessage, _ io.Reader, _ io.Writer) (any, error) {
+			var l *Limits
+			_ = json.Unmarshal(request, &l)
+			return l.Memory, nil
+		},
 		"sleep": func(context.Context, json.RawMessage, io.Reader, io.Writer) (any, error) {
 			time.Sleep(time.Hour)
 			return nil, nil
@@ -74,6 +85,8 @@ func TestHostileWorkOnlyEndsItself(t *testing.T) {
 		"cpu":    {Limits{normal.Memory, normal.FileBytes, 1}, nil, "LIMIT_EXCEEDED"},
 		"file":   {normal, filepath.Join(dir, "x"), "LIMIT_EXCEEDED"},
 		"panic":  {normal, nil, "INVALID_INPUT"},
+		"crash":  {normal, nil, "LIMIT_EXCEEDED"},
+		"nil":    {normal, nil, "INVALID_INPUT"}, // témoin : une erreur de notre code n'est pas un dépassement
 		"leak":   {normal, nil, "INVALID_INPUT"},
 		"refuse": {normal, nil, "UPSTREAM_429"},
 		"autre":  {normal, nil, "INVALID_INPUT"},
