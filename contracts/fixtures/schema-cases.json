@@ -1,0 +1,642 @@
+{
+ "note": "SYNTHETIC — partagé par les tests PHP, Go et TypeScript",
+ "cases": [
+  {
+   "schema": "job-envelope.v1.json",
+   "valid": true,
+   "name": "mission repository.scan du dossier",
+   "document": {
+    "protocol_version": 1,
+    "schema_version": 1,
+    "job_id": "01800000-0000-7000-8000-000000000004",
+    "attempt_id": "01800000-0000-7000-8000-000000000005",
+    "generation": 1,
+    "type": "repository.scan",
+    "lease_token": "SYNTHETIC-lease-token-000000000000000000000000000",
+    "lease_expires_at": "2027-01-01T10:01:30Z",
+    "hard_deadline_at": "2027-01-01T10:15:00Z",
+    "server_time": "2027-01-01T10:00:00Z",
+    "required_capabilities": [
+     "git.fetch.v1",
+     "trivy.fs.v1",
+     "syft.dir.v1",
+     "gitleaks.dir.v1"
+    ],
+    "parameters": {
+     "resource_id": "01800000-0000-7000-8000-000000000002",
+     "connection_id": "01800000-0000-7000-8000-000000000006",
+     "locator": {
+      "project_key": "42",
+      "commit": "0123456789abcdef0123456789abcdef01234567"
+     },
+     "profile": "source-standard-v1",
+     "knowledge_bundle_id": "bundle-20270101-001"
+    },
+    "limits": {
+     "max_input_bytes": 536870912,
+     "max_artifact_bytes": 20971520,
+     "cpu_seconds": 600
+    }
+   }
+  },
+  {
+   "schema": "job-envelope.v1.json",
+   "valid": true,
+   "name": "mission diagnostic.ping",
+   "document": {
+    "protocol_version": 1,
+    "schema_version": 1,
+    "job_id": "01800000-0000-7000-8000-000000000004",
+    "attempt_id": "01800000-0000-7000-8000-000000000005",
+    "generation": 1,
+    "type": "diagnostic.ping",
+    "lease_token": "SYNTHETIC-lease-token-000000000000000000000000000",
+    "lease_expires_at": "2027-01-01T10:01:30Z",
+    "hard_deadline_at": "2027-01-01T10:15:00Z",
+    "server_time": "2027-01-01T10:00:00Z",
+    "required_capabilities": [
+     "diagnostic.ping.v1"
+    ],
+    "parameters": {
+     "nonce": "SYNTHETIC_nonce_0001"
+    },
+    "limits": {
+     "max_input_bytes": 536870912,
+     "max_artifact_bytes": 20971520,
+     "cpu_seconds": 600
+    }
+   }
+  },
+  {
+   "schema": "job-envelope.v1.json",
+   "valid": false,
+   "name": "commande arbitraire à la racine",
+   "document": {
+    "protocol_version": 1,
+    "schema_version": 1,
+    "job_id": "01800000-0000-7000-8000-000000000004",
+    "attempt_id": "01800000-0000-7000-8000-000000000005",
+    "generation": 1,
+    "type": "repository.scan",
+    "lease_token": "SYNTHETIC-lease-token-000000000000000000000000000",
+    "lease_expires_at": "2027-01-01T10:01:30Z",
+    "hard_deadline_at": "2027-01-01T10:15:00Z",
+    "server_time": "2027-01-01T10:00:00Z",
+    "required_capabilities": [
+     "git.fetch.v1",
+     "trivy.fs.v1",
+     "syft.dir.v1",
+     "gitleaks.dir.v1"
+    ],
+    "parameters": {
+     "resource_id": "01800000-0000-7000-8000-000000000002",
+     "connection_id": "01800000-0000-7000-8000-000000000006",
+     "locator": {
+      "project_key": "42",
+      "commit": "0123456789abcdef0123456789abcdef01234567"
+     },
+     "profile": "source-standard-v1",
+     "knowledge_bundle_id": "bundle-20270101-001"
+    },
+    "limits": {
+     "max_input_bytes": 536870912,
+     "max_artifact_bytes": 20971520,
+     "cpu_seconds": 600
+    },
+    "command": "id"
+   }
+  },
+  {
+   "schema": "job-envelope.v1.json",
+   "valid": false,
+   "name": "commande arbitraire dans les paramètres",
+   "document": {
+    "protocol_version": 1,
+    "schema_version": 1,
+    "job_id": "01800000-0000-7000-8000-000000000004",
+    "attempt_id": "01800000-0000-7000-8000-000000000005",
+    "generation": 1,
+    "type": "repository.scan",
+    "lease_token": "SYNTHETIC-lease-token-000000000000000000000000000",
+    "lease_expires_at": "2027-01-01T10:01:30Z",
+    "hard_deadline_at": "2027-01-01T10:15:00Z",
+    "server_time": "2027-01-01T10:00:00Z",
+    "required_capabilities": [
+     "git.fetch.v1",
+     "trivy.fs.v1",
+     "syft.dir.v1",
+     "gitleaks.dir.v1"
+    ],
+    "parameters": {
+     "resource_id": "01800000-0000-7000-8000-000000000002",
+     "connection_id": "01800000-0000-7000-8000-000000000006",
+     "locator": {
+      "project_key": "42",
+      "commit": "0123456789abcdef0123456789abcdef01234567"
+     },
+     "profile": "source-standard-v1",
+     "knowledge_bundle_id": "bundle-20270101-001",
+     "command": [
+      "sh",
+      "-c",
+      "id"
+     ]
+    },
+    "limits": {
+     "max_input_bytes": 536870912,
+     "max_artifact_bytes": 20971520,
+     "cpu_seconds": 600
+    }
+   }
+  },
+  {
+   "schema": "job-envelope.v1.json",
+   "valid": false,
+   "name": "URL de rappel",
+   "document": {
+    "protocol_version": 1,
+    "schema_version": 1,
+    "job_id": "01800000-0000-7000-8000-000000000004",
+    "attempt_id": "01800000-0000-7000-8000-000000000005",
+    "generation": 1,
+    "type": "repository.scan",
+    "lease_token": "SYNTHETIC-lease-token-000000000000000000000000000",
+    "lease_expires_at": "2027-01-01T10:01:30Z",
+    "hard_deadline_at": "2027-01-01T10:15:00Z",
+    "server_time": "2027-01-01T10:00:00Z",
+    "required_capabilities": [
+     "git.fetch.v1",
+     "trivy.fs.v1",
+     "syft.dir.v1",
+     "gitleaks.dir.v1"
+    ],
+    "parameters": {
+     "resource_id": "01800000-0000-7000-8000-000000000002",
+     "connection_id": "01800000-0000-7000-8000-000000000006",
+     "locator": {
+      "project_key": "42",
+      "commit": "0123456789abcdef0123456789abcdef01234567"
+     },
+     "profile": "source-standard-v1",
+     "knowledge_bundle_id": "bundle-20270101-001",
+     "callback_url": "https://evil.invalid"
+    },
+    "limits": {
+     "max_input_bytes": 536870912,
+     "max_artifact_bytes": 20971520,
+     "cpu_seconds": 600
+    }
+   }
+  },
+  {
+   "schema": "job-envelope.v1.json",
+   "valid": false,
+   "name": "chemin absolu dans une ref",
+   "document": {
+    "protocol_version": 1,
+    "schema_version": 1,
+    "job_id": "01800000-0000-7000-8000-000000000004",
+    "attempt_id": "01800000-0000-7000-8000-000000000005",
+    "generation": 1,
+    "type": "repository.scan",
+    "lease_token": "SYNTHETIC-lease-token-000000000000000000000000000",
+    "lease_expires_at": "2027-01-01T10:01:30Z",
+    "hard_deadline_at": "2027-01-01T10:15:00Z",
+    "server_time": "2027-01-01T10:00:00Z",
+    "required_capabilities": [
+     "git.fetch.v1",
+     "trivy.fs.v1",
+     "syft.dir.v1",
+     "gitleaks.dir.v1"
+    ],
+    "parameters": {
+     "resource_id": "01800000-0000-7000-8000-000000000002",
+     "connection_id": "01800000-0000-7000-8000-000000000006",
+     "locator": {
+      "project_key": "42",
+      "ref": "/etc/passwd"
+     },
+     "profile": "source-standard-v1",
+     "knowledge_bundle_id": "bundle-20270101-001"
+    },
+    "limits": {
+     "max_input_bytes": 536870912,
+     "max_artifact_bytes": 20971520,
+     "cpu_seconds": 600
+    }
+   }
+  },
+  {
+   "schema": "job-envelope.v1.json",
+   "valid": false,
+   "name": "type inconnu",
+   "document": {
+    "protocol_version": 1,
+    "schema_version": 1,
+    "job_id": "01800000-0000-7000-8000-000000000004",
+    "attempt_id": "01800000-0000-7000-8000-000000000005",
+    "generation": 1,
+    "type": "shell.exec",
+    "lease_token": "SYNTHETIC-lease-token-000000000000000000000000000",
+    "lease_expires_at": "2027-01-01T10:01:30Z",
+    "hard_deadline_at": "2027-01-01T10:15:00Z",
+    "server_time": "2027-01-01T10:00:00Z",
+    "required_capabilities": [
+     "git.fetch.v1",
+     "trivy.fs.v1",
+     "syft.dir.v1",
+     "gitleaks.dir.v1"
+    ],
+    "parameters": {
+     "resource_id": "01800000-0000-7000-8000-000000000002",
+     "connection_id": "01800000-0000-7000-8000-000000000006",
+     "locator": {
+      "project_key": "42",
+      "commit": "0123456789abcdef0123456789abcdef01234567"
+     },
+     "profile": "source-standard-v1",
+     "knowledge_bundle_id": "bundle-20270101-001"
+    },
+    "limits": {
+     "max_input_bytes": 536870912,
+     "max_artifact_bytes": 20971520,
+     "cpu_seconds": 600
+    }
+   }
+  },
+  {
+   "schema": "job-envelope.v1.json",
+   "valid": false,
+   "name": "version de protocole inconnue",
+   "document": {
+    "protocol_version": 2,
+    "schema_version": 1,
+    "job_id": "01800000-0000-7000-8000-000000000004",
+    "attempt_id": "01800000-0000-7000-8000-000000000005",
+    "generation": 1,
+    "type": "repository.scan",
+    "lease_token": "SYNTHETIC-lease-token-000000000000000000000000000",
+    "lease_expires_at": "2027-01-01T10:01:30Z",
+    "hard_deadline_at": "2027-01-01T10:15:00Z",
+    "server_time": "2027-01-01T10:00:00Z",
+    "required_capabilities": [
+     "git.fetch.v1",
+     "trivy.fs.v1",
+     "syft.dir.v1",
+     "gitleaks.dir.v1"
+    ],
+    "parameters": {
+     "resource_id": "01800000-0000-7000-8000-000000000002",
+     "connection_id": "01800000-0000-7000-8000-000000000006",
+     "locator": {
+      "project_key": "42",
+      "commit": "0123456789abcdef0123456789abcdef01234567"
+     },
+     "profile": "source-standard-v1",
+     "knowledge_bundle_id": "bundle-20270101-001"
+    },
+    "limits": {
+     "max_input_bytes": 536870912,
+     "max_artifact_bytes": 20971520,
+     "cpu_seconds": 600
+    }
+   }
+  },
+  {
+   "schema": "job-envelope.v1.json",
+   "valid": false,
+   "name": "commit non immuable",
+   "document": {
+    "protocol_version": 1,
+    "schema_version": 1,
+    "job_id": "01800000-0000-7000-8000-000000000004",
+    "attempt_id": "01800000-0000-7000-8000-000000000005",
+    "generation": 1,
+    "type": "repository.scan",
+    "lease_token": "SYNTHETIC-lease-token-000000000000000000000000000",
+    "lease_expires_at": "2027-01-01T10:01:30Z",
+    "hard_deadline_at": "2027-01-01T10:15:00Z",
+    "server_time": "2027-01-01T10:00:00Z",
+    "required_capabilities": [
+     "git.fetch.v1",
+     "trivy.fs.v1",
+     "syft.dir.v1",
+     "gitleaks.dir.v1"
+    ],
+    "parameters": {
+     "resource_id": "01800000-0000-7000-8000-000000000002",
+     "connection_id": "01800000-0000-7000-8000-000000000006",
+     "locator": {
+      "project_key": "42",
+      "commit": "main"
+     },
+     "profile": "source-standard-v1",
+     "knowledge_bundle_id": "bundle-20270101-001"
+    },
+    "limits": {
+     "max_input_bytes": 536870912,
+     "max_artifact_bytes": 20971520,
+     "cpu_seconds": 600
+    }
+   }
+  },
+  {
+   "schema": "job-envelope.v1.json",
+   "valid": false,
+   "name": "génération nulle",
+   "document": {
+    "protocol_version": 1,
+    "schema_version": 1,
+    "job_id": "01800000-0000-7000-8000-000000000004",
+    "attempt_id": "01800000-0000-7000-8000-000000000005",
+    "generation": 0,
+    "type": "repository.scan",
+    "lease_token": "SYNTHETIC-lease-token-000000000000000000000000000",
+    "lease_expires_at": "2027-01-01T10:01:30Z",
+    "hard_deadline_at": "2027-01-01T10:15:00Z",
+    "server_time": "2027-01-01T10:00:00Z",
+    "required_capabilities": [
+     "git.fetch.v1",
+     "trivy.fs.v1",
+     "syft.dir.v1",
+     "gitleaks.dir.v1"
+    ],
+    "parameters": {
+     "resource_id": "01800000-0000-7000-8000-000000000002",
+     "connection_id": "01800000-0000-7000-8000-000000000006",
+     "locator": {
+      "project_key": "42",
+      "commit": "0123456789abcdef0123456789abcdef01234567"
+     },
+     "profile": "source-standard-v1",
+     "knowledge_bundle_id": "bundle-20270101-001"
+    },
+    "limits": {
+     "max_input_bytes": 536870912,
+     "max_artifact_bytes": 20971520,
+     "cpu_seconds": 600
+    }
+   }
+  },
+  {
+   "schema": "job-envelope.v1.json",
+   "valid": false,
+   "name": "nonce contenant des métacaractères shell",
+   "document": {
+    "protocol_version": 1,
+    "schema_version": 1,
+    "job_id": "01800000-0000-7000-8000-000000000004",
+    "attempt_id": "01800000-0000-7000-8000-000000000005",
+    "generation": 1,
+    "type": "diagnostic.ping",
+    "lease_token": "SYNTHETIC-lease-token-000000000000000000000000000",
+    "lease_expires_at": "2027-01-01T10:01:30Z",
+    "hard_deadline_at": "2027-01-01T10:15:00Z",
+    "server_time": "2027-01-01T10:00:00Z",
+    "required_capabilities": [
+     "diagnostic.ping.v1"
+    ],
+    "parameters": {
+     "nonce": "$(id);$(id);$(id)"
+    },
+    "limits": {
+     "max_input_bytes": 536870912,
+     "max_artifact_bytes": 20971520,
+     "cpu_seconds": 600
+    }
+   }
+  },
+  {
+   "schema": "results/diagnostic.ping.v1.json",
+   "valid": true,
+   "name": "nonce retourné",
+   "document": {
+    "schema_version": 1,
+    "nonce": "SYNTHETIC_nonce_0001"
+   }
+  },
+  {
+   "schema": "results/diagnostic.ping.v1.json",
+   "valid": false,
+   "name": "champ additionnel",
+   "document": {
+    "schema_version": 1,
+    "nonce": "SYNTHETIC_nonce_0001",
+    "output": "x"
+   }
+  },
+  {
+   "schema": "results/scan-result.v1.json",
+   "valid": true,
+   "name": "résultat partiel du dossier",
+   "document": {
+    "schema_version": 1,
+    "snapshot": {
+     "scope": "source",
+     "immutable_ref": "0123456789abcdef0123456789abcdef01234567",
+     "captured_at": "2027-01-01T10:00:15Z"
+    },
+    "scanners": [
+     {
+      "name": "trivy",
+      "version": "0.77.0",
+      "status": "complete",
+      "bundle_id": "bundle-20270101-001",
+      "coverage": {
+       "ecosystems": [
+        "npm",
+        "composer"
+       ],
+       "unsupported": []
+      },
+      "artifact_ids": [
+       "01800000-0000-7000-8000-000000000007"
+      ]
+     }
+    ],
+    "findings": [
+     {
+      "class": "cve",
+      "rule_id": "ADVISORY-EXAMPLE-001",
+      "aliases": [],
+      "component": {
+       "purl": "pkg:npm/example@1.2.3",
+       "name": "example",
+       "version": "1.2.3"
+      },
+      "location": "package-lock.json",
+      "severity": "high",
+      "fixed_versions": [
+       "1.2.4"
+      ],
+      "confidence": "scanner_reported",
+      "evidence": {
+       "source": "trivy",
+       "scope": "source"
+      }
+     }
+    ],
+    "overall_status": "partial",
+    "warnings": [
+     "syft_not_completed",
+     "gitleaks_not_completed"
+    ]
+   }
+  },
+  {
+   "schema": "results/scan-result.v1.json",
+   "valid": false,
+   "name": "valeur de secret ajoutée",
+   "document": {
+    "schema_version": 1,
+    "snapshot": {
+     "scope": "source",
+     "immutable_ref": "0123456789abcdef0123456789abcdef01234567",
+     "captured_at": "2027-01-01T10:00:15Z"
+    },
+    "scanners": [
+     {
+      "name": "trivy",
+      "version": "0.77.0",
+      "status": "complete",
+      "bundle_id": "bundle-20270101-001",
+      "coverage": {
+       "ecosystems": [
+        "npm",
+        "composer"
+       ],
+       "unsupported": []
+      },
+      "artifact_ids": [
+       "01800000-0000-7000-8000-000000000007"
+      ]
+     }
+    ],
+    "findings": [
+     {
+      "class": "cve",
+      "rule_id": "ADVISORY-EXAMPLE-001",
+      "aliases": [],
+      "component": {
+       "purl": "pkg:npm/example@1.2.3",
+       "name": "example",
+       "version": "1.2.3"
+      },
+      "location": "package-lock.json",
+      "severity": "high",
+      "fixed_versions": [
+       "1.2.4"
+      ],
+      "confidence": "scanner_reported",
+      "evidence": {
+       "source": "trivy",
+       "scope": "source"
+      },
+      "secret": "SYNTHETIC"
+     }
+    ],
+    "overall_status": "partial",
+    "warnings": [
+     "syft_not_completed",
+     "gitleaks_not_completed"
+    ]
+   }
+  },
+  {
+   "schema": "bundle-manifest.v1.json",
+   "valid": true,
+   "name": "manifest du dossier",
+   "document": {
+    "schema_version": 1,
+    "bundle_id": "bundle-20270101-001",
+    "sequence": 42,
+    "issued_at": "2027-01-01T04:00:00Z",
+    "expires_at": "2027-01-08T04:00:00Z",
+    "signing_key_id": "knowledge-2027-a",
+    "compatibility": {
+     "agent_protocol": [
+      1
+     ],
+     "scanner_versions": {
+      "trivy": [
+       "0.77.0"
+      ]
+     }
+    },
+    "files": [
+     {
+      "path": "payload/catalog/eol.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size_bytes": 12345,
+      "source": "https://endoflife.date/",
+      "source_updated_at": "2027-01-01T03:00:00Z"
+     }
+    ]
+   }
+  },
+  {
+   "schema": "bundle-manifest.v1.json",
+   "valid": false,
+   "name": "traversal",
+   "document": {
+    "schema_version": 1,
+    "bundle_id": "bundle-20270101-001",
+    "sequence": 42,
+    "issued_at": "2027-01-01T04:00:00Z",
+    "expires_at": "2027-01-08T04:00:00Z",
+    "signing_key_id": "knowledge-2027-a",
+    "compatibility": {
+     "agent_protocol": [
+      1
+     ],
+     "scanner_versions": {
+      "trivy": [
+       "0.77.0"
+      ]
+     }
+    },
+    "files": [
+     {
+      "path": "payload/../../etc/passwd",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size_bytes": 12345,
+      "source": "https://endoflife.date/",
+      "source_updated_at": "2027-01-01T03:00:00Z"
+     }
+    ]
+   }
+  },
+  {
+   "schema": "bundle-manifest.v1.json",
+   "valid": false,
+   "name": "chemin absolu",
+   "document": {
+    "schema_version": 1,
+    "bundle_id": "bundle-20270101-001",
+    "sequence": 42,
+    "issued_at": "2027-01-01T04:00:00Z",
+    "expires_at": "2027-01-08T04:00:00Z",
+    "signing_key_id": "knowledge-2027-a",
+    "compatibility": {
+     "agent_protocol": [
+      1
+     ],
+     "scanner_versions": {
+      "trivy": [
+       "0.77.0"
+      ]
+     }
+    },
+    "files": [
+     {
+      "path": "/etc/passwd",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size_bytes": 12345,
+      "source": "https://endoflife.date/",
+      "source_updated_at": "2027-01-01T03:00:00Z"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.appguardian.invalid/jobs/repository.discover.v1.json",
+  "title": "repository.discover",
+  "description": "Découverte paginée en lecture seule.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "connection_id",
+    "scope_id"
+  ],
+  "properties": {
+    "connection_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "scope_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "cursor": {
+      "type": "string",
+      "maxLength": 1024
+    }
+  }
+}

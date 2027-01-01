@@ -1,0 +1,13 @@
+ecrire_rootfs=refuse
+ecrire_input=refuse
+metadata_cloud=refuse
+dns=refuse
+internet_ip=refuse
+lien_hote=refuse
+docker_sock=refuse
+mount=refuse
+exec_tmp=refuse
+interface_reseau=refuse
+uid=65532
+capeff=CapEff:0000000000000000
+4.19.0-gvisor

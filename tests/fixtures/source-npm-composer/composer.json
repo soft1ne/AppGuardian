@@ -1,0 +1,1 @@
+{ "name": "synthetic/fixture", "require": { "guzzlehttp/guzzle": "6.5.2" } }

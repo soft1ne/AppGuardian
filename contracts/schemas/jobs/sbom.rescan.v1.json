@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.appguardian.invalid/jobs/sbom.rescan.v1.json",
+  "title": "sbom.rescan",
+  "description": "Réévalue une SBOM existante sans nouvelle collecte.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "resource_id",
+    "snapshot_id",
+    "sbom_artifact_id",
+    "profile",
+    "knowledge_bundle_id"
+  ],
+  "properties": {
+    "resource_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "snapshot_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "sbom_artifact_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "profile": {
+      "const": "sbom-rescan-v1"
+    },
+    "knowledge_bundle_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    }
+  }
+}
