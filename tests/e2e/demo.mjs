@@ -173,6 +173,7 @@ async function main() {
 
   // Un agent coupé pendant son attente longue ne doit pas retenir la mission créée ensuite.
   const cut = new AbortController();
+  const orphaned = Date.now();
   const orphan = fetch(`${origin}/api/v1/agents/jobs/claim`, { method: 'POST', signal: cut.signal, headers: { Authorization: `Bearer ${old}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ capacity: 1, job_types: ['diagnostic.ping'], capabilities: ['diagnostic.ping.v1'], supported_schema_versions: [1], wait_seconds: 20 }) }).catch(() => null);
   await sleep(1000);
   cut.abort();
@@ -186,6 +187,8 @@ async function main() {
   const ghosts = await job(a0);
   ok(ghosts.status === 'succeeded' && ghosts.attempts.length === requeued.generation && ghosts.attempts.slice(1).every((x) => x.started_at === null && x.status === 'expired'), `agent coupé pendant son attente : mission exécutée par un autre (génération ${requeued.generation})`);
 
+  // Deux attentes fantômes ont pu rester ouvertes et une seule a servi ci-dessus : l'autre prendrait la mission suivante à la place du client voulu.
+  await sleep(Math.max(0, stopped + 27_000 - Date.now(), orphaned + 22_000 - Date.now()));
   const a3 = ping(a, 0);
   ok((await claim(foreign)).status === 204, 'l\'agent du tenant B ne reçoit pas la mission de A');
   const lost = (await claim(old)).body;
