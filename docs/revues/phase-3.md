@@ -80,6 +80,7 @@ La revue du lanceur, faite plus tôt dans la tranche, a donné dix corrections :
 
 **Limites du produit**
 - Ni détachement d'un dépôt, ni suppression d'une connexion, ni retrait d'un membre dans l'interface.
+- Un agent qui s'arrête laisse une attente ouverte jusqu'à 25 s côté serveur. Une mission prise ainsi est rendue aussitôt, mais compte comme une tentative : trois arrêts rapprochés peuvent faire échouer une mission qui n'a jamais démarré. Aucun résultat n'est faussé. Correction proposée : ne plus compter ces tentatives.
 - Une ingestion de 20 000 constats dure environ 9 s. La charge de 1 000 missions n'est pas mesurée (phase 7).
 
 ## 7. Décisions à valider
@@ -88,6 +89,7 @@ La revue du lanceur, faite plus tôt dans la tranche, a donné dix corrections :
 2. Fermeture de **tous** les comptes après une restauration. C'est sûr, mais l'exploitant doit rouvrir chaque compte.
 3. Quota de 5 Gio par organisation ; conservation de 30 jours pour l'inventaire et de 365 jours pour le SBOM.
 4. Essai sur un vrai GitLab : avant la phase 4, ou au plus tard avant le pilote.
+5. Protocole : ne plus compter comme tentative une mission jamais remise à l'agent (limite ci-dessus).
 
 ## 8. Captures
 

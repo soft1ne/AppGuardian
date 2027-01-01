@@ -182,7 +182,9 @@ async function main() {
   const requeued = await until('mission reprise', async () => (await claim(fresh)).body, 25);
   await act(fresh, requeued, 'start');
   await act(fresh, requeued, 'complete', { result: { schema_version: 1, nonce: requeued.parameters.nonce }, artifact_ids: [] });
-  ok(requeued.generation === 2 && (await job(a0)).status === 'succeeded', `agent coupé pendant son attente : mission exécutée par un autre (génération ${requeued.generation})`);
+  // L'attente d'agent-2, arrêté moins de 25 s plus tôt, peut aussi avoir pris la mission : aucune de ces tentatives n'a démarré.
+  const ghosts = await job(a0);
+  ok(ghosts.status === 'succeeded' && ghosts.attempts.length === requeued.generation && ghosts.attempts.slice(1).every((x) => x.started_at === null && x.status === 'expired'), `agent coupé pendant son attente : mission exécutée par un autre (génération ${requeued.generation})`);
 
   const a3 = ping(a, 0);
   ok((await claim(foreign)).status === 204, 'l\'agent du tenant B ne reçoit pas la mission de A');

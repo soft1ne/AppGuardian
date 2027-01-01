@@ -48,6 +48,7 @@ Reste ouvert :
 - [ ] Essai sur une véritable instance GitLab (API simulée jusqu'ici)
 - [ ] Secrets dans `package-lock.json` et `go.sum`, exclus par les règles de Gitleaks
 - [ ] Détacher un dépôt, supprimer une connexion
+- [ ] Attente longue d'un agent qui s'arrête : la mission qu'elle prend est rendue aussitôt, mais consomme une des trois tentatives (protocole, à décider)
 
 ## Phase 4 — Parc et images
 
