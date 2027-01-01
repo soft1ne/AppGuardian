@@ -53,6 +53,7 @@ return new class extends Migration
                 name_hint text CHECK (char_length(name_hint) <= 100),
                 expires_at timestamptz NOT NULL,
                 used_at timestamptz,
+                revoked_at timestamptz,
                 created_by uuid REFERENCES users (id),
                 created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
                 UNIQUE (organization_id, id),

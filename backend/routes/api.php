@@ -12,7 +12,7 @@ use App\Http\Middleware\ValidateContract;
 use Illuminate\Support\Facades\Route;
 
 $uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-Route::patterns(array_fill_keys(['org', 'application', 'pool', 'agent', 'job', 'attempt'], $uuid));
+Route::patterns(array_fill_keys(['org', 'application', 'pool', 'enrollment_token', 'agent', 'job', 'attempt'], $uuid));
 Route::pattern('artifact_key', '[a-z0-9][a-z0-9._-]{0,63}');
 
 // --- Navigateur : session same-origin et CSRF
@@ -43,6 +43,7 @@ Route::middleware('browser')->group(function (): void {
         $route('GET', 'pools', [InfrastructureController::class, 'pools'], 'pools.list', Permission::ReadInfrastructure);
         $route('POST', 'pools', [InfrastructureController::class, 'storePool'], 'pools.create', Permission::ManageInfrastructure);
         $route('POST', 'pools/{pool}/enrollment-tokens', [InfrastructureController::class, 'storeEnrollmentToken'], 'enrollment_tokens.create', Permission::ManageInfrastructure);
+        $route('POST', 'enrollment-tokens/{enrollment_token}/revoke', [InfrastructureController::class, 'revokeEnrollmentToken'], 'enrollment_tokens.revoke', Permission::ManageInfrastructure);
         $route('GET', 'agents', [InfrastructureController::class, 'agents'], 'agents.list', Permission::ReadInfrastructure);
         $route('POST', 'agents/{agent}/revoke', [InfrastructureController::class, 'revokeAgent'], 'agents.revoke', Permission::ManageInfrastructure);
         $route('GET', 'jobs', [JobController::class, 'index'], 'jobs.list', Permission::ReadJobs);

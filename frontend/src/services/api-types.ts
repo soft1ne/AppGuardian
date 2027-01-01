@@ -240,6 +240,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orgs/{org}/enrollment-tokens/{enrollment_token}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                enrollment_token: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sans effet sur un jeton déjà utilisé ; l'agent créé se révoque séparément. */
+        post: operations["revokeEnrollmentToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orgs/{org}/agents": {
         parameters: {
             query?: never;
@@ -542,7 +562,7 @@ export interface components {
         /** @enum {string} */
         TrustLevel: "low" | "standard" | "high";
         /**
-         * @description Un type non activé sur l'installation est refusé (422). diagnostic.ping n'existe qu'en développement.
+         * @description Les types P0 peuvent être autorisés sur un pool avant la livraison de leur handler ; aucune mission n'est alors créée. diagnostic.ping n'existe qu'en développement (422 ailleurs).
          * @enum {string}
          */
         JobType: "connection.verify" | "repository.discover" | "repository.scan" | "image.scan" | "sbom.rescan" | "eol.evaluate" | "diagnostic.ping";
@@ -1417,6 +1437,28 @@ export interface operations {
                         data: components["schemas"]["EnrollmentToken"];
                     };
                 };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    revokeEnrollmentToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                enrollment_token: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Reason"];
+        responses: {
+            /** @description Révoqué */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Problem"];
         };

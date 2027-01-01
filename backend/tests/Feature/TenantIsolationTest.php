@@ -23,7 +23,7 @@ final class TenantIsolationTest extends TestCase
         return [
             'applications.create' => ['slug' => 'nouvelle', 'name' => 'Nouvelle', 'criticality' => 'low'],
             'applications.update' => ['name' => 'Renommée'],
-            'applications.archive' => $reason, 'agents.revoke' => $reason, 'jobs.cancel' => $reason,
+            'applications.archive' => $reason, 'agents.revoke' => $reason, 'enrollment_tokens.revoke' => $reason, 'jobs.cancel' => $reason,
             'environments.create' => ['slug' => 'prod', 'kind' => 'prod', 'zone_id' => $t->zoneId],
             'zones.create' => ['name' => 'PROD', 'network_mode' => 'airgap'],
             'pools.create' => ['zone_id' => $t->zoneId, 'name' => 'p2', 'allowed_job_types' => []],
@@ -48,7 +48,9 @@ final class TenantIsolationTest extends TestCase
     {
         $agent = $this->world->agent($t);
 
-        return ['{application}' => $t->applicationId, '{pool}' => $t->poolId, '{agent}' => $agent['agent_id'], '{job}' => $this->world->job($t)];
+        $token = World::root()->selectOne('SELECT id FROM enrollment_tokens WHERE organization_id = ?', [$t->id])->id;
+
+        return ['{enrollment_token}' => $token, '{application}' => $t->applicationId, '{pool}' => $t->poolId, '{agent}' => $agent['agent_id'], '{job}' => $this->world->job($t)];
     }
 
     private function snapshot(Tenant $t): string

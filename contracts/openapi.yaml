@@ -327,6 +327,16 @@ paths:
             application/json:
               schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/EnrollmentToken'}}}
         default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/enrollment-tokens/{enrollment_token}/revoke:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: enrollment_token, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    post:
+      operationId: revokeEnrollmentToken
+      tags: [agents-admin]
+      description: Sans effet sur un jeton déjà utilisé ; l'agent créé se révoque séparément.
+      requestBody: {$ref: '#/components/requestBodies/Reason'}
+      responses:
+        '204': {description: Révoqué}
+        default: {$ref: '#/components/responses/Problem'}
   /orgs/{org}/agents:
     parameters: [{$ref: '#/components/parameters/Org'}]
     get:
@@ -750,7 +760,7 @@ components:
     JobType:
       type: string
       enum: [connection.verify, repository.discover, repository.scan, image.scan, sbom.rescan, eol.evaluate, diagnostic.ping]
-      description: Un type non activé sur l'installation est refusé (422). diagnostic.ping n'existe qu'en développement.
+      description: Les types P0 peuvent être autorisés sur un pool avant la livraison de leur handler ; aucune mission n'est alors créée. diagnostic.ping n'existe qu'en développement (422 ailleurs).
     JobStatus: {type: string, enum: [pending, leased, running, retry_wait, succeeded, failed, cancelled]}
     AttemptStatus: {type: string, enum: [leased, running, succeeded, failed, expired, cancelled]}
     AgentErrorCode:

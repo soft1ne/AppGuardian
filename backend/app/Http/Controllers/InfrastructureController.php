@@ -115,6 +115,13 @@ final class InfrastructureController
         return CursorPage::respond($request, $query, Present::agent(...));
     }
 
+    public function revokeEnrollmentToken(Request $request): Response
+    {
+        $this->enrollment->revokeToken((string) $request->route('enrollment_token'), $request->attributes->get('contract.body')->reason);
+
+        return new Response(status: 204);
+    }
+
     public function revokeAgent(Request $request): Response
     {
         $this->enrollment->revoke((string) $request->route('agent'), $request->attributes->get('contract.body')->reason);

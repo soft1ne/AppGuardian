@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Infrastructure\Contracts\Contracts;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,7 @@ abstract class TestCase extends BaseTestCase
         }
         DB::connection('root')->statement('TRUNCATE organizations, users, sessions CASCADE');
         Redis::connection()->command('flushdb');
+        (new Filesystem)->deleteDirectory((string) config('guardian.storage_path'));
         $this->world = new World;
     }
 

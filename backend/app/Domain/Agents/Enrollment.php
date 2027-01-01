@@ -34,6 +34,17 @@ final class Enrollment
         return ['id' => $row->id, 'pool_id' => $poolId, 'name_hint' => $nameHint, 'token' => $token->plain, 'expires_at' => $row->expires_at];
     }
 
+    /** Appelé dans le contexte du tenant. */
+    public function revokeToken(string $tokenId, string $reason): void
+    {
+        $token = DB::selectOne('SELECT used_at, revoked_at FROM enrollment_tokens WHERE id = ? FOR UPDATE', [$tokenId]) ?? throw Problem::notFound();
+        if ($token->used_at !== null || $token->revoked_at !== null) {
+            return;
+        }
+        DB::update('UPDATE enrollment_tokens SET revoked_at = clock_timestamp() WHERE id = ?', [$tokenId]);
+        $this->audit->user('agents.enrollment_token.revoked', 'enrollment_token', $tokenId, ['reason' => $reason]);
+    }
+
     /**
      * @param  list<string>  $capabilities
      * @return array{agent_id: string, pool_id: string, token: string, expires_at: string}
@@ -54,7 +65,7 @@ final class Enrollment
                 $token = DB::selectOne(
                     "UPDATE enrollment_tokens t SET used_at = clock_timestamp()
                      FROM agent_pools p, organizations o
-                     WHERE t.token_hash = ? AND t.used_at IS NULL AND t.expires_at > clock_timestamp()
+                     WHERE t.token_hash = ? AND t.used_at IS NULL AND t.revoked_at IS NULL AND t.expires_at > clock_timestamp()
                        AND p.organization_id = t.organization_id AND p.id = t.pool_id AND p.enabled
                        AND o.id = t.organization_id AND o.status = 'active'
                      RETURNING t.id, t.pool_id",

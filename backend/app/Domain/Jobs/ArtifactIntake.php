@@ -43,10 +43,14 @@ final class ArtifactIntake
             // La ligne reste « staged » : la purge supprimera l'objet.
             throw Problem::invalid(['X-Content-SHA256' => ['contenu non conforme à la taille ou à l\'empreinte annoncée']], 'DIGEST_MISMATCH');
         }
-        unset($staged['object_key']);
 
         return $this->context->run($organizationId, function () use ($proof, $staged): array {
             $this->verify($proof);
+            // Un envoi simultané de la même clé a pu aboutir pendant la réception : la tentative est verrouillée ici.
+            $winner = $this->ready($proof->attemptId, $staged['artifact_key'], $staged['sha256']);
+            if ($winner !== null) {
+                return $winner;
+            }
             DB::update("UPDATE artifacts SET state = 'ready', expires_at = NULL WHERE id = ? AND state = 'staged'", [$staged['artifact_id']]);
 
             return $staged;
@@ -67,15 +71,13 @@ final class ArtifactIntake
         });
     }
 
-    /** @return array{created: bool, artifact_id: string, sha256: string, size_bytes: int, object_key: string} */
+    /** @return array{created: bool, artifact_id: string, sha256: string, size_bytes: int, object_key: string, artifact_key: string} */
     private function stage(LeaseProof $proof, string $key, string $sha256, int $size): array
     {
         $this->verify($proof);
-        $existing = DB::selectOne("SELECT id, sha256, size_bytes, object_key FROM artifacts WHERE job_attempt_id = ? AND artifact_key = ? AND state = 'ready'", [$proof->attemptId, $key]);
+        $existing = $this->ready($proof->attemptId, $key, $sha256);
         if ($existing !== null) {
-            return $existing->sha256 === $sha256
-                ? ['created' => false, 'artifact_id' => $existing->id, 'sha256' => $sha256, 'size_bytes' => (int) $existing->size_bytes, 'object_key' => $existing->object_key]
-                : throw Problem::conflict('ARTIFACT_CONFLICT', 'Un autre contenu existe déjà sous cette clé');
+            return $existing;
         }
         if (DB::table('artifacts')->where('job_attempt_id', $proof->attemptId)->count() >= self::MAX_PER_ATTEMPT) {
             throw Problem::conflict('ARTIFACT_LIMIT', 'Trop d\'artefacts pour cette tentative');
@@ -88,7 +90,21 @@ final class ArtifactIntake
             [$id, $proof->identity->organizationId, $proof->attemptId, $key, $object, $size, $sha256, (int) config('guardian.retention.staging_hours')],
         );
 
-        return ['created' => true, 'artifact_id' => $id, 'sha256' => $sha256, 'size_bytes' => $size, 'object_key' => $object];
+        return ['created' => true, 'artifact_id' => $id, 'sha256' => $sha256, 'size_bytes' => $size, 'object_key' => $object, 'artifact_key' => $key];
+    }
+
+    /** @return array{created: bool, artifact_id: string, sha256: string, size_bytes: int, object_key: string, artifact_key: string}|null */
+    private function ready(string $attemptId, string $key, string $sha256): ?array
+    {
+        $row = DB::selectOne("SELECT id, sha256, size_bytes, object_key FROM artifacts WHERE job_attempt_id = ? AND artifact_key = ? AND state = 'ready'", [$attemptId, $key]);
+        if ($row === null) {
+            return null;
+        }
+        if ($row->sha256 !== $sha256) {
+            throw Problem::conflict('ARTIFACT_CONFLICT', 'Un autre contenu existe déjà sous cette clé');
+        }
+
+        return ['created' => false, 'artifact_id' => $row->id, 'sha256' => $sha256, 'size_bytes' => (int) $row->size_bytes, 'object_key' => $row->object_key, 'artifact_key' => $key];
     }
 
     private function verify(LeaseProof $proof): void
