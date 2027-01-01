@@ -151,6 +151,15 @@ describe('analyses', () => {
     expect(w.get('[data-testid=axis-coverage]').text()).toContain('Inconnue');
     expect(w.find('[data-testid=counts]').exists()).toBe(false);
   });
+  it('ne présente jamais un zéro comme un résultat quand l’outil a échoué', async () => {
+    signIn('viewer');
+    const tool = (name: string, status: string) => ({ ...(scan.scanners[0] as object), name, status, ecosystems: ['npm'], unsupported: [] });
+    serve({ [`/scans/${ID}`]: { ...scan, scanners: [tool('syft', 'partial'), tool('trivy', 'error'), tool('gitleaks', 'complete')], counts: { ...scan.counts, libraries: 3, cve: 0, secret: 0 } } });
+    const w = await render(ScanDetail, { org: ORG, id: ID });
+    const values = w.findAll('[data-testid=counts] dd').map((d) => d.text());
+    expect([values[0], values[2], values[3]]).toEqual(['3, couverture partielle', 'Non évalué', '0']);
+    expect(w.findAll('[data-testid=scanners] tbody tr')[1]?.text()).not.toContain('npm');
+  });
   it('réserve le téléchargement des preuves brutes', async () => {
     const artifacts = [{ id: ID, kind: 'sbom', size_bytes: 2048, sha256: 'b'.repeat(64), available: true }, { id: ORG, kind: 'inventory', size_bytes: 1, sha256: 'c'.repeat(64), available: false }];
     serve({ [`/scans/${ID}`]: { ...scan, artifacts } });
@@ -217,8 +226,9 @@ describe('connexions', () => {
     serve({ '/connections': [connection], '/pools': [{ id: ID, zone_id: ID, name: 'p', enabled: true, allowed_job_types: ['connection.verify', 'repository.scan'], max_concurrency: 1, created_at: T }] });
     const w = await render(Connections, { org: ORG });
     const config = w.get('[data-testid=agent-config]').text();
-    expect(config).toContain(`allowed_connections: [${ID}]`);
-    expect(config).toContain('host: gitlab.synthetic.test');
+    expect(config).toContain('allowed_connections: ["gitlab-int"]');
+    expect(config).toContain(`id: ${ID}`);
+    expect(config).toContain('host: "gitlab.synthetic.test"');
     expect(w.find('input[type=password]').exists()).toBe(false);
     expect(w.text()).toContain('Aucun agent en ligne');
     w.unmount();

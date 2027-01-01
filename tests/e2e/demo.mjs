@@ -115,7 +115,7 @@ async function main() {
   await ui.getByText('Adresse e-mail ou mot de passe incorrect.').waitFor();
   ok(true, 'connexion refusée avec un mauvais mot de passe');
   await login(ui, 'owner@alpha.example');
-  await ui.getByText('Risque et conformité : non évalués').waitFor();
+  await ui.getByText('Conformité : non évaluée').waitFor();
   ok(true, 'connexion, synthèse sans affirmation de conformité');
   await ui.screenshot({ path: `${work}/1-synthese.png` });
 

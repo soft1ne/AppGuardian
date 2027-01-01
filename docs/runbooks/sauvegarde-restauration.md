@@ -91,8 +91,8 @@ Adapter `-p guardian` et les fichiers `-f` à votre installation.
 ## Pourquoi l'étape 5 est obligatoire
 
 Une restauration ramène ce qui a été révoqué depuis la sauvegarde. La répétition le démontre : un agent volé puis révoqué redevient
-valide. De même, un compte fermé après un départ se rouvre avec
-son ancien mot de passe. Le script ferme tous les comptes et toutes les sessions, invalide tous les jetons machine et recalcule le stockage utilisé. Les missions en cours reviennent à la file.
+valide. De même, un compte fermé après un départ se rouvre avec son ancien mot de passe. Le script ferme tous les comptes et toutes
+les sessions, invalide tous les jetons machine et recalcule le stockage utilisé. Les missions en cours reviennent à la file.
 Une annulation demandée après la sauvegarde est perdue : vérifier les missions en attente avant de rouvrir.
 
 Pour un simple exercice, utiliser une instance isolée, sans sortie réseau, afin qu'aucune notification réelle ne parte.

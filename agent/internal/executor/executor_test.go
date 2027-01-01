@@ -369,6 +369,14 @@ func TestOutcomes(t *testing.T) {
 		"erreur brute expurgée":            {&fake{}, func(context.Context) (any, error) { return nil, errors.New("canary") }, time.Second, "fail INVALID_INPUT false", "complete"},
 		"start refusé":                     {&fake{start: func() error { return conflict("LEASE_LOST") }}, ok(0), time.Second, "start", "complete"},
 		"résultat hors contrat":            {&fake{complete: func() error { return &api.Problem{Status: 422} }}, ok(0), time.Second, "fail SCHEMA_UNSUPPORTED false", ""},
+		"quota atteint à l'envoi": {&fake{}, func(context.Context) (any, error) {
+			return nil, &api.Problem{Status: 409, Code: "STORAGE_QUOTA_EXCEEDED"}
+		}, time.Second, "fail STORAGE_QUOTA_EXCEEDED false", "complete"},
+		"quota atteint, autre statut": {&fake{}, func(context.Context) (any, error) {
+			return nil, &api.Problem{Status: 422, Code: "STORAGE_QUOTA_EXCEEDED"}
+		}, time.Second, "fail STORAGE_QUOTA_EXCEEDED false", "complete"},
+		"artefact refusé":         {&fake{}, func(context.Context) (any, error) { return nil, &api.Problem{Status: 413, Code: "PAYLOAD_TOO_LARGE"} }, time.Second, "fail INVALID_INPUT false", "complete"},
+		"autre conflit : silence": {&fake{complete: func() error { return conflict("INVALID_STATE") }}, ok(0), time.Second, "complete", "fail"},
 		"complete rejoué sur coupure": {&fake{complete: func() error {
 			if failures++; failures < 3 {
 				return errors.New("connexion coupée")

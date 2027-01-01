@@ -268,12 +268,12 @@ func (a *Agent) process(work context.Context, raw []byte, handlers map[string]Ha
 	case errors.Is(err, lease.ErrCancelled), errors.As(err, &problem) && problem.Code == "CANCELLATION_REQUESTED":
 		log.Info("mission annulée")
 		a.fail(context.WithoutCancel(work), job.Ref, held.Deadline(), &policy.Error{Code: "CANCELLED"})
-	case errors.As(err, &problem) && problem.Status == 422:
+	case errors.As(err, &problem) && problem.Code != "STORAGE_QUOTA_EXCEEDED" && problem.Status == 422:
 		log.Error("résultat refusé par le contrat")
 		a.fail(work, job.Ref, held.Deadline(), &policy.Error{Code: "SCHEMA_UNSUPPORTED", Detail: "résultat non conforme au contrat du serveur"})
-	case problem != nil:
-		log.Warn("résultat refusé", "code", problem.Code)
-	default:
+	case problem != nil && problem.Code != "STORAGE_QUOTA_EXCEEDED" && problem.Status == 409:
+		log.Warn("résultat refusé", "code", problem.Code) // la tentative n'est plus dans un état qui accepte une réponse
+	default: // tout autre refus est signalé : se taire laisserait expirer le bail et rejouer la mission pour rien
 		e := classify(err)
 		log.Warn("mission en échec", "code", e.Code, "detail", e.Detail)
 		a.fail(context.WithoutCancel(work), job.Ref, held.Deadline(), e)

@@ -14,6 +14,7 @@ Les licences des dépendances applicatives se listent avec `make licences`.
 | PHP, Laravel, Horizon, Vue, Quasar | PHP-3.01, MIT | Permise avec notices | — |
 | FrankenPHP, Caddy | MIT, Apache-2.0 | Permise avec notices | — |
 | nginx | BSD-2-Clause | Permise | — |
+| go-git et ses dépendances (agent) | Apache-2.0, BSD, MIT ; `filepath-securejoin` : BSD-3-Clause et MPL-2.0 | Permise avec notices ; MPL : source des fichiers concernés à mettre à disposition | — |
 | Paquets Debian/Alpine des images | Dont GPL/LGPL | Permise sous obligations | Offre de sources à joindre à la livraison |
 | endoflife.date | MIT (à revérifier à la source) | À confirmer | Non vérifiable depuis l'environnement de développement (hôte bloqué) |
 | CISA KEV | CC0 annoncée (à revérifier à la source) | À confirmer | Idem |

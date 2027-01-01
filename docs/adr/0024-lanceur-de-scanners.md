@@ -29,6 +29,7 @@ identifiant réel, tiré de sa date, figure dans le résultat. Une autre valeur 
 Au-delà de `max_db_age`, la couverture est partielle.
 
 ## Limites
+- Les règles de Gitleaks excluent certains fichiers (`package-lock.json`, `go.sum`, images, binaires). L'interface l'affiche à côté de l'état de l'outil. L'historique Git n'est pas examiné.
 - arm64 : empreintes épinglées, exécution non testée.
 - gVisor est un point de confiance. Il se met à jour hors du produit ; son empreinte n'est pas vérifiée par le lanceur.
 - Un SaaS public exige toujours une revue de sécurité indépendante.

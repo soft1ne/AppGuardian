@@ -43,6 +43,7 @@ Les cookies portent `Secure` : la connexion ne fonctionne pas en HTTP hors démo
 | Secrets | Sauvegarder `deploy/secrets/` séparément de la base. `init-secrets.sh` n'écrase jamais |
 | Changer un mot de passe PostgreSQL | Remplacer le fichier, rejouer `/docker-entrypoint-initdb.d/10-roles.sh` dans `db`, recréer les services |
 | Sauvegarde | `sauvegarde-restauration.md`. À ordonnancer vous-même jusqu'à la phase 7 |
-| Départ d'un utilisateur | `guardian:disable-user <email>` : ferme ses sessions et révoque ses jetons d'enrôlement. `--undo` réactive le compte |
+| Départ d'un utilisateur | `guardian:disable-user <email>` : ferme ses sessions et révoque ses jetons d'enrôlement. `--undo --new-password` réactive le compte avec un nouveau mot de passe |
+| Quota de stockage | 5 Gio par organisation. `guardian:storage-quota <organisation>` l'affiche, `guardian:storage-quota <organisation> <Mio>` le change. Au-delà, l'analyse échoue avec `STORAGE_QUOTA_EXCEEDED` |
 | Nombre d'agents | 16 attentes longues par organisation, 40 au total (`GUARDIAN_POLLS_PER_ORGANIZATION`, `GUARDIAN_POLLS_TOTAL`). Au-delà, les agents interrogent toutes les 5 à 7 s. Rester nettement sous `GUARDIAN_HTTP_MAX_THREADS` (64) |
 | Pooler PostgreSQL | Mode « transaction » incompatible : les attentes utilisent des verrous de session |

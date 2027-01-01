@@ -27,9 +27,11 @@ Vérifier une configuration ou une mission sans contacter le serveur : `guardian
 | Coupure réseau | L'agent abandonne avant l'expiration du bail. Rien à faire |
 | « aucun type de mission exécutable » | `sandbox.socket` absent, ou type de mission non autorisé localement |
 | `TARGET_FORBIDDEN` | Dépôt ou hôte hors de la configuration locale. Un projet déplacé dans GitLab change de nom |
+| `STORAGE_QUOTA_EXCEEDED` | Quota de l'organisation atteint : voir `installation.md` |
+| `TRANSIENT_STORAGE` répété | Lanceur de scanners arrêté ou espace local plein |
 | `KNOWLEDGE_MISSING`, `knowledge_stale` | Base Trivy absente ou trop ancienne : la mettre à jour dans la zone |
 
-## Analyser des dépôts (phase 3, en cours)
+## Analyser des dépôts
 
 L'analyse demande un hôte Linux dédié à la zone, avec gVisor. L'agent reste un conteneur sans privilège ; le lanceur est un service de l'hôte.
 
@@ -53,6 +55,9 @@ L'analyse demande un hôte Linux dédié à la zone, avec gVisor. L'agent reste 
    guardian-sandbox check --config /etc/guardian/sandbox.yaml
    ```
 
-6. Dans `agent.yaml`, déclarer la connexion, ses dépôts et son jeton, puis `sandbox.socket`. Monter le socket et les jetons dans le conteneur : voir `deploy/compose.agent-scan.yaml`.
+6. Dans l'interface, page Connexions, déclarer l'adresse de GitLab. Copier le bloc affiché dans `agent.yaml`, y lister les dépôts autorisés, puis ajouter `sandbox.socket`, et `ca_file` si GitLab utilise une AC privée. L'interface ne demande jamais le jeton.
+7. Monter le socket et les jetons dans le conteneur (voir `deploy/compose.agent-scan.yaml`), puis redémarrer l'agent.
+8. Choisir « Vérifier » : l'agent contrôle l'accès, les droits et l'expiration du jeton, puis publie la liste des dépôts autorisés.
+9. Sur la page d'une application, rattacher un dépôt et lancer l'analyse.
 
 Le jeton GitLab doit être en lecture seule : `read_api` et `read_repository`. Le fichier doit être lisible par l'utilisateur 10001.

@@ -30,3 +30,6 @@ Statuts : V validé, D retenu, H hypothèse, P à prouver.
 | [023](0023-precisions-protocole.md) | Précisions du protocole agent | Accepté le 1er janvier 2027 |
 | [024](0024-lanceur-de-scanners.md) | Lanceur de scanners sous gVisor | Accepté |
 | [025](0025-recuperation-git.md) | Récupération Git et liste locale de dépôts | Accepté |
+| [026](0026-lanceur-root-ou-rootless.md) | Lanceur root ou rootless | Accepté : pas de migration |
+| [027](0027-processus-isoles-et-artefacts.md) | Processus isolés et résultats en artefacts | Accepté |
+| [028](0028-inventaire-et-constats.md) | Inventaire, constats et stockage | Proposé |

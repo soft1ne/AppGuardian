@@ -2,7 +2,7 @@
 
 Suivi des risques logiciels d'un parc applicatif, en SaaS ou On-Premise, y compris sans accès Internet.
 
-**État : phases 0 à 2 terminées, phase 3 en cours.** Le socle multi-tenant et le protocole des agents fonctionnent. L'agent sait analyser un dépôt dans une sandbox, mais **le serveur ne lance pas encore d'analyse**. Ne pas utiliser en production (voir `docs/backlog.md`).
+**État : phases 0 à 2 terminées, phase 3 livrée et à valider.** AppGuardian analyse un dépôt GitLab depuis l'interface : dépendances, socles, CVE et secrets. Aucun essai n'a encore eu lieu sur une véritable instance GitLab. Ne pas utiliser en production (voir `docs/backlog.md`).
 
 | Dossier | Contenu |
 |---|---|
@@ -31,6 +31,12 @@ La démonstration construit les images, tue un agent en pleine mission et vérif
 
 ```bash
 make demo
+```
+
+La démonstration d'analyse utilise gVisor et les scanners réels ; elle demande root, `RUNSC` et `TRIVY_DB_DIR` :
+
+```bash
+make demo-scan
 ```
 
 `make help` liste les autres commandes.

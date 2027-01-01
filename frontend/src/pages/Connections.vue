@@ -30,18 +30,18 @@ const active = (c: Connection): boolean => c.job_status !== null && !['succeeded
 const polling = usePolling(async () => { await load(); return true; }, { initial: 3000, max: 15_000 });
 onMounted(async () => { await load(); polling.start(); });
 
-/** Modèle à copier : aucun secret, seulement l'emplacement du fichier qui le contient sur l'agent. */
+/** Modèle à copier : aucun secret, seulement l'emplacement du fichier qui le contient sur l'agent. Les noms sont entre guillemets : « on » ou « 42 » sont permis. */
 const snippet = (c: Connection): string => `security:
-  allowed_connections: [${c.id}]
-  allowed_git_hosts: [${new URL(c.base_url).host}]
+  allowed_connections: ["${c.name}"]
+  allowed_git_hosts: ["${new URL(c.base_url).host}"]
 connections:
-  ${c.name}:
+  "${c.name}":
     id: ${c.id}
     kind: git
-    host: ${new URL(c.base_url).host}
+    host: "${new URL(c.base_url).host}"
     projects: [groupe/projet]
 credentials:
-  ${c.name}: /run/secrets/gitlab_read_token`;
+  "${c.name}": /run/secrets/gitlab_read_token`;
 async function copy(c: Connection): Promise<void> {
   await navigator.clipboard.writeText(snippet(c));
   quasar.notify({ message: t('connections.copied'), color: 'positive' });

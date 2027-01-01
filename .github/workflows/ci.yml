@@ -36,12 +36,16 @@ jobs:
       - run: make test-e2e
   sandbox:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env: {PLAYWRIGHT_BROWSERS_PATH: /opt/playwright}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with: {persist-credentials: false}
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with: {go-version-file: agent/go.mod, cache-dependency-path: agent/go.sum}
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with: {node-version: 26, cache: pnpm}
       - name: gVisor épinglé
         run: |
           . ./versions.lock; mkdir "$RUNNER_TEMP/gvisor"; cd "$RUNNER_TEMP/gvisor"
@@ -53,3 +57,8 @@ jobs:
           . ./versions.lock; mkdir "$RUNNER_TEMP/trivy"
           docker run --rm -u "$(id -u)" -v "$RUNNER_TEMP/trivy:/cache" "$TRIVY_IMAGE" image --download-db-only --cache-dir /cache --db-repository "$TRIVY_DB_REPOSITORY" --quiet
       - run: sudo env "PATH=$PATH" "RUNSC=$(find "$RUNNER_TEMP/gvisor" -name runsc -type f | head -n1)" "TRIVY_DB_DIR=$RUNNER_TEMP/trivy" make test-sandbox
+      - run: pnpm install --frozen-lockfile
+      - run: sudo install -d -o "$USER" /opt/playwright && cd tests/e2e && pnpm exec playwright install --with-deps chromium
+      - run: make build-demo
+      - name: Démonstration de phase 3
+        run: sudo env "PATH=$PATH" "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" "RUNSC=$(find "$RUNNER_TEMP/gvisor" -name runsc -type f | head -n1)" "TRIVY_DB_DIR=$RUNNER_TEMP/trivy" scripts/demo-scan.sh

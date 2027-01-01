@@ -21,6 +21,12 @@ async function load(): Promise<void> {
 const pending = (): boolean => scan.value?.status === 'pending';
 const polling = usePolling(async () => { await load(); return pending(); });
 onMounted(async () => { await load(); if (pending()) polling.start(); });
+/** Un zéro n'a de sens que si l'outil a abouti. */
+function measured(tool: string, count: number): string {
+  const status = scan.value?.scanners.find((s) => s.name === tool)?.status;
+  if (status === 'complete') return String(count);
+  return status === 'partial' ? t('scans.partialCount', { count }) : t('scannerStatus.unsupported');
+}
 const COUNTS = ['new', 'resolved', 'unknown'] as const;
 </script>
 
@@ -51,18 +57,18 @@ const COUNTS = ['new', 'resolved', 'unknown'] as const;
         <tbody>
           <tr v-for="s in scan.scanners" :key="s.name">
             <td>{{ t(`scanner.${s.name}`) }}<div v-if="s.status !== 'unsupported'" class="mono">{{ s.version }}</div></td>
-            <td><StatusChip :status="s.status" :label="t(`scannerStatus.${s.status}`)" /><div v-if="s.error_code" class="text-caption">{{ labels.error(s.error_code) }}</div></td>
-            <td>{{ s.ecosystems.join(', ') || t('common.none') }}</td><td>{{ s.unsupported.join(', ') || t('common.none') }}</td>
+            <td><StatusChip :status="s.status" :label="t(`scannerStatus.${s.status}`)" /><div v-if="s.error_code" class="text-caption">{{ labels.error(s.error_code) }}</div><div v-if="s.name === 'gitleaks' && s.status !== 'error'" class="text-caption" data-testid="secrets-scope">{{ t('scans.secretsScope') }}</div></td>
+            <td>{{ (s.status !== 'error' && s.ecosystems.join(', ')) || t('common.none') }}</td><td>{{ s.unsupported.join(', ') || t('common.none') }}</td>
             <td>{{ dateTime(s.knowledge_updated_at) }}<div v-if="s.stale"><StatusChip status="stale" :label="t('assessment.stale')" /></div></td>
           </tr>
         </tbody>
       </q-markup-table>
       <h2>{{ t('scans.results') }}</h2>
       <dl class="facts" data-testid="counts">
-        <dt>{{ t('applications.dependencies') }}</dt><dd>{{ scan.counts.libraries }}</dd>
+        <dt>{{ t('applications.dependencies') }}</dt><dd>{{ measured('syft', scan.counts.libraries) }}</dd>
         <dt>{{ t('applications.platforms') }}</dt><dd>{{ scan.counts.platforms }}</dd>
-        <dt>{{ t('findingClass.cve') }}</dt><dd>{{ scan.counts.cve }}</dd>
-        <dt>{{ t('findingClass.secret') }}</dt><dd>{{ scan.counts.secret }}</dd>
+        <dt>{{ t('findingClass.cve') }}</dt><dd>{{ measured('trivy', scan.counts.cve) }}</dd>
+        <dt>{{ t('findingClass.secret') }}</dt><dd>{{ measured('gitleaks', scan.counts.secret) }}</dd>
         <template v-for="c in COUNTS" :key="c"><dt>{{ t(`scans.${c}`) }}</dt><dd>{{ scan.counts[c] }}</dd></template>
       </dl>
       <h2>{{ t('scans.evidence') }}</h2>
