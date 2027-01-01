@@ -83,7 +83,10 @@ La revue du lanceur, faite plus tôt dans la tranche, a donné dix corrections :
 - Un agent qui s'arrête laisse une attente ouverte jusqu'à 25 s côté serveur. Une mission prise ainsi est rendue aussitôt, mais compte comme une tentative : trois arrêts rapprochés peuvent faire échouer une mission qui n'a jamais démarré. Aucun résultat n'est faussé. Correction proposée : ne plus compter ces tentatives.
 - Une ingestion de 20 000 constats dure environ 9 s. La charge de 1 000 missions n'est pas mesurée (phase 7).
 
-## 7. Décisions à valider
+## 7. Décisions soumises
+
+**Phase validée le 1er janvier 2027**, sous réserve des limites ci-dessus. Réponses : 1, acceptée, en distinguant plus tard source, artefact et production ; 2, acceptée avec une procédure de récupération administrateur documentée et testée ;
+3, acceptée par défaut, à rendre configurable et compatible avec les preuves de maintenance ; 4, vrai GitLab exigé avant de déclarer le connecteur opérationnel ; 5, acceptée, avec une protection contre les rejeux infinis. Suite : `analyse-v2.md`.
 
 1. **ADR-028** : règle de résolution et écarts au modèle de données.
 2. Fermeture de **tous** les comptes après une restauration. C'est sûr, mais l'exploitant doit rouvrir chaque compte.

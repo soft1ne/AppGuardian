@@ -31,9 +31,9 @@ Contrats, versions épinglées, scanners hors ligne, sandbox, signature de bundl
 
 Rapport : `docs/revues/revue-phases-0-2.md`. Ses six propositions sont acceptées.
 
-## Phase 3 — Inventaire source : livrée, à valider
+## Phase 3 — Inventaire source : validée le 1er janvier 2027
 
-Rapport : `docs/revues/phase-3.md`. La phase 4 attend sa validation.
+Rapport : `docs/revues/phase-3.md`, validé sous réserve des limites qu'il décrit. Le connecteur GitLab n'est **pas** déclaré opérationnel avant un essai sur une vraie instance.
 
 | Critère (source) | Preuve |
 |---|---|
@@ -48,7 +48,12 @@ Reste ouvert :
 - [ ] Essai sur une véritable instance GitLab (API simulée jusqu'ici)
 - [ ] Secrets dans `package-lock.json` et `go.sum`, exclus par les règles de Gitleaks
 - [ ] Détacher un dépôt, supprimer une connexion
-- [ ] Attente longue d'un agent qui s'arrête : la mission qu'elle prend est rendue aussitôt, mais consomme une des trois tentatives (protocole, à décider)
+- [ ] Attente longue d'un agent qui s'arrête : la mission qu'elle prend est rendue aussitôt, mais consomme une des trois tentatives (correction décidée : compter séparément distributions et exécutions)
+
+## Suite : roadmap consolidée, à valider
+
+`docs/revues/analyse-v2.md` propose d'intégrer l'addendum V2 et de répartir les phases 4 à 6 ci-dessous : clôture V1, M0, M1, M2, M3a, vérifications avant pilote.
+**Aucun développement avant validation.** Jusque-là, le découpage ci-dessous reste la référence.
 
 ## Phase 4 — Parc et images
 

@@ -1,6 +1,7 @@
 # ADR-028 — Inventaire, constats et stockage
 
-Statut : **proposé**, à valider avec la phase 3.
+Statut : **accepté** le 1er janvier 2027, avec une réserve : cette règle ne vaut que pour le **code source**.
+La résolution dans un artefact construit et dans une version déployée fera l'objet de l'ADR-029 (proposition : `docs/revues/analyse-v2.md`, 5.1).
 
 ## Quand un constat est-il résolu ?
 Une absence ne prouve rien par elle-même. Un constat passe à « résolu » seulement si **toutes** ces conditions sont réunies :
