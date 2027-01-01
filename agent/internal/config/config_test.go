@@ -19,7 +19,7 @@ security:
   allow_code_execution: false
 network: {offline: true}
 connections:
-  gitlab-int: {id: 01800000-0000-7000-8000-000000000006, kind: git, host: gitlab.internal.example}
+  gitlab-int: {id: 01800000-0000-7000-8000-000000000006, kind: git, host: gitlab.internal.example, projects: [groupe/app, equipe/**, 42]}
   artifactory-int: {id: 01800000-0000-7000-8000-000000000007, kind: registry, host: artifactory.internal.example}
 `
 
@@ -48,6 +48,11 @@ func TestRefusals(t *testing.T) {
 		"http explicite en prod": {"concurrency: 2", "concurrency: 2\nallow_insecure_http: true"},
 		"concurrence nulle":      {"concurrency: 2", "concurrency: 0"},
 		"certificat sans clé":    {"{ca_file: /etc/guardian/ca.pem}", "{client_cert_file: /a}"},
+		"toute l'instance":       {"equipe/**", "'**'"},
+		"joker au milieu":        {"equipe/**", "equipe/*/x"},
+		"projet avec traversée":  {"equipe/**", "equipe/../x"},
+		"identifiant orphelin":   {"network:", "credentials: {inconnue: /x}\nnetwork:"},
+		"socket relatif":         {"network:", "sandbox: {socket: s.sock}\nnetwork:"},
 		"second document":        {"network:", "---\nnetwork:"},
 	}
 	for name, c := range cases {
@@ -67,5 +72,23 @@ func TestInsecureHTTPNeedsDevelopmentBuildAndExplicitFlag(t *testing.T) {
 	}
 	if _, err := Parse([]byte(http+"allow_insecure_http: true\n"), true); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestProjectsAreMatchedAsNamedByTheHost(t *testing.T) {
+	c, err := Parse([]byte(valid), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn := c.Connections["gitlab-int"]
+	for _, p := range []struct {
+		id   int64
+		path string
+		want bool
+	}{{1, "groupe/app", true}, {1, "Groupe/App", true}, {1, "groupe/app2", false}, {1, "groupe/app/x", false}, {1, "equipe/a/b", true}, {1, "equipe", false},
+		{1, "equipe-rivale/a", false}, {42, "ailleurs/x", true}, {4, "ailleurs/x", false}, {0, "42", true}} {
+		if conn.Allows(p.id, p.path) != p.want {
+			t.Errorf("%d %s : attendu %v", p.id, p.path, p.want)
+		}
 	}
 }

@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"go.yaml.in/yaml/v3"
@@ -29,6 +31,24 @@ type Connection struct {
 	ID   string `yaml:"id"`
 	Kind Kind   `yaml:"kind"`
 	Host string `yaml:"host"`
+	// Projects est la liste locale des dépôts analysables : chemin exact, « groupe/** », ou identifiant numérique GitLab.
+	Projects []string `yaml:"projects"`
+	// CAFile remplace les AC du système pour cet hôte.
+	CAFile string `yaml:"ca_file"`
+	// CredentialFile vient de la section credentials.
+	CredentialFile string `yaml:"-"`
+}
+
+// Allows indique si un projet, tel que nommé par l'hôte lui-même, est dans la liste locale.
+func (c Connection) Allows(id int64, path string) bool {
+	path = strings.ToLower(path)
+	return slices.ContainsFunc(c.Projects, func(allowed string) bool {
+		allowed = strings.ToLower(allowed)
+		if group, all := strings.CutSuffix(allowed, "/**"); all {
+			return strings.HasPrefix(path, group+"/")
+		}
+		return allowed == path || (id > 0 && allowed == strconv.FormatInt(id, 10))
+	})
 }
 
 type TLS struct {
@@ -62,13 +82,22 @@ type Config struct {
 		Offline bool `yaml:"offline"`
 	} `yaml:"network"`
 	Connections map[string]Connection `yaml:"connections"`
+	// Credentials associe un nom de connexion au fichier local de son jeton en lecture seule.
+	Credentials map[string]string `yaml:"credentials"`
+	Sandbox     struct {
+		Socket string `yaml:"socket"`
+	} `yaml:"sandbox"`
+	// WorkDir reçoit les dépôts le temps d'une mission.
+	WorkDir string `yaml:"work_dir"`
 	// AllowInsecureHTTP n'a d'effet que dans un binaire de développement.
 	AllowInsecureHTTP bool `yaml:"allow_insecure_http"`
 }
 
 var (
 	uuid = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-	host = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:[0-9]{1,5})?$`)
+	// Un « ** » seul n'est pas accepté : autoriser toute l'instance doit rester un choix écrit groupe par groupe.
+	project = regexp.MustCompile(`^([1-9][0-9]{0,18}|[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*/(\*\*|[A-Za-z0-9_][A-Za-z0-9_.-]*))$`)
+	host    = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:[0-9]{1,5})?$`)
 )
 
 // Load refuse toute clé inconnue : une faute de frappe ne doit pas affaiblir la politique en silence.
@@ -81,7 +110,7 @@ func Load(path string, development bool) (Config, error) {
 }
 
 func Parse(raw []byte, development bool) (Config, error) {
-	c := Config{Concurrency: 2, ShutdownGrace: 30 * time.Second}
+	c := Config{WorkDir: "/var/lib/guardian-agent/work", Concurrency: 2, ShutdownGrace: 30 * time.Second}
 	c.Security.MaxInputBytes, c.Security.MaxArtifactBytes = 512<<20, 20<<20
 	dec := yaml.NewDecoder(bytes.NewReader(raw))
 	dec.KnownFields(true)
@@ -91,7 +120,15 @@ func Parse(raw []byte, development bool) (Config, error) {
 	if err := dec.Decode(new(any)); !errors.Is(err, io.EOF) {
 		return Config{}, errors.New("un seul document YAML est accepté")
 	}
-	return c, c.validate(development)
+	if err := c.validate(development); err != nil {
+		return c, err
+	}
+	for name, file := range c.Credentials {
+		conn := c.Connections[name]
+		conn.CredentialFile = file
+		c.Connections[name] = conn
+	}
+	return c, nil
 }
 
 func (c Config) validate(development bool) error {
@@ -121,6 +158,10 @@ func (c Config) validate(development bool) error {
 		add(uuid.MatchString(conn.ID), "connexion %q : id invalide", name)
 		add(conn.Kind == Git || conn.Kind == Registry, "connexion %q : kind doit valoir git ou registry", name)
 		add(host.MatchString(conn.Host), "connexion %q : host invalide", name)
+		add(conn.CAFile == "" || filepath.IsAbs(conn.CAFile), "connexion %q : ca_file doit être un chemin absolu", name)
+		for _, p := range conn.Projects {
+			add(project.MatchString(p), "connexion %q : projet %q invalide (attendu : groupe/projet, groupe/** ou un identifiant)", name, p)
+		}
 	}
 	for _, name := range s.AllowedConnections {
 		conn, known := c.Connections[name]
@@ -129,6 +170,13 @@ func (c Config) validate(development bool) error {
 			add(slices.Contains(s.hosts(conn.Kind), conn.Host), "connexion %q : hôte %q hors allowlist", name, conn.Host)
 		}
 	}
+	for name, file := range c.Credentials {
+		_, known := c.Connections[name]
+		add(known, "credentials : connexion %q inconnue", name)
+		add(filepath.IsAbs(file), "credentials %q : chemin absolu attendu", name)
+	}
+	add(c.Sandbox.Socket == "" || filepath.IsAbs(c.Sandbox.Socket), "sandbox.socket doit être un chemin absolu")
+	add(filepath.IsAbs(c.WorkDir), "work_dir doit être un chemin absolu")
 	return errors.Join(errs...)
 }
 

@@ -4,8 +4,10 @@ package api
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,6 +17,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -30,6 +33,7 @@ const (
 
 var (
 	agentToken  = regexp.MustCompile(`^agt_[A-Za-z0-9_-]{43,128}$`)
+	uuid        = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	problemCode = regexp.MustCompile(`^[A-Z0-9_]{1,64}$`)
 )
 
@@ -135,13 +139,17 @@ func (c *Client) post(ctx context.Context, path string, timeout time.Duration, b
 	if err != nil {
 		return err
 	}
+	return c.send(ctx, http.MethodPost, path, timeout, http.Header{"Content-Type": {"application/json"}}, raw, out)
+}
+
+func (c *Client) send(ctx context.Context, method, path string, timeout time.Duration, headers http.Header, raw []byte, out any) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+path, bytes.NewReader(raw))
+	req, err := http.NewRequestWithContext(ctx, method, c.base+path, bytes.NewReader(raw))
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Content-Type", "application/json")
+	req.Header = headers
 	req.Header.Set("Accept", "application/json")
 	if t, ok := c.token.Load().(contracts.Secret); ok {
 		req.Header.Set("Authorization", "Bearer "+t.Reveal())
@@ -224,8 +232,38 @@ func (c *Client) Renew(ctx context.Context, ref contracts.Ref, phase string) (ou
 	return out, err
 }
 
-func (c *Client) Complete(ctx context.Context, ref contracts.Ref, result any) error {
-	return c.attempt(ctx, ref, "complete", map[string]any{"result": result, "artifact_ids": []string{}}, nil)
+func (c *Client) Complete(ctx context.Context, ref contracts.Ref, result any, artifactIDs []string) error {
+	return c.attempt(ctx, ref, "complete", map[string]any{"result": result, "artifact_ids": list(artifactIDs)}, nil)
+}
+
+// Upload publie un artefact. Rejouer le même contenu sous la même clé rend le même identifiant.
+func (c *Client) Upload(ctx context.Context, ref contracts.Ref, key string, content []byte) (string, error) {
+	sum := sha256.Sum256(content)
+	var out struct {
+		ID string `json:"artifact_id"`
+	}
+	headers := http.Header{}
+	headers.Set("Content-Type", "application/octet-stream")
+	headers.Set("X-Content-SHA256", hex.EncodeToString(sum[:]))
+	headers.Set("X-Content-Size", strconv.Itoa(len(content)))
+	headers.Set("X-Lease-Generation", strconv.Itoa(ref.Generation))
+	headers.Set("X-Lease-Token", ref.LeaseToken.Reveal())
+	var err error
+	for attempt := range 4 {
+		err = c.send(ctx, http.MethodPut, "jobs/"+ref.JobID+"/attempts/"+ref.AttemptID+"/artifacts/"+key, 2*time.Minute, headers, content, &out)
+		if !Transient(err) || attempt == 3 {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return "", context.Cause(ctx)
+		case <-time.After(time.Second << attempt):
+		}
+	}
+	if err == nil && !uuid.MatchString(out.ID) {
+		return "", errors.New("identifiant d'artefact invalide")
+	}
+	return out.ID, err
 }
 
 func (c *Client) Fail(ctx context.Context, ref contracts.Ref, code string, retryable bool, detail string) error {

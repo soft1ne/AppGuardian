@@ -33,7 +33,7 @@ security:
   allowed_git_hosts: [git.example]
   allowed_registry_hosts: [registre.example]
 connections:
-  git: {id: 01800000-0000-7000-8000-000000000006, kind: git, host: git.example}
+  git: {id: 01800000-0000-7000-8000-000000000006, kind: git, host: git.example, projects: [groupe/app, outils/**]}
   registre: {id: 01800000-0000-7000-8000-000000000007, kind: registry, host: registre.example}
   hors-liste: {id: 01800000-0000-7000-8000-000000000008, kind: git, host: interdit.example}
 `
@@ -129,7 +129,7 @@ func (f *fake) Renew(context.Context, contracts.Ref, string) (api.LeaseState, er
 	}
 	return f.lease(false), nil
 }
-func (f *fake) Complete(_ context.Context, _ contracts.Ref, result any) error {
+func (f *fake) Complete(_ context.Context, _ contracts.Ref, result any, _ []string) error {
 	f.log("complete")
 	if f.complete != nil {
 		return f.complete()
@@ -269,6 +269,8 @@ func TestAC08LocalRefusalsNeverReachAHandler(t *testing.T) {
 		"traversée de répertoire":   {scan(param("locator", map[string]any{"project_key": "../../etc/passwd", "commit": strings.Repeat("a", 40)})), "TARGET_FORBIDDEN"},
 		"chemin absolu":             {scan(param("locator", map[string]any{"project_key": "/etc/passwd", "commit": strings.Repeat("a", 40)})), "TARGET_FORBIDDEN"},
 		"ref piégée":                {scan(param("locator", map[string]any{"project_key": "a", "ref": "refs/heads/../../x"})), "TARGET_FORBIDDEN"},
+		"dépôt hors liste locale":   {scan(param("locator", map[string]any{"project_key": "groupe/autre", "commit": strings.Repeat("a", 40)})), "TARGET_FORBIDDEN"},
+		"préfixe trompeur":          {scan(param("locator", map[string]any{"project_key": "outils-prives/app", "commit": strings.Repeat("a", 40)})), "TARGET_FORBIDDEN"},
 		"connexion inconnue":        {scan(param("connection_id", "01800000-0000-7000-8000-00000000ffff")), "TARGET_FORBIDDEN"},
 		"hôte hors allowlist":       {scan(param("connection_id", "01800000-0000-7000-8000-000000000008")), "TARGET_FORBIDDEN"},
 		"mauvaise nature d'hôte":    {scan(param("connection_id", "01800000-0000-7000-8000-000000000007")), "TARGET_FORBIDDEN"},

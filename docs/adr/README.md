@@ -17,14 +17,16 @@ Statuts : V validé, D retenu, H hypothèse, P à prouver.
 | 010 | GitLab, GitHub App, registre OCI | D |
 | 011 | Bundles signés hors ligne | D |
 | [012](0012-scanners-epingles-hors-ligne.md) | Scanners épinglés et redistribution | Prouvé ; revue juridique requise |
-| [013](0013-sandbox-scanners.md) | Sandbox des scanners | Mécanisme prouvé ; intégration en phase 3 |
+| [013](0013-sandbox-scanners.md) | Sandbox des scanners | Accepté, réalisé par 024 |
 | 014 | Premier marché et tarif | H, décision produit |
 | 015 | Pas de gateway, de correctif autonome ni d'IA | D |
-| [016](0016-php84-laravel13.md) | Laravel 13 au lieu de 12 | **Validation demandée** |
-| [017](0017-valkey.md) | Valkey au lieu de Redis | **Validation demandée** |
+| [016](0016-php84-laravel13.md) | Laravel 13 au lieu de 12 | Accepté le 1er janvier 2027 |
+| [017](0017-valkey.md) | Valkey au lieu de Redis | Accepté le 1er janvier 2027 |
 | [018](0018-frankenphp.md) | FrankenPHP en mode classique | Accepté |
 | [019](0019-session-sans-sanctum.md) | Session Laravel sans Sanctum | Accepté |
 | [020](0020-mission-factice.md) | `diagnostic.ping` en développement | Accepté |
-| [021](0021-resolution-identite-rls.md) | Résolution d'identité sous RLS | **Validation demandée** |
-| [022](0022-ecarts-modele.md) | Écarts au modèle de données et à l'API | **Validation demandée** |
-| [023](0023-precisions-protocole.md) | Précisions du protocole agent | **Validation demandée** |
+| [021](0021-resolution-identite-rls.md) | Résolution d'identité sous RLS | Accepté le 1er janvier 2027 |
+| [022](0022-ecarts-modele.md) | Écarts au modèle de données et à l'API | Accepté le 1er janvier 2027 |
+| [023](0023-precisions-protocole.md) | Précisions du protocole agent | Accepté le 1er janvier 2027 |
+| [024](0024-lanceur-de-scanners.md) | Lanceur de scanners sous gVisor | Accepté |
+| [025](0025-recuperation-git.md) | Récupération Git et liste locale de dépôts | Accepté |

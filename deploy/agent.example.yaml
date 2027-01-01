@@ -22,4 +22,13 @@ security:
 network:
   offline: true
 # connections:
-#   gitlab-int: {id: <identifiant serveur>, kind: git, host: gitlab.internal.example}
+#   gitlab-int:
+#     id: <identifiant serveur>
+#     kind: git
+#     host: gitlab.internal.example
+#     projects: [groupe/projet, equipe/**] # rien d'autre ne sera lu, même si le serveur le demande
+#     ca_file: /etc/guardian/gitlab-ca.pem
+# credentials:
+#   gitlab-int: /run/secrets/gitlab_read_token # jeton en lecture seule
+# sandbox:
+#   socket: /run/guardian-sandbox/scan.sock # sans lanceur, aucune analyse

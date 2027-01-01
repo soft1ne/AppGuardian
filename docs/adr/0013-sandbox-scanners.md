@@ -1,6 +1,6 @@
 # ADR-013 — Sandbox d'exécution des scanners
 
-Statut : **mécanisme prouvé**, intégration en phase 3 ; **validation requise** avant tout SaaS public.
+Statut : **accepté**, réalisé par l'ADR-024 ; revue indépendante **requise** avant tout SaaS public.
 
 ## Décision proposée
 gVisor (`runsc`) comme frontière minimale, avec : aucun réseau, UID 65532, aucune capability, `no-new-privileges`,
@@ -12,7 +12,7 @@ L'agent ne reçoit **jamais** le socket Docker. Le composant qui lance la sandbo
 ## Complément de la revue des phases 0 à 2
 La sonde a été étendue : aucun accès à un conteneur voisin, interface `lo` seule, aucune route, aucune variable d'environnement hormis celles du
 shell, secret du lanceur absent, liste exacte des montages. Chaque vecteur actif a un témoin positif hors sandbox.
-**Le produit ne contient encore aucun environnement de scan** : ces preuves portent sur les options du spike. L'exécuteur de phase 3 devra passer la même sonde.
+Ces preuves portaient sur les options du spike. Depuis, le lanceur du produit exécute sa propre sonde à chaque démarrage (ADR-024).
 
 ## Alternatives
 - Conteneur `runc` seul : noyau partagé, insuffisant pour des entrées hostiles multi-tenant.

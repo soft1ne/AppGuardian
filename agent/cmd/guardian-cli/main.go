@@ -12,6 +12,7 @@ import (
 
 	"github.com/soft1ne/appguardian/agent/internal/config"
 	"github.com/soft1ne/appguardian/agent/internal/contracts"
+	"github.com/soft1ne/appguardian/agent/internal/executor"
 	"github.com/soft1ne/appguardian/agent/internal/handlers"
 	"github.com/soft1ne/appguardian/agent/internal/policy"
 )
@@ -64,11 +65,14 @@ func run(args []string) error {
 		fmt.Println("mission acceptable par la politique locale")
 		return nil
 	}
-	for _, h := range handlers.All() {
+	for _, h := range handlers.All(conf, nil) {
 		if h.Type() != job.Type {
 			continue
 		}
 		if err := h.Validate(job); err != nil {
+			return err
+		}
+		if err := os.MkdirAll(conf.WorkDir, 0o700); err != nil {
 			return err
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
@@ -76,6 +80,9 @@ func run(args []string) error {
 		result, err := h.Execute(ctx, job)
 		if err != nil {
 			return err
+		}
+		if outcome, ok := result.(executor.Outcome); ok {
+			result = outcome.Result
 		}
 		return json.NewEncoder(os.Stdout).Encode(result)
 	}

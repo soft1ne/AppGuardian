@@ -29,6 +29,12 @@ type Handler interface {
 	Execute(ctx context.Context, job contracts.Job) (result any, err error)
 }
 
+// Outcome accompagne un résultat des artefacts déjà publiés par le handler.
+type Outcome struct {
+	Result      any
+	ArtifactIDs []string
+}
+
 // API est la partie du client utilisée ici.
 type API interface {
 	SetToken(contracts.Secret)
@@ -37,7 +43,7 @@ type API interface {
 	Claim(ctx context.Context, jobTypes, capabilities []string, wait time.Duration) ([]byte, error)
 	Start(context.Context, contracts.Ref) (api.LeaseState, error)
 	Renew(ctx context.Context, ref contracts.Ref, phase string) (api.LeaseState, error)
-	Complete(ctx context.Context, ref contracts.Ref, result any) error
+	Complete(ctx context.Context, ref contracts.Ref, result any, artifactIDs []string) error
 	Fail(ctx context.Context, ref contracts.Ref, code string, retryable bool, detail string) error
 }
 
@@ -238,11 +244,15 @@ func (a *Agent) process(work context.Context, raw []byte, handlers map[string]Ha
 
 	log.Info("mission démarrée")
 	result, err := execute(ctx, handler, job)
+	outcome, ok := result.(Outcome)
+	if !ok {
+		outcome = Outcome{Result: result}
+	}
 	if cause := context.Cause(ctx); cause != nil {
 		err = cause // un résultat obtenu après l'arrêt n'est jamais publié
 	}
 	if err == nil {
-		err = retry(ctx, held.Deadline(), func(c context.Context) error { return a.API.Complete(c, job.Ref, result) })
+		err = retry(ctx, held.Deadline(), func(c context.Context) error { return a.API.Complete(c, job.Ref, outcome.Result, outcome.ArtifactIDs) })
 		if err == nil {
 			log.Info("mission terminée")
 			return
@@ -359,9 +369,14 @@ func execute(ctx context.Context, h Handler, job contracts.Job) (result any, err
 
 func classify(err error) *policy.Error {
 	var e *policy.Error
+	var problem *api.Problem
 	switch {
 	case errors.As(err, &e):
 		return e
+	case errors.As(err, &problem) && !api.Transient(err): // envoi d'artefact refusé
+		return &policy.Error{Code: "INVALID_INPUT", Detail: "artefact refusé par le serveur"}
+	case problem != nil:
+		return &policy.Error{Code: "TRANSIENT_STORAGE", Detail: "stockage du serveur indisponible", Retryable: true}
 	case errors.Is(err, lease.ErrDeadline):
 		return &policy.Error{Code: "LIMIT_EXCEEDED", Detail: "durée maximale dépassée"}
 	case errors.Is(err, errShutdown), errors.Is(err, context.Canceled):

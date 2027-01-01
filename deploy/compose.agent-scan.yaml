@@ -1,0 +1,10 @@
+# Complément de compose.agent.yaml pour analyser des dépôts : -f compose.agent.yaml -f compose.agent-scan.yaml
+services:
+  agent:
+    mem_limit: 2g
+    volumes:
+      - /run/guardian-sandbox:/run/guardian-sandbox:ro
+      - ${GUARDIAN_GITLAB_CA:-./gitlab-ca.pem}:/etc/guardian/gitlab-ca.pem:ro
+    secrets: [gitlab_read_token]
+secrets:
+  gitlab_read_token: {file: "${GUARDIAN_GITLAB_TOKEN_FILE:-./secrets/gitlab_read_token}"}

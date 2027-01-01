@@ -1,5 +1,7 @@
 # Revue technique des phases 0 à 2
 
+**Validé le 1er janvier 2027, avec les six propositions.**
+
 Date : 1er janvier 2027. Périmètre : code de la branche `claude/cool-ride-2jdtjy`, Linux amd64, données SYNTHETIC.
 
 **Avis : le socle peut servir de base à la phase 3, sous réserve des six décisions ci-dessous. Il n'est pas prêt pour la production.**

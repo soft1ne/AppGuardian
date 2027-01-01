@@ -16,5 +16,9 @@ wait
 if grep -rnE '^\s*(FROM|image:)\s' deploy 2>/dev/null | grep -vE '\$\{?[A-Z_]+|FROM (base|vendor|build|scratch|[a-z-]+) AS|FROM (base|vendor|build|scratch|ext)\b|image: appguardian/[a-z]+:demo$'; then
   echo "image littérale non issue de versions.lock"; fail=1
 fi
+. ./versions.lock
+for t in TRIVY SYFT GITLEAKS; do
+  v=${t}_VERSION; grep -A1 "\"${t,,}\": {" agent/internal/sandbox/launcher/tools.json | grep -q "\"version\": \"${!v}\"" || { echo "tools.json : version de ${t,,} différente de versions.lock"; fail=1; }
+done
 [[ $fail == 0 ]] && echo "versions.lock : OK"
 exit $fail

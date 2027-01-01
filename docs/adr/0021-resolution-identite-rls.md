@@ -1,6 +1,6 @@
 # ADR-021 — Résolution d'identité sous RLS
 
-Statut : **validation demandée** (touche l'isolation des tenants).
+Statut : **accepté** le 1er janvier 2027 (touche l'isolation des tenants).
 
 ## Problème
 Avant de connaître le tenant, il faut lire une ligne protégée : les appartenances d'un utilisateur, ou l'agent correspondant à un jeton.

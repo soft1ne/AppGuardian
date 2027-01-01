@@ -34,3 +34,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: cd tests/e2e && pnpm exec playwright install --with-deps chromium
       - run: make test-e2e
+  sandbox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with: {go-version-file: agent/go.mod, cache-dependency-path: agent/go.sum}
+      - name: gVisor épinglé
+        run: |
+          . ./versions.lock; mkdir "$RUNNER_TEMP/gvisor"; cd "$RUNNER_TEMP/gvisor"
+          curl -fsSO "https://storage.googleapis.com/gvisor/releases/release/$GVISOR_RELEASE/x86_64/gvisor.tar.bz2"
+          echo "$GVISOR_SHA512_X86_64  gvisor.tar.bz2" | sha512sum -c -
+          tar xjf gvisor.tar.bz2
+      - name: Base de vulnérabilités
+        run: |
+          . ./versions.lock; mkdir "$RUNNER_TEMP/trivy"
+          docker run --rm -u "$(id -u)" -v "$RUNNER_TEMP/trivy:/cache" "$TRIVY_IMAGE" image --download-db-only --cache-dir /cache --db-repository "$TRIVY_DB_REPOSITORY" --quiet
+      - run: sudo env "PATH=$PATH" "RUNSC=$(find "$RUNNER_TEMP/gvisor" -name runsc -type f | head -n1)" "TRIVY_DB_DIR=$RUNNER_TEMP/trivy" make test-sandbox

@@ -1,0 +1,23 @@
+# Lanceur de scanners (ADR-024). Service de l'hôte : gVisor a besoin de root pour créer la sandbox, pas pour l'exécuter.
+[Unit]
+Description=AppGuardian : lanceur de scanners sous gVisor
+After=local-fs.target
+
+[Service]
+ExecStart=/usr/local/bin/guardian-sandbox serve --config /etc/guardian/sandbox.yaml
+Restart=on-failure
+RestartSec=10
+RuntimeDirectory=guardian-sandbox
+RuntimeDirectoryMode=0755
+StateDirectory=guardian-sandbox
+StateDirectoryMode=0700
+UMask=0077
+# Aucun réseau : ce service ne parle qu'à un socket Unix.
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+ProtectHome=true
+PrivateTmp=true
+Delegate=true
+
+[Install]
+WantedBy=multi-user.target

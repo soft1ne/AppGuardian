@@ -1,0 +1,13 @@
+# Copier en /etc/guardian/sandbox.yaml, root:root 0600.
+socket: /run/guardian-sandbox/scan.sock
+agent_uid: 10001 # utilisateur de l'image de l'agent ; aucun autre n'est servi
+runsc: /usr/local/bin/runsc
+tools_dir: /opt/guardian-scanners
+trivy_db_dir: /var/lib/guardian-trivy # contient db/trivy.db et db/metadata.json
+state_dir: /var/lib/guardian-sandbox
+max_input_bytes: 536870912
+max_files: 200000
+memory_bytes: 3221225472
+tool_timeout: 5m
+max_db_age: 168h
+concurrency: 1

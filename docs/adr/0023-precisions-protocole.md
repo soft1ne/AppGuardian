@@ -1,6 +1,6 @@
 # ADR-023 — Précisions du protocole agent
 
-Statut : **validation demandée**.
+Statut : **accepté** le 1er janvier 2027.
 
 1. **Accusé d'annulation** : `fail` avec le code `CANCELLED`. Après une demande, le bail n'est plus prolongé et tout autre retour reçoit 409 `CANCELLATION_REQUESTED`.
 2. **Temps** : start et heartbeat renvoient `server_time`. L'agent ne retient que des durées, comptées depuis l'envoi de sa requête, avec une marge de 10 s (ou un tiers d'un bail court).

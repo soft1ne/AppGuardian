@@ -27,27 +27,40 @@ Contrats, versions épinglées, scanners hors ligne, sandbox, signature de bundl
 | AC-08 refus local | `agent/internal/executor` `TestAC08*` |
 | AC-18 perte de Redis, purge | `test_ac18_*`, démonstration. L'arrêt de l'agent **pendant** un envoi est simulé côté serveur : l'agent n'envoie pas encore d'artefact |
 
-## Revue des phases 0 à 2 : validation attendue
+## Revue des phases 0 à 2 : validée le 1er janvier 2027
 
-Rapport : `docs/revues/revue-phases-0-2.md`. **La phase 3 ne commence pas avant sa validation.**
+Rapport : `docs/revues/revue-phases-0-2.md`. Ses six propositions sont acceptées.
 
-Les phases suivantes reprennent le découpage du dossier (section 17). La version précédente de ce fichier s'en écartait.
+## Phase 3 — Inventaire source : en cours
 
-## Phase 3 — Inventaire source
+Tranche 1, côté agent : terminée. Le serveur ne crée pas encore de mission `repository.scan`.
 
-- [ ] Décider le lanceur de sandbox (ADR-013) et la liste locale de dépôts autorisés **avant** d'écrire l'exécuteur
-- [ ] `resources`, `snapshots`, composants, findings, ingestion idempotente
-- [ ] Handlers `connection.verify`, `repository.discover`, `repository.scan` ; GitLab minimal
-- [ ] Fetcher séparé du scanner, sans secret transmis au scanner
-- [ ] Rejouer la sonde `spikes/phase0/run-scanners.sh` contre le vrai exécuteur
-- [ ] Envoi d'artefacts par l'agent ; quota de stockage par organisation ; course entre envoi et purge
+- [x] Lanceur de sandbox `guardian-sandbox` (ADR-024), sonde à chaque démarrage
+- [x] Liste locale de dépôts autorisés (ADR-025)
+- [x] Récupération Git séparée du scanner ; aucun jeton ni adresse transmis
+- [x] Handler `repository.scan` : Syft, Trivy, Gitleaks, normalisation, couverture par écosystème
+- [x] Envoi du SBOM en artefact par l'agent
+
+Tranche 2, côté serveur :
+
+- [ ] `connections`, `resources`, `snapshots`, composants, findings ; ingestion idempotente, couverture recalculée par le serveur
+- [ ] Type `repository.scan` au registre, route de lancement, autorisations et audit
+- [ ] Quota de stockage par organisation ; course entre envoi et purge ; AC-18 avec un agent réellement tué pendant l'envoi
+- [ ] Résultats de plus de 900 Kio : aujourd'hui `LIMIT_EXCEEDED`, à passer en artefact
+- [ ] `connection.verify`, avec alerte si le jeton GitLab autorise l'écriture
 - [ ] Affectation des connexions serveur ↔ agent ; motifs de `scope_id` et `cursor` resserrés au contrat
-- [ ] Remplacer `diagnostic.ping` par `repository.scan` dans la démonstration
-- [ ] AC-09, AC-10, AC-15, AC-16 pour la source
+- [ ] Interface : snapshots, composants et constats ; `repository.scan` dans la démonstration
+
+| Critère (source) | État |
+|---|---|
+| AC-09 SBOM et findings liés au commit | Prouvé côté agent ; ingestion absente |
+| AC-10 panne, délai, rapport invalide, base absente | Prouvé côté agent ; règle « jamais résolu à tort » côté serveur à faire |
+| AC-15 canary | Prouvé côté agent ; base, API et stockage du serveur à faire |
+| AC-16 entrée hostile | Prouvé (`make test-sandbox`), sauf bombe de décompression Git (ADR-025) |
 
 ## Phase 4 — Parc et images
 
-- [ ] GitHub App, découverte paginée, OCI par digest et plateforme (Trivy refuse l'archive `.tar` : extraction sûre)
+- [ ] `repository.discover` et GitHub App, découverte paginée, OCI par digest et plateforme (Trivy refuse l'archive `.tar` : extraction sûre)
 - [ ] Import CycloneDX (version à figer), associations application/environnement
 - [ ] AC-09 image, AC-11, AC-12, AC-21
 
@@ -65,6 +78,7 @@ Les phases suivantes reprennent le découpage du dossier (section 17). La versio
 ## Phase 7 — Pilote
 
 - [ ] Sauvegarde ordonnancée, rétention, alerte ; restauration mesurée sur volume réaliste
+- [ ] Récupération Git dans un processus à mémoire bornée (ADR-025)
 - [ ] Métriques, charge, revue de sécurité indépendante, licences
 - [ ] arm64 réel ; signature et SBOM de nos images ; PHP 8.5
 - [ ] AC-19 complet, AC-22

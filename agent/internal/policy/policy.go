@@ -6,6 +6,7 @@ import (
 	"path"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/soft1ne/appguardian/agent/internal/config"
@@ -48,6 +49,15 @@ func Apply(c config.Config, job contracts.Job) (contracts.Job, *Error) {
 		conn, ok := c.Connection(id)
 		if !ok || (needsConnection && conn.Kind != want) {
 			return job, &Error{Code: "TARGET_FORBIDDEN", Detail: "connexion ou hôte hors de la liste locale autorisée"}
+		}
+		// Un identifiant numérique n'est comparable qu'une fois le projet résolu : le handler refait ce contrôle
+		// sur le nom rendu par l'hôte, avant de télécharger quoi que ce soit.
+		if locator, ok := parameters["locator"].(map[string]any); ok {
+			key, _ := locator["project_key"].(string)
+			id, _ := strconv.ParseInt(key, 10, 64)
+			if len(conn.Projects) == 0 || (id == 0 && !conn.Allows(0, key)) {
+				return job, &Error{Code: "TARGET_FORBIDDEN", Detail: "dépôt hors de la liste locale autorisée"}
+			}
 		}
 	}
 	return job, nil

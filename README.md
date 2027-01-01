@@ -2,7 +2,7 @@
 
 Suivi des risques logiciels d'un parc applicatif, en SaaS ou On-Premise, y compris sans accès Internet.
 
-**État : phases 0 à 2.** Le socle multi-tenant et le protocole des agents fonctionnent. **Aucune analyse n'existe encore** : les scanners arrivent en phase 3. Ne pas utiliser en production (voir `docs/backlog.md`).
+**État : phases 0 à 2 terminées, phase 3 en cours.** Le socle multi-tenant et le protocole des agents fonctionnent. L'agent sait analyser un dépôt dans une sandbox, mais **le serveur ne lance pas encore d'analyse**. Ne pas utiliser en production (voir `docs/backlog.md`).
 
 | Dossier | Contenu |
 |---|---|

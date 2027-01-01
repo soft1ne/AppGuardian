@@ -25,4 +25,34 @@ Vérifier une configuration ou une mission sans contacter le serveur : `guardian
 | Jeton compromis | Révoquer dans l'interface : effet immédiat, les missions sont reprises par un autre agent |
 | Limites locales | L'agent applique le minimum entre ses limites et celles de la mission |
 | Coupure réseau | L'agent abandonne avant l'expiration du bail. Rien à faire |
-| « aucun type de mission exécutable » | Normal avec l'agent de production jusqu'à la phase 3 |
+| « aucun type de mission exécutable » | `sandbox.socket` absent, ou type de mission non autorisé localement |
+| `TARGET_FORBIDDEN` | Dépôt ou hôte hors de la configuration locale. Un projet déplacé dans GitLab change de nom |
+| `KNOWLEDGE_MISSING`, `knowledge_stale` | Base Trivy absente ou trop ancienne : la mettre à jour dans la zone |
+
+## Analyser des dépôts (phase 3, en cours)
+
+L'analyse demande un hôte Linux dédié à la zone, avec gVisor. L'agent reste un conteneur sans privilège ; le lanceur est un service de l'hôte.
+
+1. Installer `runsc`, à la version de `versions.lock`, dans `/usr/local/bin`.
+2. Extraire les scanners épinglés, puis les copier si l'hôte est isolé :
+
+   ```bash
+   deploy/scripts/export-scanners.sh /opt/guardian-scanners
+   ```
+
+3. Placer la base Trivy dans `/var/lib/guardian-trivy/db` (`trivy.db` et `metadata.json`).
+4. Compiler le lanceur, puis installer `deploy/sandbox/sandbox.example.yaml` et `deploy/sandbox/guardian-sandbox.service` :
+
+   ```bash
+   cd agent && CGO_ENABLED=0 go build -trimpath -o /usr/local/bin/guardian-sandbox ./cmd/guardian-sandbox
+   ```
+
+5. Vérifier outils et confinement. Une erreur ici ne se contourne pas :
+
+   ```bash
+   guardian-sandbox check --config /etc/guardian/sandbox.yaml
+   ```
+
+6. Dans `agent.yaml`, déclarer la connexion, ses dépôts et son jeton, puis `sandbox.socket`. Monter le socket et les jetons dans le conteneur : voir `deploy/compose.agent-scan.yaml`.
+
+Le jeton GitLab doit être en lecture seule : `read_api` et `read_repository`. Le fichier doit être lisible par l'utilisateur 10001.

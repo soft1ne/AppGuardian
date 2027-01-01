@@ -1,6 +1,6 @@
 # ADR-022 — Écarts au modèle de données et à l'API du dossier
 
-Statut : **validation demandée**.
+Statut : **accepté** le 1er janvier 2027.
 
 | Écart | Raison |
 |---|---|

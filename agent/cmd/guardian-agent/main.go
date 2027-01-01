@@ -21,6 +21,7 @@ import (
 	"github.com/soft1ne/appguardian/agent/internal/executor"
 	"github.com/soft1ne/appguardian/agent/internal/handlers"
 	"github.com/soft1ne/appguardian/agent/internal/identity"
+	"github.com/soft1ne/appguardian/agent/internal/scan"
 )
 
 // version est fixée à la compilation (-ldflags -X main.version=…).
@@ -79,11 +80,14 @@ func run(args []string) error {
 			return fmt.Errorf("jeton de l'agent : %w", err)
 		}
 		client.SetToken(token)
+		if err := scan.Clean(conf.WorkDir); err != nil {
+			return fmt.Errorf("espace de travail : %w", err)
+		}
 		if handlers.Development {
 			log.Warn("binaire de DÉVELOPPEMENT : ne pas utiliser en production")
 		}
 		log.Info("agent démarré", "serveur", conf.ServerURL)
-		a := &executor.Agent{Config: conf, API: client, Store: store, Handlers: handlers.All(), Version: version, Log: log}
+		a := &executor.Agent{Config: conf, API: client, Store: store, Handlers: handlers.All(conf, client), Version: version, Log: log}
 		return a.Run(ctx)
 	}
 	return errors.New(usage)
@@ -98,7 +102,7 @@ func enroll(ctx context.Context, client *api.Client, store identity.Store, conf 
 		return err
 	}
 	var capabilities []string
-	for _, h := range handlers.All() {
+	for _, h := range handlers.All(conf, client) {
 		capabilities = append(capabilities, h.Capabilities()...)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)

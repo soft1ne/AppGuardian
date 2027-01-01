@@ -8,14 +8,18 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/soft1ne/appguardian/agent/internal/config"
 	"github.com/soft1ne/appguardian/agent/internal/contracts"
 	"github.com/soft1ne/appguardian/agent/internal/executor"
+	"github.com/soft1ne/appguardian/agent/internal/scan"
 )
 
 // Development distingue le binaire de développement (ADR-020).
 const Development = true
 
-func All() []executor.Handler { return []executor.Handler{ping{}} }
+func All(c config.Config, up scan.Uploader) []executor.Handler {
+	return append([]executor.Handler{ping{}}, product(c, up)...)
+}
 
 type ping struct{}
 
