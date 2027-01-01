@@ -1,42 +1,58 @@
 package scan
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
-	"time"
+	"slices"
+	"sync/atomic"
 
 	"github.com/soft1ne/appguardian/agent/internal/config"
 	"github.com/soft1ne/appguardian/agent/internal/contracts"
 	"github.com/soft1ne/appguardian/agent/internal/executor"
+	"github.com/soft1ne/appguardian/agent/internal/isolate"
 	"github.com/soft1ne/appguardian/agent/internal/policy"
 	"github.com/soft1ne/appguardian/agent/internal/sandbox"
-	"github.com/soft1ne/appguardian/agent/internal/source"
 )
 
 // InstalledBundle demande la base présente dans la zone, quelle qu'elle soit ; son identifiant réel figure dans le résultat.
 const InstalledBundle = "installed"
 
-// maxResult reste sous la limite du serveur (1 Mio), enveloppe comprise.
-const maxResult = 900 << 10
-
-// Uploader publie un artefact sous le bail de la tentative.
+// Uploader publie un fichier comme artefact, sous le bail de la tentative.
 type Uploader interface {
-	Upload(ctx context.Context, ref contracts.Ref, key string, content []byte) (id string, err error)
+	Upload(ctx context.Context, ref contracts.Ref, key, path string) (id string, err error)
 }
 
-// Repository exécute repository.scan : récupération par l'agent, analyse par le lanceur, qui ne reçoit ni jeton ni adresse.
+// connectionCapabilities annonce les connexions de cet agent : le serveur ne lui confie que les missions qui les concernent.
+func connectionCapabilities(c config.Config) []string {
+	var out []string
+	for _, name := range c.Security.AllowedConnections {
+		if conn := c.Connections[name]; conn.Kind == config.Git {
+			out = append(out, "connection."+conn.ID)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+func limits(c config.Config, job contracts.Job, file int64) isolate.Limits {
+	return isolate.Limits{Memory: c.Sandbox.HelperMemoryBytes, FileBytes: file, CPUSeconds: max(job.Limits.CPUSeconds, 1)}
+}
+
+// Repository exécute repository.scan : récupération par un processus isolé, analyse par le lanceur, qui ne reçoit ni jeton ni adresse,
+// puis normalisation par un second processus isolé. L'agent lui-même ne lit jamais le contenu d'un dépôt.
 type Repository struct {
 	Config config.Config
-	Upload Uploader // nil : résultat local seulement (guardian-cli)
+	Upload Uploader
 }
 
 func (Repository) Type() string { return "repository.scan" }
-func (Repository) Capabilities() []string {
-	return []string{"git.fetch.v1", "trivy.fs.v1", "syft.dir.v1", "gitleaks.dir.v1"}
+func (h Repository) Capabilities() []string {
+	return append([]string{"git.fetch.v1", "trivy.fs.v1", "syft.dir.v1", "gitleaks.dir.v1"}, connectionCapabilities(h.Config)...)
 }
 
 type parameters struct {
@@ -57,16 +73,27 @@ func (h Repository) Validate(contracts.Job) error {
 	return nil
 }
 
-// Clean supprime les dépôts laissés par un arrêt brutal.
+// Clean supprime les fichiers laissés par un arrêt brutal.
 func Clean(workDir string) error {
 	if err := os.MkdirAll(workDir, 0o700); err != nil {
 		return err
 	}
-	left, err := filepath.Glob(filepath.Join(workDir, "fetch-*"))
-	for _, dir := range left {
-		err = errors.Join(err, os.RemoveAll(dir))
+	var err error
+	for _, pattern := range []string{"mission-*", "fetch-*"} {
+		left, _ := filepath.Glob(filepath.Join(workDir, pattern))
+		for _, dir := range left {
+			err = errors.Join(err, os.RemoveAll(dir))
+		}
 	}
 	return err
+}
+
+func connection(c config.Config, id string) (config.Connection, error) {
+	conn, ok := c.Connection(id)
+	if !ok {
+		return conn, &policy.Error{Code: "TARGET_FORBIDDEN", Detail: "connexion hors de la liste locale autorisée"}
+	}
+	return conn, nil
 }
 
 func (h Repository) Execute(ctx context.Context, job contracts.Job) (any, error) {
@@ -74,103 +101,123 @@ func (h Repository) Execute(ctx context.Context, job contracts.Job) (any, error)
 	if err := json.Unmarshal(job.Parameters, &p); err != nil {
 		return nil, err
 	}
-	conn, ok := h.Config.Connection(p.ConnectionID)
-	if !ok {
-		return nil, &policy.Error{Code: "TARGET_FORBIDDEN", Detail: "connexion hors de la liste locale autorisée"}
-	}
-	git, err := source.NewGitLab(conn)
+	conn, err := connection(h.Config, p.ConnectionID)
 	if err != nil {
 		return nil, err
 	}
-	defer git.Close()
-	project, err := git.Project(ctx, p.Locator.ProjectKey)
+	dir, err := os.MkdirTemp(h.Config.WorkDir, "mission-")
 	if err != nil {
-		return nil, err
+		return nil, &policy.Error{Code: "TRANSIENT_STORAGE", Detail: "espace de travail indisponible", Retryable: true}
 	}
-	commit := p.Locator.Commit
-	if commit == "" {
-		if commit, err = git.Commit(ctx, project, p.Locator.Ref); err != nil {
-			return nil, err
-		}
-	}
-	captured := time.Now()
-	snapshot, err := git.Fetch(ctx, project, commit, h.Config.WorkDir, job.Limits.MaxInputBytes)
-	if err != nil {
-		return nil, err
-	}
-	defer snapshot.Close()
+	defer os.RemoveAll(dir) // y compris ce qu'un processus tué n'a pas effacé
 
-	out, native, err := h.analyse(ctx, snapshot, p.Profile)
+	fetched, reports, err := h.scan(ctx, job, p, conn, dir)
 	if err != nil {
 		return nil, err
 	}
-	if db := native.Database; db != nil && p.BundleID != InstalledBundle && p.BundleID != db.ID {
-		// Une autre base que celle demandée ne répond pas à la question posée.
-		for i := range native.Tools {
-			if native.Tools[i].Name == "trivy" {
-				native.Tools[i].Status, native.Tools[i].Report = sandbox.NoDatabase, nil
-			}
-		}
-		native.Database = nil
+	defer reports.Close()
+	var n normalized
+	err = isolate.Run(ctx, "normalize", limits(h.Config, job, job.Limits.MaxArtifactBytes), normalizeRequest{fetched, p.Profile, p.BundleID, dir, job.Limits.MaxArtifactBytes}, reports, nil, &n)
+	if err != nil {
+		return nil, err
 	}
-	result, sbom := Normalize(commit, captured, out.Paths, out.Warnings, native)
-	var artifacts []string
-	if h.Upload != nil && sbom != nil {
-		if int64(len(sbom)) > job.Limits.MaxArtifactBytes {
-			return nil, &policy.Error{Code: "LIMIT_EXCEEDED", Detail: "inventaire au-delà de la taille d'artefact autorisée"}
-		}
-		id, err := h.Upload.Upload(ctx, job.Ref, "sbom.cdx.json", sbom)
-		if err != nil {
+	r := n.Result
+	if p.Locator.Ref != "" {
+		r.Snapshot.RequestedRef = &p.Locator.Ref
+	}
+	if h.Upload == nil {
+		return nil, &policy.Error{Code: "LOCAL_POLICY_DENIED", Detail: "une analyse ne peut être publiée que par l'agent"}
+	}
+	id, err := h.Upload.Upload(ctx, job.Ref, inventoryFile, filepath.Join(dir, inventoryFile))
+	if err != nil {
+		return nil, err
+	}
+	r.Artifacts.Inventory = id
+	artifacts := []string{id}
+	if n.SBOM {
+		if id, err = h.Upload.Upload(ctx, job.Ref, sbomFile, filepath.Join(dir, sbomFile)); err != nil {
 			return nil, err
 		}
-		artifacts = []string{id}
-		for i := range result.Scanners {
-			if result.Scanners[i].Name == "syft" {
-				result.Scanners[i].ArtifactIDs = artifacts
-			}
-		}
+		r.Artifacts.SBOM = &id
+		artifacts = append(artifacts, id)
 	}
-	raw, err := json.Marshal(result)
+	raw, err := json.Marshal(r)
 	if err != nil {
 		return nil, err
 	}
-	if len(raw) > maxResult {
-		return nil, &policy.Error{Code: "LIMIT_EXCEEDED", Detail: "trop de constats pour un résultat unique"}
-	}
-	if err := contracts.Validate("results/scan-result.v1.json", raw); err != nil {
+	if err := contracts.Validate("results/scan-result.v2.json", raw); err != nil {
 		return nil, &policy.Error{Code: "SCANNER_INCOMPATIBLE", Detail: "résultat des outils non conforme au contrat"}
 	}
 	return executor.Outcome{Result: json.RawMessage(raw), ArtifactIDs: artifacts}, nil
 }
 
-// analyse relie les deux frontières par un tube : le dépôt n'est jamais extrait chez l'agent.
-func (h Repository) analyse(ctx context.Context, snapshot *source.Snapshot, profile string) (source.Content, sandbox.Result, error) {
+// scan relie la récupération au lanceur par un tube : le dépôt n'est jamais extrait chez l'agent.
+func (h Repository) scan(ctx context.Context, job contracts.Job, p parameters, conn config.Connection, dir string) (f Fetched, reports io.ReadCloser, err error) {
 	reader, writer := io.Pipe()
-	type sent struct {
-		content source.Content
-		err     error
-	}
-	done := make(chan sent, 1)
+	defer func() { _ = reader.CloseWithError(io.ErrClosedPipe) }()
+	var fetchError atomic.Pointer[error]
+	done := make(chan struct{})
 	go func() {
-		content, err := snapshot.WriteTar(ctx, writer)
+		defer close(done)
+		err := isolate.Run(ctx, "fetch", limits(h.Config, job, job.Limits.MaxInputBytes), fetchRequest{conn, p.Locator.ProjectKey, p.Locator.Commit, p.Locator.Ref, dir, job.Limits.MaxInputBytes}, nil, writer, &f)
+		if err != nil {
+			fetchError.Store(&err)
+		}
+		// Un flux interrompu se termine par une erreur : le lanceur refuse l'archive tronquée au lieu d'analyser un dépôt partiel.
 		_ = writer.CloseWithError(err)
-		done <- sent{content, err}
 	}()
-	native, err := sandbox.NewClient(h.Config.Sandbox.Socket).Scan(ctx, profile, reader)
-	_ = reader.CloseWithError(io.ErrClosedPipe) // débloque l'écriture si le lanceur a répondu avant la fin
-	s := <-done
-	var refused *policy.Error
-	switch {
-	case context.Cause(ctx) != nil:
-		return s.content, native, context.Cause(ctx)
-	case errors.As(s.err, &refused):
-		return s.content, native, refused
-	case errors.Is(err, sandbox.ErrInput):
-		return s.content, native, &policy.Error{Code: "LIMIT_EXCEEDED", Detail: "dépôt refusé par le lanceur de scanners"}
-	case err != nil:
-		return s.content, native, &policy.Error{Code: "TRANSIENT_STORAGE", Detail: "lanceur de scanners indisponible", Retryable: true}
-	case s.err != nil:
-		return s.content, native, &policy.Error{Code: "TRANSIENT_STORAGE", Detail: "transmission au lanceur interrompue", Retryable: true}
+	// La place du lanceur n'est demandée qu'une fois le téléchargement fini.
+	archive := bufio.NewReaderSize(reader, 64<<10)
+	_, _ = archive.Peek(1)
+	if failed := fetchError.Load(); failed != nil {
+		<-done
+		return f, nil, *failed
 	}
-	return s.content, native, nil
+	reports, err = sandbox.NewClient(h.Config.Sandbox.Socket).Scan(ctx, p.Profile, archive)
+	if err != nil {
+		cause := fetchError.Load() // relevé avant de fermer le tube, ce qui ferait échouer la récupération à son tour
+		_ = reader.CloseWithError(io.ErrClosedPipe)
+		<-done
+		switch {
+		case context.Cause(ctx) != nil:
+			return f, nil, context.Cause(ctx)
+		case cause != nil:
+			return f, nil, *cause
+		case errors.Is(err, sandbox.ErrInput):
+			return f, nil, &policy.Error{Code: "LIMIT_EXCEEDED", Detail: "dépôt refusé par le lanceur de scanners"}
+		}
+		return f, nil, &policy.Error{Code: "TRANSIENT_STORAGE", Detail: "lanceur de scanners indisponible", Retryable: true}
+	}
+	<-done
+	if failed := fetchError.Load(); failed != nil {
+		_ = reports.Close()
+		return f, nil, *failed
+	}
+	return f, reports, nil
+}
+
+// Connection exécute connection.verify : lecture seule, limitée aux dépôts de la configuration locale.
+type Connection struct{ Config config.Config }
+
+func (Connection) Type() string                 { return "connection.verify" }
+func (h Connection) Capabilities() []string     { return connectionCapabilities(h.Config) }
+func (Connection) Validate(contracts.Job) error { return nil }
+
+func (h Connection) Execute(ctx context.Context, job contracts.Job) (any, error) {
+	var p parameters
+	if err := json.Unmarshal(job.Parameters, &p); err != nil {
+		return nil, err
+	}
+	conn, err := connection(h.Config, p.ConnectionID)
+	if err != nil {
+		return nil, err
+	}
+	var v json.RawMessage
+	if err := isolate.Run(ctx, "verify", limits(h.Config, job, 1<<20), verifyRequest{conn}, nil, nil, &v); err != nil {
+		return nil, err
+	}
+	if err := contracts.Validate("results/connection.verify.v1.json", v); err != nil {
+		return nil, &policy.Error{Code: "INVALID_INPUT", Detail: "réponse de l'hôte Git hors contrat"}
+	}
+	return v, nil
 }

@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"github.com/soft1ne/appguardian/agent/internal/executor"
 	"github.com/soft1ne/appguardian/agent/internal/handlers"
 	"github.com/soft1ne/appguardian/agent/internal/identity"
+	"github.com/soft1ne/appguardian/agent/internal/isolate"
 	"github.com/soft1ne/appguardian/agent/internal/scan"
 )
 
@@ -33,6 +35,7 @@ const usage = `usage :
   guardian-agent version`
 
 func main() {
+	isolate.Main(scan.Roles())
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "erreur :", err)
 		if errors.Is(err, executor.ErrUnauthorized) {
@@ -105,6 +108,8 @@ func enroll(ctx context.Context, client *api.Client, store identity.Store, conf 
 	for _, h := range handlers.All(conf, client) {
 		capabilities = append(capabilities, h.Capabilities()...)
 	}
+	slices.Sort(capabilities)
+	capabilities = slices.Compact(capabilities) // le contrat exige des valeurs uniques
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	// Pas de nouvel essai automatique : le jeton est à usage unique.

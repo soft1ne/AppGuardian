@@ -571,7 +571,7 @@ export interface components {
         /** @enum {string} */
         AttemptStatus: "leased" | "running" | "succeeded" | "failed" | "expired" | "cancelled";
         /** @enum {string} */
-        AgentErrorCode: "NETWORK_TIMEOUT" | "UPSTREAM_429" | "UPSTREAM_5XX" | "WORKER_LOST" | "TRANSIENT_STORAGE" | "AUTH_INVALID" | "TARGET_FORBIDDEN" | "LOCAL_POLICY_DENIED" | "SCHEMA_UNSUPPORTED" | "SCANNER_INCOMPATIBLE" | "LIMIT_EXCEEDED" | "INVALID_INPUT" | "KNOWLEDGE_MISSING" | "CANCELLED";
+        AgentErrorCode: "NETWORK_TIMEOUT" | "UPSTREAM_429" | "UPSTREAM_5XX" | "WORKER_LOST" | "TRANSIENT_STORAGE" | "AUTH_INVALID" | "TARGET_FORBIDDEN" | "LOCAL_POLICY_DENIED" | "SCHEMA_UNSUPPORTED" | "SCANNER_INCOMPATIBLE" | "LIMIT_EXCEEDED" | "STORAGE_QUOTA_EXCEEDED" | "INVALID_INPUT" | "KNOWLEDGE_MISSING" | "CANCELLED";
         PageMeta: {
             next_cursor: string | null;
         };

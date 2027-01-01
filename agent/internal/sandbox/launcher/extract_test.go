@@ -3,7 +3,9 @@ package launcher
 import (
 	"archive/tar"
 	"bytes"
+	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -33,6 +35,28 @@ func archive(t *testing.T, entries ...entry) []byte {
 	return b.Bytes()
 }
 
+// sparse annonce un fichier creux de 1 Tio dans une archive de quelques octets.
+func sparse(t *testing.T) []byte {
+	t.Helper()
+	records := "22 GNU.sparse.major=1\n22 GNU.sparse.minor=0\n30 GNU.sparse.name=creux.bin\n39 GNU.sparse.realsize=1099511627776\n"
+	var b bytes.Buffer
+	w := tar.NewWriter(&b)
+	_ = w.WriteHeader(&tar.Header{Name: "pax", Typeflag: tar.TypeReg, Size: int64(len(records))})
+	_, _ = io.WriteString(w, records)
+	_ = w.WriteHeader(&tar.Header{Name: "creux.bin", Typeflag: tar.TypeReg, Size: 512})
+	_, _ = w.Write([]byte("1\n0\n0\n" + strings.Repeat("\x00", 506)))
+	_ = w.Close()
+	raw := b.Bytes()
+	raw[156] = tar.TypeXHeader // l'écriture directe de ces enregistrements est refusée par archive/tar
+	sum := 0
+	copy(raw[148:156], "        ")
+	for _, c := range raw[:512] {
+		sum += int(c)
+	}
+	copy(raw[148:156], fmt.Sprintf("%06o\x00 ", sum))
+	return raw
+}
+
 func TestExtractRefusesHostileArchives(t *testing.T) {
 	limits := Limits{Bytes: 1000, Files: 5}
 	many := make([]entry, 6)
@@ -56,13 +80,14 @@ func TestExtractRefusesHostileArchives(t *testing.T) {
 		"trop de fichiers":       archive(t, many...),
 		"trop gros":              archive(t, entry{name: "a", body: strings.Repeat("x", 600)}, entry{name: "b", body: strings.Repeat("x", 600)}),
 		"trop profond":           archive(t, entry{name: strings.Repeat("d/", 80) + "f", body: "x"}),
+		"creux géant":            sparse(t),
 		"tronquée":               whole[:700],
 		"pas un tar":             bytes.Repeat([]byte("x"), 2048),
 	} {
 		parent := t.TempDir()
 		dir := filepath.Join(parent, "in")
 		_ = os.Mkdir(dir, 0o700)
-		if _, err := extract(bytes.NewReader(raw), dir, limits); !errors.Is(err, ErrArchive) {
+		if _, err := extract(context.Background(), bytes.NewReader(raw), dir, limits); !errors.Is(err, ErrArchive) {
 			t.Errorf("%s : acceptée (%v)", name, err)
 		}
 		if found, _ := filepath.Glob(filepath.Join(parent, "evasion")); len(found) > 0 {
@@ -73,7 +98,7 @@ func TestExtractRefusesHostileArchives(t *testing.T) {
 
 func TestExtractKeepsContentAndDropsScannerConfiguration(t *testing.T) {
 	dir := t.TempDir()
-	ignored, err := extract(bytes.NewReader(archive(t, entry{name: "src/", kind: tar.TypeDir}, entry{name: "src/a.txt", body: "contenu"},
+	ignored, err := extract(context.Background(), bytes.NewReader(archive(t, entry{name: "src/", kind: tar.TypeDir}, entry{name: "src/a.txt", body: "contenu"},
 		entry{name: ".gitleaks.toml", body: "x"}, entry{name: "sub/.gitleaksignore", body: "x"})), dir, Limits{Bytes: 1000, Files: 10})
 	if err != nil || !ignored {
 		t.Fatal(ignored, err)

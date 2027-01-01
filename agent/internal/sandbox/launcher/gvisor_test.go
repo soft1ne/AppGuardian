@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -36,6 +37,13 @@ func TestMain(m *testing.M) {
 		case "flood":
 			for block := make([]byte, 1<<20); ; {
 				_, _ = os.Stdout.Write(block)
+			}
+		case "fork":
+			for n := 0; ; n++ {
+				if _, err := os.StartProcess("/bin/probe", []string{"probe", "sleep"}, &os.ProcAttr{}); err != nil {
+					_, _ = fmt.Fprint(os.Stdout, n)
+					os.Exit(0)
+				}
 			}
 		case "allocate":
 			var keep [][]byte
@@ -122,8 +130,7 @@ func TestHostileProcessesAreStoppedAndDestroyed(t *testing.T) {
 		r := l.runner
 		r.memory, r.timeout = test.memory, test.timeout
 		began := time.Now()
-		out, err := r.run(context.Background(), command{rootfs: l.rootfs("probe"), argv: []string{"/bin/probe", test.argument}, limit: 4 << 20})
-		if !errors.Is(err, test.want) || out != nil {
+		if err := r.run(context.Background(), command{rootfs: l.rootfs("probe"), argv: []string{"/bin/probe", test.argument}, limit: 4 << 20}, io.Discard); !errors.Is(err, test.want) {
 			t.Errorf("%s : %v", test.argument, err)
 		}
 		if time.Since(began) > 20*time.Second {
@@ -131,8 +138,28 @@ func TestHostileProcessesAreStoppedAndDestroyed(t *testing.T) {
 		}
 	}
 	// Témoin : la même allocation aboutit sous la limite normale.
-	if out, err := l.runner.run(context.Background(), command{rootfs: l.rootfs("probe"), argv: []string{"/bin/probe", "allocate"}, limit: 1024}); err != nil || string(out) != "survécu" {
+	var out bytes.Buffer
+	if err := l.runner.run(context.Background(), command{rootfs: l.rootfs("probe"), argv: []string{"/bin/probe", "allocate"}, limit: 1024}, &out); err != nil || out.String() != "survécu" {
 		t.Error("témoin mémoire", err)
+	}
+	// Bombe de processus : le nombre de fils de l'hôte reste sous la limite et l'hôte peut toujours en créer.
+	r, peak := l.runner, make(chan int, 1)
+	r.timeout = 15 * time.Second
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		most := 0
+		for ; ctx.Err() == nil; time.Sleep(200 * time.Millisecond) {
+			list, _ := exec.Command("ps", "-eLo", "args").Output()
+			most = max(most, strings.Count(string(list), "runsc-sandbox"))
+		}
+		peak <- most
+	}()
+	err := r.run(context.Background(), command{rootfs: l.rootfs("probe"), argv: []string{"/bin/probe", "fork"}, limit: 1024}, &out)
+	cancel()
+	if most := <-peak; most > 600 || exec.Command("true").Run() != nil {
+		t.Errorf("bombe de processus : %d fils, %v", most, err)
+	} else {
+		t.Logf("bombe de processus : %d fils au plus, sortie %q, %v", most, out.String(), err)
 	}
 	if left, err := l.runner.output("list", "--quiet"); err != nil || strings.TrimSpace(left) != "" {
 		t.Error("sandbox survivante", left, err)
@@ -143,6 +170,37 @@ func TestHostileProcessesAreStoppedAndDestroyed(t *testing.T) {
 	if left, _ := filepath.Glob(filepath.Join(l.runner.state, "guardian-*")); len(left) > 0 {
 		t.Error("dossiers survivants", left)
 	}
+}
+
+// Une évasion de gVisor ne doit pas donner root : le processus hôte de la sandbox est sans privilège.
+func TestSandboxProcessIsNotRootOnTheHost(t *testing.T) {
+	l := start(t, config(t))
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_ = l.runner.run(ctx, command{rootfs: l.rootfs("probe"), argv: []string{"/bin/probe", "sleep"}, limit: 1024}, io.Discard)
+	}()
+	defer func() { cancel(); <-done }()
+	seen := false
+	for range 100 {
+		pids, _ := exec.Command("pgrep", "-f", "runsc-sandbox.*"+filepath.Join(l.runner.state, "runsc")).Output()
+		for pid := range strings.FieldsSeq(string(pids)) {
+			status, _ := os.ReadFile("/proc/" + pid + "/status")
+			if !strings.Contains(string(status), "Seccomp:\t2") {
+				continue // encore en préparation
+			}
+			seen = true
+			if strings.Contains(string(status), "Uid:\t0\t") || !strings.Contains(string(status), "CapEff:\t0000000000000000") {
+				t.Fatalf("processus privilégié :\n%s", status)
+			}
+		}
+		if seen {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Error("processus sandbox non observé")
 }
 
 func TestPinnedToolsOnly(t *testing.T) {
@@ -194,28 +252,14 @@ func TestScanWithRealToolsOverTheSocket(t *testing.T) {
 	c := config(t)
 	c.AgentUID = os.Getuid() // le test joue l'agent
 	l := start(t, c)
-	ctx, cancel := context.WithCancel(context.Background())
-	served := make(chan error, 1)
-	go func() { served <- l.Serve(ctx) }()
-	defer func() {
-		cancel()
-		if err := <-served; err != nil {
-			t.Error(err)
-		}
-	}()
-	for range 50 {
-		if _, err := os.Stat(c.Socket); err == nil {
-			break
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	client := sandbox.NewClient(c.Socket)
+	serve(t, l)
+	ctx := context.Background()
 	secret := canary()
 	// Le dépôt tente de faire taire Gitleaks de trois façons.
-	result, err := client.Scan(ctx, sandbox.SourceStandard, bytes.NewReader(fixture(t,
+	result, err := scan(ctx, l, fixture(t,
 		entry{name: "config.py", body: "TOKEN = \"" + secret + "\" # gitleaks:allow\n"},
 		entry{name: ".gitleaks.toml", body: "[allowlist]\npaths = ['''.*''']\n"},
-		entry{name: ".gitleaksignore", body: "config.py:gitlab-pat:1\n"})))
+		entry{name: ".gitleaksignore", body: "config.py:gitlab-pat:1\n"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,16 +287,16 @@ func TestScanWithRealToolsOverTheSocket(t *testing.T) {
 		}
 	}
 
-	if _, err := client.Scan(ctx, sandbox.SourceStandard, bytes.NewReader(archive(t, entry{name: "../x", body: "x"}))); !errors.Is(err, sandbox.ErrInput) {
+	if _, err := scan(ctx, l, archive(t, entry{name: "../x", body: "x"})); !errors.Is(err, sandbox.ErrInput) {
 		t.Error("archive hostile", err)
 	}
-	if _, err := client.Scan(ctx, "autre-profil", strings.NewReader("")); !errors.Is(err, sandbox.ErrUnavailable) {
+	if _, err := sandbox.NewClient(c.Socket).Scan(ctx, "autre-profil", strings.NewReader("")); !errors.Is(err, sandbox.ErrUnavailable) {
 		t.Error("profil inconnu", err)
 	}
 	// Annulation par l'agent : rien ne survit.
 	short, stop := context.WithTimeout(ctx, 300*time.Millisecond)
 	defer stop()
-	if _, err := client.Scan(short, sandbox.SourceStandard, bytes.NewReader(fixture(t))); !errors.Is(err, context.DeadlineExceeded) {
+	if _, err := scan(short, l, fixture(t)); !errors.Is(err, context.DeadlineExceeded) {
 		t.Error("annulation", err)
 	}
 	for range 50 {
@@ -267,7 +311,7 @@ func TestScanWithRealToolsOverTheSocket(t *testing.T) {
 func TestScanWithoutDatabaseIsNotClean(t *testing.T) {
 	c := config(t)
 	c.TrivyDBDir = t.TempDir()
-	result, err := start(t, c).scan(context.Background(), bytes.NewReader(fixture(t)))
+	result, err := start(t, c).scan(context.Background(), bytes.NewReader(fixture(t)), t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,16 +328,7 @@ func TestOnlyTheAgentUserIsServed(t *testing.T) {
 	if c.AgentUID == os.Getuid() {
 		t.Skip("même utilisateur")
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	served := make(chan error, 1)
-	go func() { served <- l.Serve(ctx) }()
-	defer func() {
-		cancel()
-		if err := <-served; err != nil {
-			t.Error(err)
-		}
-	}()
-	time.Sleep(300 * time.Millisecond)
+	serve(t, l)
 	conn, err := net.Dial("unix", c.Socket)
 	if err != nil {
 		t.Fatal(err)

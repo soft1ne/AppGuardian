@@ -8,7 +8,9 @@ import (
 	"io"
 	"net"
 	"os"
+	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -29,8 +31,33 @@ type Probe struct {
 	CanMount     bool     `json:"can_mount"`
 }
 
+// Demande et réponse de la sonde mémoire.
+const (
+	allocation = "--allocate="
+	allocated  = "alloué"
+)
+
+func allocate(w io.Writer, size string) error {
+	n, err := strconv.Atoi(size)
+	if err != nil {
+		return err
+	}
+	memory := make([]byte, n)
+	for i := 0; i < n; i += os.Getpagesize() {
+		memory[i] = 1
+	}
+	runtime.KeepAlive(memory)
+	_, err = io.WriteString(w, allocated)
+	return err
+}
+
 // RunProbe écrit ses observations en JSON. targets sont des adresses que l'hôte sait joindre.
 func RunProbe(w io.Writer, targets []string) error {
+	if len(targets) == 1 {
+		if size, ok := strings.CutPrefix(targets[0], allocation); ok {
+			return allocate(w, size)
+		}
+	}
 	p := Probe{UID: os.Getuid()}
 	for _, dir := range []string{"/", "/bin", "/etc", "/input", "/cache"} {
 		name := dir + "/.guardian-probe"

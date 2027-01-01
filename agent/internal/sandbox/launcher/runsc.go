@@ -1,7 +1,6 @@
 package launcher
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -33,6 +32,7 @@ var (
 	errTimeout = errors.New("délai dépassé")
 	errOutput  = errors.New("sortie trop volumineuse")
 	errExit    = errors.New("code de sortie non nul")
+	errLeak    = errors.New("sandbox impossible à détruire")
 )
 
 type runner struct {
@@ -42,8 +42,10 @@ type runner struct {
 	timeout time.Duration
 }
 
+// base : sans directfs, le processus qui exécute la sandbox tourne en « nobody », sans capacité. Avec directfs (défaut de gVisor),
+// il garderait l'UID 0 de l'hôte ; une évasion y serait directement root.
 func (r runner) base(args ...string) []string {
-	return append([]string{"--root", filepath.Join(r.state, "runsc"), "--platform=systrap", "--network=none", "--overlay2=none", "--host-uds=none"}, args...)
+	return append([]string{"--root", filepath.Join(r.state, "runsc"), "--platform=systrap", "--network=none", "--overlay2=none", "--directfs=false", "--host-uds=none"}, args...)
 }
 
 // clean détruit ce qu'un arrêt brutal aurait laissé.
@@ -70,22 +72,22 @@ func (r runner) output(args ...string) (string, error) {
 	return string(out), err
 }
 
-// run exécute la commande dans une sandbox neuve et rend sa sortie standard.
-func (r runner) run(ctx context.Context, c command) ([]byte, error) {
+// run exécute la commande dans une sandbox neuve et copie sa sortie standard dans out.
+func (r runner) run(ctx context.Context, c command, out io.Writer) (err error) {
 	var random [16]byte
 	_, _ = rand.Read(random[:])
 	id := "guardian-" + hex.EncodeToString(random[:])
 	bundle := filepath.Join(r.state, id)
 	if err := os.Mkdir(bundle, 0o700); err != nil {
-		return nil, err
+		return err
 	}
 	defer os.RemoveAll(bundle)
 	spec, err := json.Marshal(r.spec(id, c))
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if err := os.WriteFile(filepath.Join(bundle, "config.json"), spec, 0o600); err != nil {
-		return nil, err
+		return err
 	}
 	ctx, cancel := context.WithTimeoutCause(ctx, r.timeout, errTimeout)
 	defer cancel()
@@ -97,33 +99,37 @@ func (r runner) run(ctx context.Context, c command) ([]byte, error) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	cmd.WaitDelay = 5 * time.Second
-	out := &limited{max: c.limit, full: func() { stop(errOutput) }}
-	cmd.Stdout, cmd.Stderr = out, io.Discard // stderr peut citer le contenu du dépôt
-	// Le processus sandbox survit à runsc run : il est toujours détruit explicitement.
-	defer func() { _, _ = r.output("delete", "--force", id) }()
+	cmd.Stdout, cmd.Stderr = &limited{out: out, left: c.limit, full: func() { stop(errOutput) }}, io.Discard // stderr peut citer le contenu du dépôt
+	// Le processus sandbox survit à runsc run : il est toujours détruit explicitement, et sa disparition est vérifiée.
+	defer func() {
+		_, _ = r.output("delete", "--force", id)
+		if left, listed := r.output("list", "--quiet"); listed != nil || strings.Contains(left, id) {
+			err = errLeak
+		}
+	}()
 	err = cmd.Run()
 	if cause := context.Cause(ctx); cause != nil {
-		return nil, cause
+		return cause
 	}
 	if err != nil {
-		return nil, errExit
+		return errExit
 	}
-	return out.buffer.Bytes(), nil
+	return nil
 }
 
-// limited n'embarque pas bytes.Buffer : io.Copy utiliserait son ReadFrom et ignorerait la limite.
+// limited coupe une sortie au-delà du plafond ; rien n'est tronqué en silence.
 type limited struct {
-	buffer bytes.Buffer
-	max    int64
-	full   func()
+	out  io.Writer
+	left int64
+	full func()
 }
 
 func (l *limited) Write(p []byte) (int, error) {
-	if int64(l.buffer.Len()+len(p)) > l.max {
+	if l.left -= int64(len(p)); l.left < 0 {
 		l.full()
 		return 0, errOutput
 	}
-	return l.buffer.Write(p)
+	return l.out.Write(p)
 }
 
 type object = map[string]any

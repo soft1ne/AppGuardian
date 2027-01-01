@@ -1,7 +1,8 @@
 # Complément de compose.agent.yaml pour analyser des dépôts : -f compose.agent.yaml -f compose.agent-scan.yaml
 services:
   agent:
-    mem_limit: 2g
+    mem_limit: 2g # concurrency × sandbox.helper_memory_bytes, plus 256 Mio
+    pids_limit: 256
     volumes:
       - /run/guardian-sandbox:/run/guardian-sandbox:ro
       - ${GUARDIAN_GITLAB_CA:-./gitlab-ca.pem}:/etc/guardian/gitlab-ca.pem:ro

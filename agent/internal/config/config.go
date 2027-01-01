@@ -86,6 +86,8 @@ type Config struct {
 	Credentials map[string]string `yaml:"credentials"`
 	Sandbox     struct {
 		Socket string `yaml:"socket"`
+		// HelperMemoryBytes borne chaque processus qui lit un dépôt ou un rapport, hors sandbox.
+		HelperMemoryBytes int64 `yaml:"helper_memory_bytes"`
 	} `yaml:"sandbox"`
 	// WorkDir reçoit les dépôts le temps d'une mission.
 	WorkDir string `yaml:"work_dir"`
@@ -112,6 +114,7 @@ func Load(path string, development bool) (Config, error) {
 func Parse(raw []byte, development bool) (Config, error) {
 	c := Config{WorkDir: "/var/lib/guardian-agent/work", Concurrency: 2, ShutdownGrace: 30 * time.Second}
 	c.Security.MaxInputBytes, c.Security.MaxArtifactBytes = 512<<20, 20<<20
+	c.Sandbox.HelperMemoryBytes = 768 << 20
 	dec := yaml.NewDecoder(bytes.NewReader(raw))
 	dec.KnownFields(true)
 	if err := dec.Decode(&c); err != nil {
@@ -176,6 +179,7 @@ func (c Config) validate(development bool) error {
 		add(filepath.IsAbs(file), "credentials %q : chemin absolu attendu", name)
 	}
 	add(c.Sandbox.Socket == "" || filepath.IsAbs(c.Sandbox.Socket), "sandbox.socket doit être un chemin absolu")
+	add(c.Sandbox.HelperMemoryBytes >= 256<<20, "sandbox.helper_memory_bytes doit valoir au moins 256 Mio")
 	add(filepath.IsAbs(c.WorkDir), "work_dir doit être un chemin absolu")
 	return errors.Join(errs...)
 }

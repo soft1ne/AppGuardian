@@ -373,6 +373,8 @@ func classify(err error) *policy.Error {
 	switch {
 	case errors.As(err, &e):
 		return e
+	case errors.As(err, &problem) && problem.Code == "STORAGE_QUOTA_EXCEEDED":
+		return &policy.Error{Code: "STORAGE_QUOTA_EXCEEDED", Detail: "quota de stockage de l'organisation atteint"}
 	case errors.As(err, &problem) && !api.Transient(err): // envoi d'artefact refusé
 		return &policy.Error{Code: "INVALID_INPUT", Detail: "artefact refusé par le serveur"}
 	case problem != nil:

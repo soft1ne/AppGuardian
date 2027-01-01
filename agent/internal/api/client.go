@@ -139,16 +139,17 @@ func (c *Client) post(ctx context.Context, path string, timeout time.Duration, b
 	if err != nil {
 		return err
 	}
-	return c.send(ctx, http.MethodPost, path, timeout, http.Header{"Content-Type": {"application/json"}}, raw, out)
+	return c.send(ctx, http.MethodPost, path, timeout, http.Header{"Content-Type": {"application/json"}}, bytes.NewReader(raw), int64(len(raw)), out)
 }
 
-func (c *Client) send(ctx context.Context, method, path string, timeout time.Duration, headers http.Header, raw []byte, out any) error {
+func (c *Client) send(ctx context.Context, method, path string, timeout time.Duration, headers http.Header, body io.Reader, size int64, out any) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, method, c.base+path, bytes.NewReader(raw))
+	req, err := http.NewRequestWithContext(ctx, method, c.base+path, body)
 	if err != nil {
 		return err
 	}
+	req.ContentLength = size
 	req.Header = headers
 	req.Header.Set("Accept", "application/json")
 	if t, ok := c.token.Load().(contracts.Secret); ok {
@@ -236,21 +237,30 @@ func (c *Client) Complete(ctx context.Context, ref contracts.Ref, result any, ar
 	return c.attempt(ctx, ref, "complete", map[string]any{"result": result, "artifact_ids": list(artifactIDs)}, nil)
 }
 
-// Upload publie un artefact. Rejouer le même contenu sous la même clé rend le même identifiant.
-func (c *Client) Upload(ctx context.Context, ref contracts.Ref, key string, content []byte) (string, error) {
-	sum := sha256.Sum256(content)
+// Upload publie un fichier sans le charger en mémoire. Rejouer le même contenu sous la même clé rend le même identifiant.
+func (c *Client) Upload(ctx context.Context, ref contracts.Ref, key, path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	size, err := io.Copy(h, f)
+	if err != nil {
+		return "", err
+	}
 	var out struct {
 		ID string `json:"artifact_id"`
 	}
 	headers := http.Header{}
 	headers.Set("Content-Type", "application/octet-stream")
-	headers.Set("X-Content-SHA256", hex.EncodeToString(sum[:]))
-	headers.Set("X-Content-Size", strconv.Itoa(len(content)))
+	headers.Set("X-Content-SHA256", hex.EncodeToString(h.Sum(nil)))
+	headers.Set("X-Content-Size", strconv.FormatInt(size, 10))
 	headers.Set("X-Lease-Generation", strconv.Itoa(ref.Generation))
 	headers.Set("X-Lease-Token", ref.LeaseToken.Reveal())
-	var err error
 	for attempt := range 4 {
-		err = c.send(ctx, http.MethodPut, "jobs/"+ref.JobID+"/attempts/"+ref.AttemptID+"/artifacts/"+key, 2*time.Minute, headers, content, &out)
+		// Une lecture par décalage : chaque essai repart du début sans partager de position.
+		err = c.send(ctx, http.MethodPut, "jobs/"+ref.JobID+"/attempts/"+ref.AttemptID+"/artifacts/"+key, 2*time.Minute, headers, io.NewSectionReader(f, 0, size), size, &out)
 		if !Transient(err) || attempt == 3 {
 			break
 		}

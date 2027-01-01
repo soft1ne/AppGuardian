@@ -29,6 +29,8 @@ func fail(code, detail string, retryable bool) error {
 type Project struct {
 	ID   int64  `json:"id"`
 	Path string `json:"path_with_namespace"`
+	// DefaultBranch est vide pour un dépôt sans commit.
+	DefaultBranch string `json:"default_branch"`
 }
 
 // GitLab ne joint que l'hôte de la connexion locale.
@@ -158,11 +160,41 @@ func (g *GitLab) Commit(ctx context.Context, p Project, ref string) (string, err
 			ID string `json:"id"`
 		} `json:"commit"`
 	}
-	if err := g.get(ctx, "/projects/"+url.PathEscape(projectID(p))+"/repository/"+kind+"/"+url.PathEscape(name), &out); err != nil {
+	if err := g.get(ctx, "/projects/"+url.PathEscape(ProjectKey(p))+"/repository/"+kind+"/"+url.PathEscape(name), &out); err != nil {
 		return "", err
 	}
 	if !commitID.MatchString(out.Commit.ID) {
 		return "", fail("INVALID_INPUT", "réponse illisible de l'hôte Git", false)
 	}
 	return out.Commit.ID, nil
+}
+
+// Token décrit les droits du jeton. Scopes est nil si l'hôte ne sait pas répondre.
+type Token struct {
+	Scopes    []string `json:"scopes"`
+	ExpiresAt *string  `json:"expires_at"`
+}
+
+// Token interroge l'hôte sur le jeton lui-même ; une version de GitLab sans cette route n'est pas une erreur.
+func (g *GitLab) Token(ctx context.Context) (Token, error) {
+	var t Token
+	err := g.get(ctx, "/personal_access_tokens/self", &t)
+	var e *policy.Error
+	if errors.As(err, &e) && e.Code == "INVALID_INPUT" {
+		return Token{}, nil
+	}
+	return t, err
+}
+
+// Version rend la version de l'hôte, vide si le jeton ne permet pas de la lire.
+func (g *GitLab) Version(ctx context.Context) (string, error) {
+	var v struct {
+		Version string `json:"version"`
+	}
+	err := g.get(ctx, "/version", &v)
+	var e *policy.Error
+	if errors.As(err, &e) && !e.Retryable {
+		return "", nil
+	}
+	return v.Version, err
 }

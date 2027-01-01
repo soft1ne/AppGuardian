@@ -20,5 +20,5 @@ local à chaque mission. Il n'apparaît ni dans une URL, ni dans un journal, ni 
 
 ## Limites
 - Dépôts au format SHA-256 non pris en charge.
-- **Un pack très compressé peut épuiser la mémoire de l'agent.** Le plafond porte sur les octets reçus et sur le contenu transmis, pas sur la décompression. La mémoire du conteneur borne l'effet, mais les autres missions de l'agent seraient interrompues. À traiter avant le pilote par un processus de récupération séparé.
+- Un pack très compressé ne touche plus que sa propre mission (ADR-027).
 - Écosystèmes sans verrou (`package.json` seul, `pom.xml`, `requirements.txt`…) : déclarés non couverts, jamais sains.

@@ -5,9 +5,11 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/hex"
 	"encoding/pem"
 	"io"
 	"log"
@@ -16,11 +18,13 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/soft1ne/appguardian/agent/internal/config"
+	"github.com/soft1ne/appguardian/agent/internal/contracts"
 )
 
 func writePEM(t *testing.T, name, kind string, der []byte) string {
@@ -144,5 +148,39 @@ func TestHostileServerValuesAreNotAdopted(t *testing.T) {
 	status, body = 409, `{"code":"FAUX\nligne de journal"}`
 	if _, err := c.Claim(context.Background(), []string{"a.b"}, nil, 0); err == nil || strings.Contains(err.Error(), "journal") {
 		t.Error("texte du serveur recopié", err)
+	}
+}
+
+// Chaque essai renvoie le contenu entier, lu depuis le disque, avec son empreinte.
+func TestUploadStreamsAFileAndRetries(t *testing.T) {
+	content := strings.Repeat("SYNTHETIC ligne\n", 200_000)
+	path := filepath.Join(t.TempDir(), "x")
+	_ = os.WriteFile(path, []byte(content), 0o600)
+	calls, quota := 0, false
+	_, conf := server(t, false, func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		raw, _ := io.ReadAll(r.Body)
+		sum := sha256.Sum256(raw)
+		if string(raw) != content || r.Header.Get("X-Content-SHA256") != hex.EncodeToString(sum[:]) || r.ContentLength != int64(len(content)) || r.Header.Get("X-Content-Size") != strconv.Itoa(len(content)) {
+			t.Error("contenu ou empreinte altérés")
+		}
+		switch {
+		case quota:
+			w.WriteHeader(409)
+			_, _ = io.WriteString(w, `{"code":"STORAGE_QUOTA_EXCEEDED"}`)
+		case calls == 1:
+			w.WriteHeader(503)
+		default:
+			w.WriteHeader(201)
+			_, _ = io.WriteString(w, `{"artifact_id":"01800000-0000-7000-8000-00000000000a"}`)
+		}
+	})
+	c, _ := New(conf, false)
+	if id, err := c.Upload(context.Background(), contracts.Ref{}, "inventory.ndjson", path); err != nil || id == "" || calls != 2 {
+		t.Error(id, err, calls)
+	}
+	quota, calls = true, 0
+	if _, err := c.Upload(context.Background(), contracts.Ref{}, "inventory.ndjson", path); err == nil || Transient(err) || calls != 1 {
+		t.Error("quota rejoué", err, calls)
 	}
 }

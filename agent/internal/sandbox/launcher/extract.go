@@ -2,6 +2,7 @@ package launcher
 
 import (
 	"archive/tar"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -13,7 +14,8 @@ import (
 	"unicode/utf8"
 )
 
-// Limits borne une archive reçue. L'agent applique déjà les siennes ; le lanceur ne lui fait pas confiance.
+// Limits borne une archive reçue. Files compte aussi les dossiers, même implicites : chacun consomme un inode.
+// L'agent applique déjà les siennes ; le lanceur ne lui fait pas confiance.
 type Limits struct {
 	Bytes int64
 	Files int
@@ -33,8 +35,39 @@ func refuse(reason string) error { return fmt.Errorf("%w : %s", ErrArchive, reas
 // Ils sont retirés et signalés : un dépôt ne règle pas sa propre analyse.
 var toolConfig = map[string]bool{".gitleaksignore": true, ".gitleaks.toml": true, ".trivyignore": true, ".trivyignore.yaml": true, "trivy.yaml": true, ".syft.yaml": true, ".syft": true}
 
+// folders crée les dossiers manquants et les compte.
+type folders struct {
+	root *os.Root
+	last string
+	add  func() error
+}
+
+func (f *folders) make(dir string) error {
+	if dir == "." || dir == f.last {
+		return nil
+	}
+	if info, err := f.root.Lstat(dir); err == nil {
+		if !info.IsDir() {
+			return refuse("dossier en conflit")
+		}
+		f.last = dir
+		return nil
+	}
+	if err := f.make(path.Dir(dir)); err != nil {
+		return err
+	}
+	if err := f.add(); err != nil {
+		return err
+	}
+	if err := f.root.Mkdir(dir, 0o755); err != nil {
+		return refuse("dossier en conflit")
+	}
+	f.last = dir
+	return nil
+}
+
 // extract n'accepte que dossiers et fichiers ordinaires, sous dir, sans jamais écraser.
-func extract(r io.Reader, dir string, l Limits) (ignored bool, err error) {
+func extract(ctx context.Context, r io.Reader, dir string, l Limits) (ignored bool, err error) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return false, err
@@ -43,8 +76,18 @@ func extract(r io.Reader, dir string, l Limits) (ignored bool, err error) {
 	// Les en-têtes comptent aussi : une archive de millions d'entrées vides reste bornée.
 	bounded := &io.LimitedReader{R: r, N: l.Bytes + int64(l.Files)*2048 + 1<<20}
 	t := tar.NewReader(bounded)
-	remaining, files := l.Bytes, 0
+	remaining, entries := l.Bytes, 0
+	add := func() error {
+		if entries++; entries > l.Files {
+			return refuse("trop de fichiers ou de dossiers")
+		}
+		return nil
+	}
+	dirs := folders{root: root, add: add}
 	for {
+		if cause := context.Cause(ctx); cause != nil {
+			return ignored, cause
+		}
 		h, err := t.Next()
 		if errors.Is(err, io.EOF) {
 			break
@@ -57,13 +100,13 @@ func extract(r io.Reader, dir string, l Limits) (ignored bool, err error) {
 			strings.Contains(name, `\`) || !filepath.IsLocal(name) || path.Clean(name) != name || strings.Count(name, "/") >= maxDepth {
 			return ignored, refuse("nom interdit")
 		}
-		if files++; files > l.Files {
-			return ignored, refuse("trop de fichiers")
+		if err := add(); err != nil {
+			return ignored, err
 		}
 		switch h.Typeflag {
 		case tar.TypeDir:
-			if err := root.MkdirAll(name, 0o755); err != nil {
-				return ignored, refuse("dossier en conflit")
+			if err := dirs.make(name); err != nil {
+				return ignored, err
 			}
 			continue
 		case tar.TypeReg:
@@ -77,8 +120,8 @@ func extract(r io.Reader, dir string, l Limits) (ignored bool, err error) {
 			ignored = true
 			continue
 		}
-		if err := root.MkdirAll(path.Dir(name), 0o755); err != nil {
-			return ignored, refuse("dossier en conflit")
+		if err := dirs.make(path.Dir(name)); err != nil {
+			return ignored, err
 		}
 		f, err := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 		if err != nil {

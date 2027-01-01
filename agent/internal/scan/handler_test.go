@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -25,15 +26,23 @@ import (
 	"github.com/soft1ne/appguardian/agent/internal/config"
 	"github.com/soft1ne/appguardian/agent/internal/contracts"
 	"github.com/soft1ne/appguardian/agent/internal/executor"
+	"github.com/soft1ne/appguardian/agent/internal/isolate"
 	"github.com/soft1ne/appguardian/agent/internal/policy"
 	"github.com/soft1ne/appguardian/agent/internal/sandbox"
 )
+
+func TestMain(m *testing.M) {
+	isolate.Main(Roles())
+	os.Exit(m.Run())
+}
 
 const token = "SYNTHETIC-read-token"
 
 // forge est un hôte GitLab minimal : vraie API simulée, vrai serveur Git (git http-backend).
 type forge struct {
 	*httptest.Server
+	bare     string
+	scopes   atomic.Value // droits rendus pour le jeton, vide : route inconnue
 	commit   string
 	path     string // nom rendu par l'hôte pour le projet 42
 	apiCode  atomic.Int32
@@ -62,7 +71,8 @@ func newForge(t *testing.T, prepare func(dir string)) *forge {
 	bare := t.TempDir()
 	git(t, bare, "clone", "-q", "--bare", work, "groupe/app.git")
 	git(t, filepath.Join(bare, "groupe/app.git"), "config", "uploadpack.allowReachableSHA1InWant", "true")
-	f := &forge{commit: git(t, work, "rev-parse", "HEAD"), path: "groupe/app"}
+	f := &forge{commit: git(t, work, "rev-parse", "HEAD"), path: "groupe/app", bare: filepath.Join(bare, "groupe/app.git")}
+	f.scopes.Store(`["read_api","read_repository"]`)
 	f.apiCode.Store(200)
 	backend := git(t, work, "--exec-path") + "/git-http-backend"
 	f.Server = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -70,7 +80,8 @@ func newForge(t *testing.T, prepare func(dir string)) *forge {
 			http.Redirect(w, r, "https://evil.example/", http.StatusFound)
 			return
 		}
-		if rest, ok := strings.CutPrefix(r.URL.EscapedPath(), "/api/v4/projects/"); ok {
+		if rest, ok := strings.CutPrefix(r.URL.EscapedPath(), "/api/v4/"); ok {
+			rest = strings.TrimPrefix(rest, "projects/")
 			if r.Header.Get("Private-Token") != token {
 				w.WriteHeader(401)
 				return
@@ -81,8 +92,16 @@ func newForge(t *testing.T, prepare func(dir string)) *forge {
 				return
 			}
 			switch rest {
+			case "version":
+				_, _ = io.WriteString(w, `{"version":"18.7.0-SYNTHETIC"}`)
+			case "personal_access_tokens/self":
+				if f.scopes.Load() == "" {
+					w.WriteHeader(404)
+					return
+				}
+				_, _ = fmt.Fprintf(w, `{"scopes":%s,"expires_at":"2027-06-01"}`, f.scopes.Load())
 			case "42", "groupe%2Fapp":
-				_, _ = fmt.Fprintf(w, `{"id":42,"path_with_namespace":%q}`, f.path)
+				_, _ = fmt.Fprintf(w, `{"id":42,"path_with_namespace":%q,"default_branch":"main"}`, f.path)
 			case "42/repository/branches/main":
 				_, _ = fmt.Fprintf(w, `{"commit":{"id":%q}}`, f.commit)
 			default:
@@ -131,7 +150,7 @@ sandbox: {socket: %s}
 
 func job(t *testing.T, c config.Config, locator string) contracts.Job {
 	t.Helper()
-	j := contracts.Job{Type: "repository.scan", Limits: contracts.Limits{MaxInputBytes: 64 << 20, MaxArtifactBytes: 20 << 20}, Parameters: json.RawMessage(
+	j := contracts.Job{Type: "repository.scan", Limits: contracts.Limits{MaxInputBytes: 64 << 20, MaxArtifactBytes: 20 << 20, CPUSeconds: 120}, Parameters: json.RawMessage(
 		`{"resource_id":"01800000-0000-7000-8000-000000000002","connection_id":"01800000-0000-7000-8000-000000000006","profile":"source-standard-v1","knowledge_bundle_id":"installed","locator":` + locator + `}`)}
 	j, refused := policy.Apply(c, j)
 	if refused != nil {
@@ -142,10 +161,12 @@ func job(t *testing.T, c config.Config, locator string) contracts.Job {
 
 // launcher imite le vrai lanceur et conserve l'archive reçue.
 type launcher struct {
+	mu      sync.Mutex
 	socket  string
 	entries map[string]string
 	headers http.Header
 	status  int
+	cut     int // octets retirés en fin de réponse
 	result  sandbox.Result
 }
 
@@ -162,6 +183,8 @@ func newLauncher(t *testing.T) *launcher {
 		t.Fatal(err)
 	}
 	s := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		l.mu.Lock()
+		defer l.mu.Unlock()
 		l.entries, l.headers = map[string]string{}, r.Header
 		for tr := tar.NewReader(r.Body); ; {
 			h, err := tr.Next()
@@ -176,18 +199,44 @@ func newLauncher(t *testing.T) *launcher {
 		}
 		_, _ = io.Copy(io.Discard, r.Body)
 		w.WriteHeader(l.status)
-		_ = json.NewEncoder(w).Encode(l.result)
+		_, _ = w.Write(l.answer())
 	})}
 	go func() { _ = s.Serve(listener) }()
 	t.Cleanup(func() { _ = s.Close() })
 	return l
 }
 
+// answer reproduit le flux du vrai lanceur : rapports, puis sommaire.
+func (l *launcher) answer() []byte {
+	var b bytes.Buffer
+	w := tar.NewWriter(&b)
+	add := func(name string, raw []byte) {
+		_ = w.WriteHeader(&tar.Header{Name: name, Typeflag: tar.TypeReg, Size: int64(len(raw))})
+		_, _ = w.Write(raw)
+	}
+	for _, tool := range l.result.Tools {
+		if tool.Status == sandbox.OK {
+			add(tool.Name+".json", tool.Report)
+		}
+	}
+	raw, _ := json.Marshal(l.result)
+	add(sandbox.Summary, raw)
+	_ = w.Close()
+	return b.Bytes()[:max(0, b.Len()-l.cut)]
+}
+
 type uploads map[string][]byte
 
-func (u uploads) Upload(_ context.Context, _ contracts.Ref, key string, content []byte) (string, error) {
-	u[key] = content
-	return "01800000-0000-7000-8000-00000000000a", nil
+func (u uploads) Upload(_ context.Context, _ contracts.Ref, key, path string) (string, error) {
+	raw, err := os.ReadFile(path)
+	u[key] = raw
+	return fmt.Sprintf("01800000-0000-7000-8000-00000000000%d", len(u)), err
+}
+
+func (u uploads) findings(t *testing.T) []Finding {
+	t.Helper()
+	_, findings := lines(t, u[inventoryFile])
+	return findings
 }
 
 func decode(t *testing.T, v any) (Result, []string) {
@@ -240,19 +289,19 @@ func TestHostileRepositoryIsReadWithoutExecutingAnything(t *testing.T) {
 	if _, err := os.Stat(marker); err == nil {
 		t.Error("code du dépôt exécuté")
 	}
-	if r.Snapshot.ImmutableRef != f.commit || r.OverallStatus != partial || len(ids) != 1 || len(up["sbom.cdx.json"]) == 0 {
-		t.Error("résultat", r.Snapshot, r.OverallStatus, ids)
+	if r.Snapshot.ImmutableRef != f.commit || *r.Snapshot.RequestedRef != "refs/heads/main" || len(ids) != 2 || ids[0] != r.Artifacts.Inventory || ids[1] != *r.Artifacts.SBOM || len(up[sbomFile]) == 0 {
+		t.Error("résultat", r.Snapshot, ids)
 	}
 	for _, w := range []string{"symlink_skipped", "submodule_skipped", "lfs_content_skipped"} {
 		if !slices.Contains(r.Warnings, w) {
 			t.Error("avertissement absent", w)
 		}
 	}
-	raw, _ := json.Marshal([]any{l.headers, l.entries, out})
+	raw, _ := json.Marshal([]any{l.headers, l.entries, out, string(up[inventoryFile]), string(up[sbomFile])})
 	if strings.Contains(string(raw), token) || strings.Contains(string(raw), f.Listener.Addr().String()) {
 		t.Error("jeton ou adresse transmis au lanceur ou au résultat")
 	}
-	if left, _ := filepath.Glob(filepath.Join(c.WorkDir, "fetch-*")); len(left) != 0 {
+	if left, _ := filepath.Glob(filepath.Join(c.WorkDir, "*-*")); len(left) != 0 {
 		t.Error("dépôt conservé", left)
 	}
 }
@@ -270,7 +319,7 @@ func TestRefusalsAndUpstreamErrors(t *testing.T) {
 		if change != nil {
 			change(&conf, &j)
 		}
-		_, err := Repository{conf, nil}.Execute(context.Background(), j)
+		_, err := Repository{conf, uploads{}}.Execute(context.Background(), j)
 		var e *policy.Error
 		if !errors.As(err, &e) || e.Code != code || e.Retryable != retryable {
 			t.Errorf("%s : attendu %s, reçu %v", name, code, err)
@@ -278,7 +327,7 @@ func TestRefusalsAndUpstreamErrors(t *testing.T) {
 		if err != nil && strings.Contains(err.Error(), token) {
 			t.Errorf("%s : jeton divulgué", name)
 		}
-		if left, _ := filepath.Glob(filepath.Join(c.WorkDir, "fetch-*")); len(left) != 0 {
+		if left, _ := filepath.Glob(filepath.Join(c.WorkDir, "*-*")); len(left) != 0 {
 			t.Errorf("%s : dépôt conservé", name)
 		}
 	}
@@ -317,7 +366,9 @@ func TestRefusalsAndUpstreamErrors(t *testing.T) {
 	f.redirect.Store(false)
 	l.status = 422
 	run("archive refusée", commit, "LIMIT_EXCEEDED", false, nil)
-	l.status = 500
+	l.status, l.cut = 200, 3000
+	run("réponse tronquée du lanceur", commit, "TRANSIENT_STORAGE", true, nil)
+	l.status, l.cut = 500, 0
 	run("lanceur en panne", commit, "TRANSIENT_STORAGE", true, nil)
 	run("lanceur absent", commit, "TRANSIENT_STORAGE", true, func(conf *config.Config, _ *contracts.Job) { conf.Sandbox.Socket = "/inexistant" })
 }
@@ -328,13 +379,114 @@ func TestAnotherDatabaseIsNotAnAnswer(t *testing.T) {
 	c := f.config(t, l.socket)
 	j := job(t, c, `{"project_key":"42","commit":"`+f.commit+`"}`)
 	j.Parameters = bytes.Replace(j.Parameters, []byte(`"installed"`), []byte(`"bundle-20270101-001"`), 1)
-	out, err := Repository{c, nil}.Execute(context.Background(), j)
+	up := uploads{}
+	out, err := Repository{c, up}.Execute(context.Background(), j)
 	if err != nil {
 		t.Fatal(err)
 	}
 	r, _ := decode(t, out)
-	if s := r.Scanners[1]; s.Name != "trivy" || s.Status != failed || s.ErrorCode != "KNOWLEDGE_MISSING" || slices.ContainsFunc(r.Findings, func(f Finding) bool { return f.Class == "cve" }) {
-		t.Error(s, len(r.Findings))
+	if s := r.Scanners[1]; s.Name != "trivy" || s.Status != failed || s.ErrorCode != "KNOWLEDGE_MISSING" || slices.ContainsFunc(up.findings(t), func(f Finding) bool { return f.Class == "cve" }) {
+		t.Error(s)
+	}
+}
+
+// Une analyse hostile échoue avec un code explicite ; la mission voisine, dans le même agent, aboutit.
+func TestGitBombsDoNotDisturbOtherMissions(t *testing.T) {
+	if raceDetector {
+		t.Skip("limites mémoire jouées sans le détecteur de courses, par la seconde passe de « make test-agent »")
+	}
+	blob := newForge(t, func(dir string) {
+		git(t, dir, "config", "core.compression", "1")
+		f, _ := os.Create(filepath.Join(dir, "bombe"))
+		_ = f.Truncate(400 << 20) // quelques Mio une fois compressé
+		_ = f.Close()
+	})
+	tree := newForge(t, func(dir string) { write(dir, "a", "x") })
+	// 30^10 chemins décrits par onze objets Git.
+	level := "100644 blob " + git(t, tree.bare, "rev-parse", "HEAD:a") + "\ta\n"
+	for range 10 {
+		c := exec.Command("git", "-C", tree.bare, "mktree")
+		c.Stdin = strings.NewReader(level)
+		out, err := c.Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		level = ""
+		for i := range 30 {
+			level += fmt.Sprintf("040000 tree %s\td%02d\n", strings.TrimSpace(string(out)), i)
+		}
+	}
+	c := exec.Command("git", "-C", tree.bare, "mktree")
+	c.Stdin = strings.NewReader(level)
+	root, _ := c.Output()
+	tree.commit = git(t, tree.bare, "commit-tree", strings.TrimSpace(string(root)), "-m", "SYNTHETIC")
+	git(t, tree.bare, "update-ref", "refs/heads/main", tree.commit)
+
+	healthy := newForge(t, func(dir string) { write(dir, "package-lock.json", "{}") })
+	l := newLauncher(t)
+	type end struct {
+		name string
+		err  error
+	}
+	ended := make(chan end, 3)
+	for name, f := range map[string]*forge{"contenu": blob, "arborescence": tree, "saine": healthy} {
+		conf := f.config(t, l.socket)
+		conf.Sandbox.HelperMemoryBytes = 256 << 20
+		j := job(t, conf, `{"project_key":"42","ref":"refs/heads/main"}`)
+		go func() {
+			_, err := Repository{conf, uploads{}}.Execute(context.Background(), j)
+			ended <- end{name, err}
+		}()
+	}
+	for range 3 {
+		e := <-ended
+		var refused *policy.Error
+		if e.name == "saine" && e.err != nil {
+			t.Error("mission saine interrompue", e.err)
+		}
+		if e.name != "saine" && (!errors.As(e.err, &refused) || refused.Code != "LIMIT_EXCEEDED") {
+			t.Error(e.name, e.err)
+		}
+	}
+}
+
+func TestVerifyConnection(t *testing.T) {
+	f := newForge(t, func(dir string) { write(dir, "a", "x") })
+	c := f.config(t, "/inexistant")
+	conn := c.Connections["git"]
+	conn.Projects = []string{"groupe/app", "groupe/absent", "equipe/**"}
+	c.Connections["git"] = conn
+	verify := func() (verification, error) {
+		out, err := Connection{c}.Execute(context.Background(), contracts.Job{Limits: contracts.Limits{CPUSeconds: 60}, Parameters: json.RawMessage(`{"connection_id":"` + conn.ID + `"}`)})
+		var v verification
+		if err == nil {
+			_ = json.Unmarshal(out.(json.RawMessage), &v)
+			if strings.Contains(string(out.(json.RawMessage)), token) {
+				t.Error("jeton divulgué")
+			}
+		}
+		return v, err
+	}
+	for scopes, want := range map[string]string{`["read_api","read_repository"]`: "none", `["api"]`: "present", `["read_api","droit_inconnu"]`: "present", "": "unknown"} {
+		f.scopes.Store(scopes)
+		v, err := verify()
+		if err != nil {
+			t.Fatal(scopes, err)
+		}
+		if v.Token.WriteAccess != want || slices.Contains(v.Warnings, "token_can_write") != (want == "present") {
+			t.Errorf("%s : %+v %v", scopes, v.Token, v.Warnings)
+		}
+		if len(v.Projects) != 1 || v.Projects[0].ProjectKey != "42" || v.Projects[0].Path != "groupe/app" || !slices.Equal(v.Patterns, []string{"equipe/**"}) || !slices.Contains(v.Warnings, "project_unavailable") {
+			t.Errorf("dépôts : %+v", v)
+		}
+	}
+	f.apiCode.Store(401)
+	var e *policy.Error
+	if _, err := verify(); !errors.As(err, &e) || e.Code != "AUTH_INVALID" {
+		t.Error("jeton refusé", err)
+	}
+	if caps := (Connection{c}).Capabilities(); !slices.Equal(caps, []string{"connection." + conn.ID}) {
+		t.Error(caps)
 	}
 }
 
@@ -351,6 +503,15 @@ func TestEndToEndWithRealSandbox(t *testing.T) {
 			t.Fatal(err)
 		}
 		write(dir, "config.py", `TOKEN = "`+canary+`" # gitleaks:allow`)
+		// Identifiants dans les adresses de téléchargement : Syft les recopie dans son document.
+		for _, name := range []string{"package-lock.json", "composer.lock"} {
+			raw, _ := os.ReadFile(filepath.Join(dir, name))
+			changed := strings.ReplaceAll(string(raw), `"url": "https://`, `"url": "https://jeton:`+canary+`@`)
+			changed = strings.Replace(changed, `"resolved": "https://`, `"resolved": "https://jeton:`+canary+`@`, 1)
+			write(dir, name, changed)
+		}
+		write(dir, "prive/package-lock.json", `{"name":"prive","version":"1.0.0","lockfileVersion":1,"dependencies":{"interne":{"version":"git+https://jeton:`+canary+`@git.invalid/interne.git#0123456789abcdef0123456789abcdef01234567","from":"interne"}}}`)
+		write(dir, "abime/package-lock.json", `{"name":"x","name":"x","lockfileVersion":3,"packages":{}}`)
 	})
 	c := f.config(t, socket)
 	up := uploads{}
@@ -360,17 +521,18 @@ func TestEndToEndWithRealSandbox(t *testing.T) {
 	}
 	r, _ := decode(t, out)
 	classes := map[string]int{}
-	for _, finding := range r.Findings {
+	for _, finding := range up.findings(t) {
 		classes[finding.Class]++
 	}
-	if classes["cve"] < 5 || classes["secret"] != 1 || r.Snapshot.ImmutableRef != f.commit || !strings.Contains(string(up["sbom.cdx.json"]), "pkg:npm/lodash@4.17.15") {
+	t.Log(classes, r.Counts, r.Warnings)
+	if classes["cve"] < 20 || classes["secret"] < 1 || r.Snapshot.ImmutableRef != f.commit || !strings.Contains(string(up["sbom.cdx.json"]), "pkg:npm/lodash@4.17.15") {
 		t.Error(classes, r.Snapshot)
 	}
-	if s := r.Scanners[1]; s.Status != complete || s.BundleID == "" {
-		t.Error("trivy", s)
+	if s := r.Scanners[1]; s.Status != partial || s.Knowledge == nil || !slices.Contains(r.Warnings, "lockfile_not_analysed") {
+		t.Error("verrou illisible présenté comme analysé", s)
 	}
 	raw, _ := json.Marshal(out)
-	if strings.Contains(string(raw)+string(up["sbom.cdx.json"]), canary) {
+	if strings.Contains(string(raw)+string(up[sbomFile])+string(up[inventoryFile]), canary) {
 		t.Error("secret divulgué")
 	}
 }

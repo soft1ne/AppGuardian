@@ -14,7 +14,9 @@ import (
 	"github.com/soft1ne/appguardian/agent/internal/contracts"
 	"github.com/soft1ne/appguardian/agent/internal/executor"
 	"github.com/soft1ne/appguardian/agent/internal/handlers"
+	"github.com/soft1ne/appguardian/agent/internal/isolate"
 	"github.com/soft1ne/appguardian/agent/internal/policy"
+	"github.com/soft1ne/appguardian/agent/internal/scan"
 )
 
 const usage = `usage :
@@ -23,6 +25,7 @@ const usage = `usage :
   guardian-cli run-job      --config FICHIER mission.json   (handlers compilés dans ce binaire uniquement)`
 
 func main() {
+	isolate.Main(scan.Roles())
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "refus :", err)
 		os.Exit(1)

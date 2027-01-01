@@ -2,6 +2,7 @@ package source
 
 import (
 	"archive/tar"
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -33,7 +34,8 @@ const (
 	maxFiles = 200_000
 )
 
-func projectID(p Project) string { return strconv.FormatInt(p.ID, 10) }
+// ProjectKey est l'identifiant stable du projet, indépendant de son nom.
+func ProjectKey(p Project) string { return strconv.FormatInt(p.ID, 10) }
 
 var errTooLarge = errors.New("dépôt trop volumineux")
 
@@ -143,7 +145,7 @@ func gitError(ctx context.Context, err error) error {
 	var transportError net.Error // *url.Error compris
 	var http *githttp.Err
 	switch {
-	case errors.Is(err, errTooLarge):
+	case errors.Is(err, errTooLarge), errors.Is(err, syscall.EFBIG):
 		return tooLarge()
 	case context.Cause(ctx) != nil:
 		return context.Cause(ctx)
@@ -166,6 +168,15 @@ type Content struct {
 	Warnings []string
 }
 
+// Inspector reçoit le contenu des petits fichiers qu'il demande, au passage.
+type Inspector interface {
+	Wants(name string) bool
+	Inspect(name string, content []byte)
+}
+
+// maxInspected borne un fichier inspecté ; au-delà, il est transmis sans être lu.
+const maxInspected = 1 << 20
+
 func (c *Content) warn(w string) {
 	if !slices.Contains(c.Warnings, w) {
 		c.Warnings = append(c.Warnings, w)
@@ -173,15 +184,19 @@ func (c *Content) warn(w string) {
 }
 
 // WriteTar n'émet que des dossiers implicites et des fichiers ordinaires, en lisant directement les objets Git.
-func (s *Snapshot) WriteTar(ctx context.Context, out io.Writer) (Content, error) {
+func (s *Snapshot) WriteTar(ctx context.Context, out io.Writer, inspector Inspector) (Content, error) {
 	w := tar.NewWriter(out)
 	var c Content
-	left := s.max
+	left, entries := s.max, 0
 	var walk func(tree *object.Tree, prefix string, depth int) error
 	walk = func(tree *object.Tree, prefix string, depth int) error {
 		for _, e := range tree.Entries {
 			if cause := context.Cause(ctx); cause != nil {
 				return cause
+			}
+			// Dossiers et entrées ignorées comptent aussi : quelques objets Git suffisent à décrire des milliards de chemins vides.
+			if entries++; entries > maxFiles {
+				return tooLarge()
 			}
 			name := prefix + e.Name
 			if e.Name == "" || e.Name == "." || e.Name == ".." || strings.EqualFold(e.Name, ".git") || strings.ContainsAny(e.Name, `/\`) ||
@@ -203,10 +218,7 @@ func (s *Snapshot) WriteTar(ctx context.Context, out io.Writer) (Content, error)
 					return err
 				}
 			case filemode.Regular, filemode.Executable, filemode.Deprecated:
-				if len(c.Paths) >= maxFiles {
-					return tooLarge()
-				}
-				if err := s.writeFile(w, name, e.Hash, &left, &c); err != nil {
+				if err := s.writeFile(w, name, e.Hash, &left, &c, inspector); err != nil {
 					return err
 				}
 				c.Paths = append(c.Paths, name)
@@ -226,7 +238,7 @@ func (s *Snapshot) WriteTar(ctx context.Context, out io.Writer) (Content, error)
 	return c, w.Close()
 }
 
-func (s *Snapshot) writeFile(w *tar.Writer, name string, hash plumbing.Hash, left *int64, c *Content) error {
+func (s *Snapshot) writeFile(w *tar.Writer, name string, hash plumbing.Hash, left *int64, c *Content, inspector Inspector) error {
 	blob, err := object.GetBlob(s.store, hash)
 	if err != nil {
 		return fail("INVALID_INPUT", "contenu Git incomplet", false)
@@ -252,6 +264,13 @@ func (s *Snapshot) writeFile(w *tar.Writer, name string, hash plumbing.Hash, lef
 	if _, err := w.Write(head); err != nil {
 		return err
 	}
-	_, err = io.Copy(w, r)
+	if blob.Size > maxInspected || !inspector.Wants(name) {
+		_, err = io.Copy(w, r)
+		return err
+	}
+	content := bytes.NewBuffer(head)
+	if _, err = io.Copy(w, io.TeeReader(r, content)); err == nil {
+		inspector.Inspect(name, content.Bytes())
+	}
 	return err
 }

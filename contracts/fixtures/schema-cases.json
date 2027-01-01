@@ -637,6 +637,480 @@
      }
     ]
    }
+  },
+  {
+   "schema": "results/scan-result.v2.json",
+   "valid": true,
+   "name": "résultat v2",
+   "document": {
+    "schema_version": 2,
+    "profile": "source-standard-v1",
+    "snapshot": {
+     "scope": "source",
+     "immutable_ref": "0123456789abcdef0123456789abcdef01234567",
+     "requested_ref": "refs/heads/main",
+     "captured_at": "2027-01-01T10:00:00Z"
+    },
+    "scanners": [
+     {
+      "name": "trivy",
+      "version": "0.77.0",
+      "status": "complete",
+      "coverage": {
+       "ecosystems": [
+        "npm"
+       ],
+       "unsupported": []
+      },
+      "knowledge": {
+       "bundle_id": "trivy-db-20261231T000000Z",
+       "updated_at": "2026-12-31T00:00:00Z",
+       "stale": false
+      }
+     }
+    ],
+    "artifacts": {
+     "inventory": "01800000-0000-7000-8000-000000000011",
+     "sbom": null
+    },
+    "counts": {
+     "components": 1,
+     "findings": 1
+    },
+    "warnings": [
+     "eol_catalog_missing"
+    ]
+   }
+  },
+  {
+   "schema": "results/scan-result.v2.json",
+   "valid": false,
+   "name": "v2 : conformité déclarée par l'agent",
+   "document": {
+    "schema_version": 2,
+    "profile": "source-standard-v1",
+    "snapshot": {
+     "scope": "source",
+     "immutable_ref": "0123456789abcdef0123456789abcdef01234567",
+     "requested_ref": "refs/heads/main",
+     "captured_at": "2027-01-01T10:00:00Z"
+    },
+    "scanners": [
+     {
+      "name": "trivy",
+      "version": "0.77.0",
+      "status": "complete",
+      "coverage": {
+       "ecosystems": [
+        "npm"
+       ],
+       "unsupported": []
+      },
+      "knowledge": {
+       "bundle_id": "trivy-db-20261231T000000Z",
+       "updated_at": "2026-12-31T00:00:00Z",
+       "stale": false
+      }
+     }
+    ],
+    "artifacts": {
+     "inventory": "01800000-0000-7000-8000-000000000011",
+     "sbom": null
+    },
+    "counts": {
+     "components": 1,
+     "findings": 1
+    },
+    "warnings": [
+     "eol_catalog_missing"
+    ],
+    "overall_status": "complete"
+   }
+  },
+  {
+   "schema": "results/scan-result.v2.json",
+   "valid": false,
+   "name": "v2 : constats dans le résultat",
+   "document": {
+    "schema_version": 2,
+    "profile": "source-standard-v1",
+    "snapshot": {
+     "scope": "source",
+     "immutable_ref": "0123456789abcdef0123456789abcdef01234567",
+     "requested_ref": "refs/heads/main",
+     "captured_at": "2027-01-01T10:00:00Z"
+    },
+    "scanners": [
+     {
+      "name": "trivy",
+      "version": "0.77.0",
+      "status": "complete",
+      "coverage": {
+       "ecosystems": [
+        "npm"
+       ],
+       "unsupported": []
+      },
+      "knowledge": {
+       "bundle_id": "trivy-db-20261231T000000Z",
+       "updated_at": "2026-12-31T00:00:00Z",
+       "stale": false
+      }
+     }
+    ],
+    "artifacts": {
+     "inventory": "01800000-0000-7000-8000-000000000011",
+     "sbom": null
+    },
+    "counts": {
+     "components": 1,
+     "findings": 1
+    },
+    "warnings": [
+     "eol_catalog_missing"
+    ],
+    "findings": []
+   }
+  },
+  {
+   "schema": "results/scan-result.v2.json",
+   "valid": false,
+   "name": "v2 : état de scanner inventé",
+   "document": {
+    "schema_version": 2,
+    "profile": "source-standard-v1",
+    "snapshot": {
+     "scope": "source",
+     "immutable_ref": "0123456789abcdef0123456789abcdef01234567",
+     "requested_ref": "refs/heads/main",
+     "captured_at": "2027-01-01T10:00:00Z"
+    },
+    "scanners": [
+     {
+      "name": "trivy",
+      "version": "0.77.0",
+      "status": "pass",
+      "coverage": {
+       "ecosystems": [
+        "npm"
+       ],
+       "unsupported": []
+      },
+      "knowledge": {
+       "bundle_id": "trivy-db-20261231T000000Z",
+       "updated_at": "2026-12-31T00:00:00Z",
+       "stale": false
+      }
+     }
+    ],
+    "artifacts": {
+     "inventory": "01800000-0000-7000-8000-000000000011",
+     "sbom": null
+    },
+    "counts": {
+     "components": 1,
+     "findings": 1
+    },
+    "warnings": [
+     "eol_catalog_missing"
+    ]
+   }
+  },
+  {
+   "schema": "results/scan-result.v2.json",
+   "valid": false,
+   "name": "v2 : chemin au lieu d'un artefact",
+   "document": {
+    "schema_version": 2,
+    "profile": "source-standard-v1",
+    "snapshot": {
+     "scope": "source",
+     "immutable_ref": "0123456789abcdef0123456789abcdef01234567",
+     "requested_ref": "refs/heads/main",
+     "captured_at": "2027-01-01T10:00:00Z"
+    },
+    "scanners": [
+     {
+      "name": "trivy",
+      "version": "0.77.0",
+      "status": "complete",
+      "coverage": {
+       "ecosystems": [
+        "npm"
+       ],
+       "unsupported": []
+      },
+      "knowledge": {
+       "bundle_id": "trivy-db-20261231T000000Z",
+       "updated_at": "2026-12-31T00:00:00Z",
+       "stale": false
+      }
+     }
+    ],
+    "artifacts": {
+     "inventory": "/etc/passwd",
+     "sbom": null
+    },
+    "counts": {
+     "components": 1,
+     "findings": 1
+    },
+    "warnings": [
+     "eol_catalog_missing"
+    ]
+   }
+  },
+  {
+   "schema": "results/inventory-line.v1.json",
+   "valid": true,
+   "name": "en-tête d'inventaire",
+   "document": {
+    "kind": "inventory",
+    "schema_version": 1,
+    "components": 1,
+    "findings": 2
+   }
+  },
+  {
+   "schema": "results/inventory-line.v1.json",
+   "valid": true,
+   "name": "composant",
+   "document": {
+    "kind": "component",
+    "type": "library",
+    "ecosystem": "npm",
+    "name": "lodash",
+    "version": "4.17.15",
+    "purl": "pkg:npm/lodash@4.17.15",
+    "locations": [
+     "package-lock.json"
+    ]
+   }
+  },
+  {
+   "schema": "results/inventory-line.v1.json",
+   "valid": true,
+   "name": "CVE",
+   "document": {
+    "kind": "finding",
+    "class": "cve",
+    "rule_id": "CVE-2020-8203",
+    "aliases": [
+     "GHSA-p6mc-m468-83gw"
+    ],
+    "severity": "high",
+    "component": {
+     "ecosystem": "npm",
+     "name": "lodash",
+     "version": "4.17.15",
+     "purl": "pkg:npm/lodash@4.17.15"
+    },
+    "location": "package-lock.json",
+    "fixed_versions": [
+     "4.17.19"
+    ],
+    "title": "SYNTHETIC"
+   }
+  },
+  {
+   "schema": "results/inventory-line.v1.json",
+   "valid": true,
+   "name": "secret sans valeur",
+   "document": {
+    "kind": "finding",
+    "class": "secret",
+    "rule_id": "gitlab-pat",
+    "severity": "unknown",
+    "location": "config.py",
+    "line": 1
+   }
+  },
+  {
+   "schema": "results/inventory-line.v1.json",
+   "valid": false,
+   "name": "secret avec valeur",
+   "document": {
+    "kind": "finding",
+    "class": "secret",
+    "rule_id": "gitlab-pat",
+    "severity": "unknown",
+    "location": "config.py",
+    "line": 1,
+    "value": "SYNTHETIC"
+   }
+  },
+  {
+   "schema": "results/inventory-line.v1.json",
+   "valid": false,
+   "name": "secret avec texte libre",
+   "document": {
+    "kind": "finding",
+    "class": "secret",
+    "rule_id": "gitlab-pat",
+    "severity": "unknown",
+    "location": "config.py",
+    "line": 1,
+    "title": "SYNTHETIC"
+   }
+  },
+  {
+   "schema": "results/inventory-line.v1.json",
+   "valid": false,
+   "name": "CVE sans composant",
+   "document": {
+    "kind": "finding",
+    "class": "cve",
+    "rule_id": "CVE-2020-8203",
+    "aliases": [
+     "GHSA-p6mc-m468-83gw"
+    ],
+    "severity": "high",
+    "location": "package-lock.json",
+    "fixed_versions": [
+     "4.17.19"
+    ],
+    "title": "SYNTHETIC"
+   }
+  },
+  {
+   "schema": "results/inventory-line.v1.json",
+   "valid": false,
+   "name": "composant sans version",
+   "document": {
+    "kind": "component",
+    "type": "library",
+    "ecosystem": "npm",
+    "name": "lodash",
+    "purl": "pkg:npm/lodash@4.17.15",
+    "locations": [
+     "package-lock.json"
+    ]
+   }
+  },
+  {
+   "schema": "results/inventory-line.v1.json",
+   "valid": false,
+   "name": "gravité inventée",
+   "document": {
+    "kind": "finding",
+    "class": "cve",
+    "rule_id": "CVE-2020-8203",
+    "aliases": [
+     "GHSA-p6mc-m468-83gw"
+    ],
+    "severity": "none",
+    "component": {
+     "ecosystem": "npm",
+     "name": "lodash",
+     "version": "4.17.15",
+     "purl": "pkg:npm/lodash@4.17.15"
+    },
+    "location": "package-lock.json",
+    "fixed_versions": [
+     "4.17.19"
+    ],
+    "title": "SYNTHETIC"
+   }
+  },
+  {
+   "schema": "results/inventory-line.v1.json",
+   "valid": false,
+   "name": "ligne de type inconnu",
+   "document": {
+    "kind": "command",
+    "name": "id"
+   }
+  },
+  {
+   "schema": "results/connection.verify.v1.json",
+   "valid": true,
+   "name": "connexion vérifiée",
+   "document": {
+    "schema_version": 1,
+    "provider": "gitlab",
+    "host": "gitlab.example",
+    "provider_version": "18.7.0",
+    "token": {
+     "scopes": [
+      "read_api",
+      "read_repository"
+     ],
+     "expires_at": "2027-06-01",
+     "write_access": "none"
+    },
+    "projects": [
+     {
+      "project_key": "42",
+      "path": "groupe/app",
+      "default_branch": "main"
+     }
+    ],
+    "patterns": [
+     "equipe/**"
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "schema": "results/connection.verify.v1.json",
+   "valid": false,
+   "name": "jeton transmis",
+   "document": {
+    "schema_version": 1,
+    "provider": "gitlab",
+    "host": "gitlab.example",
+    "provider_version": "18.7.0",
+    "token": {
+     "scopes": [
+      "read_api",
+      "read_repository"
+     ],
+     "expires_at": "2027-06-01",
+     "write_access": "none",
+     "value": "SYNTHETIC"
+    },
+    "projects": [
+     {
+      "project_key": "42",
+      "path": "groupe/app",
+      "default_branch": "main"
+     }
+    ],
+    "patterns": [
+     "equipe/**"
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "schema": "results/connection.verify.v1.json",
+   "valid": false,
+   "name": "URL comme hôte",
+   "document": {
+    "schema_version": 1,
+    "provider": "gitlab",
+    "host": "https://gitlab.example/",
+    "provider_version": "18.7.0",
+    "token": {
+     "scopes": [
+      "read_api",
+      "read_repository"
+     ],
+     "expires_at": "2027-06-01",
+     "write_access": "none"
+    },
+    "projects": [
+     {
+      "project_key": "42",
+      "path": "groupe/app",
+      "default_branch": "main"
+     }
+    ],
+    "patterns": [
+     "equipe/**"
+    ],
+    "warnings": []
+   }
   }
  ]
 }

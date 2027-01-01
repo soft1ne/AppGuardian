@@ -32,3 +32,4 @@ network:
 #   gitlab-int: /run/secrets/gitlab_read_token # jeton en lecture seule
 # sandbox:
 #   socket: /run/guardian-sandbox/scan.sock # sans lanceur, aucune analyse
+#   helper_memory_bytes: 805306368 # par processus de lecture ; prévoir concurrency fois cette valeur, plus 256 Mio
