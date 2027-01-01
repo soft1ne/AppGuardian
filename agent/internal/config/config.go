@@ -1,0 +1,150 @@
+// Package config charge la configuration locale, seule autorité sur ce que l'agent accepte de faire.
+package config
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"time"
+
+	"go.yaml.in/yaml/v3"
+)
+
+// Kind est la nature d'une connexion locale.
+type Kind string
+
+const (
+	Git      Kind = "git"
+	Registry Kind = "registry"
+)
+
+// Connection associe un nom local à l'identifiant serveur et à l'hôte réellement joint.
+type Connection struct {
+	ID   string `yaml:"id"`
+	Kind Kind   `yaml:"kind"`
+	Host string `yaml:"host"`
+}
+
+type TLS struct {
+	CAFile         string `yaml:"ca_file"`
+	ClientCertFile string `yaml:"client_cert_file"`
+	ClientKeyFile  string `yaml:"client_key_file"`
+}
+
+type Security struct {
+	AllowedJobTypes       []string `yaml:"allowed_job_types"`
+	AllowedConnections    []string `yaml:"allowed_connections"`
+	AllowedGitHosts       []string `yaml:"allowed_git_hosts"`
+	AllowedRegistryHosts  []string `yaml:"allowed_registry_hosts"`
+	AllowCodeExecution    bool     `yaml:"allow_code_execution"`
+	AllowRepositoryWrite  bool     `yaml:"allow_repository_write"`
+	AllowProductionDeploy bool     `yaml:"allow_production_deploy"`
+	UploadRawReports      bool     `yaml:"upload_raw_reports"`
+	MaxInputBytes         int64    `yaml:"max_input_bytes"`
+	MaxArtifactBytes      int64    `yaml:"max_artifact_bytes"`
+}
+
+type Config struct {
+	ServerURL     string        `yaml:"server_url"`
+	AgentName     string        `yaml:"agent_name"`
+	TokenFile     string        `yaml:"token_file"`
+	TLS           TLS           `yaml:"tls"`
+	Concurrency   int           `yaml:"concurrency"`
+	ShutdownGrace time.Duration `yaml:"shutdown_grace"`
+	Security      Security      `yaml:"security"`
+	Network       struct {
+		Offline bool `yaml:"offline"`
+	} `yaml:"network"`
+	Connections map[string]Connection `yaml:"connections"`
+	// AllowInsecureHTTP n'a d'effet que dans un binaire de développement.
+	AllowInsecureHTTP bool `yaml:"allow_insecure_http"`
+}
+
+var (
+	uuid = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	host = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:[0-9]{1,5})?$`)
+)
+
+// Load refuse toute clé inconnue : une faute de frappe ne doit pas affaiblir la politique en silence.
+func Load(path string, development bool) (Config, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return Config{}, err
+	}
+	return Parse(raw, development)
+}
+
+func Parse(raw []byte, development bool) (Config, error) {
+	c := Config{Concurrency: 2, ShutdownGrace: 30 * time.Second}
+	c.Security.MaxInputBytes, c.Security.MaxArtifactBytes = 512<<20, 20<<20
+	dec := yaml.NewDecoder(bytes.NewReader(raw))
+	dec.KnownFields(true)
+	if err := dec.Decode(&c); err != nil {
+		return Config{}, fmt.Errorf("configuration illisible : %w", err)
+	}
+	if err := dec.Decode(new(any)); !errors.Is(err, io.EOF) {
+		return Config{}, errors.New("un seul document YAML est accepté")
+	}
+	return c, c.validate(development)
+}
+
+func (c Config) validate(development bool) error {
+	var errs []error
+	add := func(ok bool, format string, args ...any) {
+		if !ok {
+			errs = append(errs, fmt.Errorf(format, args...))
+		}
+	}
+	u, err := url.Parse(c.ServerURL)
+	add(err == nil && u.Host != "" && u.User == nil && u.RawQuery == "" && u.Fragment == "" && (u.Path == "" || u.Path == "/"), "server_url doit être une origine sans chemin ni identifiants")
+	if err == nil {
+		add(u.Scheme == "https" || (u.Scheme == "http" && development && c.AllowInsecureHTTP), "server_url doit être en https")
+	}
+	add(development || !c.AllowInsecureHTTP, "allow_insecure_http est réservé au binaire de développement")
+	add(c.AgentName != "" && len(c.AgentName) <= 100, "agent_name est obligatoire (100 caractères max)")
+	add(filepath.IsAbs(c.TokenFile), "token_file doit être un chemin absolu")
+	add((c.TLS.ClientCertFile == "") == (c.TLS.ClientKeyFile == ""), "client_cert_file et client_key_file vont ensemble")
+	add(c.Concurrency >= 1 && c.Concurrency <= 64, "concurrency doit être entre 1 et 64")
+	add(c.ShutdownGrace >= 0 && c.ShutdownGrace <= 10*time.Minute, "shutdown_grace doit être entre 0 et 10m")
+	s := c.Security
+	// Aucun code ne réalise ces opérations dans le MVP : un « true » serait une fausse promesse.
+	add(!s.AllowCodeExecution && !s.AllowRepositoryWrite && !s.AllowProductionDeploy, "exécution de code, écriture de dépôt et déploiement sont interdits dans cette version")
+	add(!s.UploadRawReports, "upload_raw_reports n'est pas pris en charge dans cette version")
+	add(s.MaxInputBytes > 0 && s.MaxArtifactBytes > 0, "les limites de taille doivent être positives")
+	for name, conn := range c.Connections {
+		add(uuid.MatchString(conn.ID), "connexion %q : id invalide", name)
+		add(conn.Kind == Git || conn.Kind == Registry, "connexion %q : kind doit valoir git ou registry", name)
+		add(host.MatchString(conn.Host), "connexion %q : host invalide", name)
+	}
+	for _, name := range s.AllowedConnections {
+		conn, known := c.Connections[name]
+		add(known, "connexion autorisée %q absente de connections", name)
+		if known {
+			add(slices.Contains(s.hosts(conn.Kind), conn.Host), "connexion %q : hôte %q hors allowlist", name, conn.Host)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func (s Security) hosts(k Kind) []string {
+	if k == Registry {
+		return s.AllowedRegistryHosts
+	}
+	return s.AllowedGitHosts
+}
+
+// Connection retourne la connexion autorisée portant cet identifiant serveur.
+func (c Config) Connection(id string) (Connection, bool) {
+	for _, name := range c.Security.AllowedConnections {
+		if conn := c.Connections[name]; conn.ID == id && slices.Contains(c.Security.hosts(conn.Kind), conn.Host) {
+			return conn, true
+		}
+	}
+	return Connection{}, false
+}

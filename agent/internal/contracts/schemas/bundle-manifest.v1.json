@@ -83,7 +83,7 @@
           "path": {
             "type": "string",
             "maxLength": 512,
-            "pattern": "^(payload|licenses)/(?!.*(^|/)\\.\\.?(/|$))[A-Za-z0-9._/-]+$"
+            "pattern": "^(payload|licenses)(/[A-Za-z0-9_-][A-Za-z0-9._-]*)+$"
           },
           "sha256": {
             "type": "string",
