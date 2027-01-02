@@ -401,7 +401,7 @@ export interface paths {
         };
         get: operations["listConnections"];
         put?: never;
-        /** @description Déclare une connexion. Le jeton GitLab reste dans la configuration locale de l'agent ; il n'a aucun champ où figurer. */
+        /** @description Déclare une connexion. Le jeton reste dans la configuration locale de l'agent ; il n'a aucun champ où figurer. */
         post: operations["createConnection"];
         delete?: never;
         options?: never;
@@ -1173,8 +1173,8 @@ export interface components {
         Connection: {
             id: components["schemas"]["Uuid"];
             name: string;
-            /** @constant */
-            type: "gitlab";
+            /** @enum {string} */
+            type: "gitlab" | "github";
             zone_id: components["schemas"]["Uuid"];
             pool_id: components["schemas"]["Uuid"];
             base_url: string;
@@ -2867,8 +2867,8 @@ export interface operations {
                 "application/json": {
                     name: string;
                     pool_id: components["schemas"]["Uuid"];
-                    /** @constant */
-                    type: "gitlab";
+                    /** @enum {string} */
+                    type: "gitlab" | "github";
                     base_url: string;
                 };
             };

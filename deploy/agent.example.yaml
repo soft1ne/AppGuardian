@@ -9,7 +9,7 @@ tls:
 concurrency: 2
 shutdown_grace: 30s
 security:
-  allowed_job_types: [connection.verify, repository.discover, repository.scan, image.scan, sbom.rescan]
+  allowed_job_types: [connection.verify, repository.scan, sbom.rescan]
   allowed_connections: []
   allowed_git_hosts: []
   allowed_registry_hosts: []
@@ -25,6 +25,7 @@ network:
 #   gitlab-int:
 #     id: <identifiant serveur>
 #     kind: git
+#     provider: gitlab # ou github
 #     host: gitlab.internal.example
 #     projects: [groupe/projet, equipe/**] # rien d'autre ne sera lu, même si le serveur le demande
 #     ca_file: /etc/guardian/gitlab-ca.pem

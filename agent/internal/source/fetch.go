@@ -83,7 +83,7 @@ func (b *body) Read(p []byte) (int, error) {
 }
 
 // Fetch télécharge un seul commit dans workDir. L'identifiant demandé garantit le contenu : chaque objet est vérifié par son empreinte.
-func (g *GitLab) Fetch(ctx context.Context, p Project, commit, workDir string, maxBytes int64) (_ *Snapshot, err error) {
+func (h *Host) Fetch(ctx context.Context, p Project, commit, workDir string, maxBytes int64) (_ *Snapshot, err error) {
 	if len(commit) != 40 {
 		return nil, fail("INVALID_INPUT", "dépôts au format SHA-256 non pris en charge", false)
 	}
@@ -98,14 +98,14 @@ func (g *GitLab) Fetch(ctx context.Context, p Project, commit, workDir string, m
 			s.Close()
 		}
 	}()
-	endpoint, err := transport.NewEndpoint("https://" + g.conn.Host + "/" + p.Path + ".git")
+	endpoint, err := transport.NewEndpoint("https://" + h.conn.Host + "/" + p.Path + ".git")
 	if err != nil {
 		return nil, fail("INVALID_INPUT", "adresse du dépôt invalide", false)
 	}
-	client := *g.http
-	client.Transport = bounded{g.http.Transport, maxBytes}
+	client := *h.http
+	client.Transport = bounded{h.http.Transport, maxBytes}
 	session, err := githttp.NewClientWithOptions(&client, &githttp.ClientOptions{RedirectPolicy: githttp.NoFollowRedirects}).
-		NewUploadPackSession(endpoint, &githttp.BasicAuth{Username: "oauth2", Password: g.token.Reveal()})
+		NewUploadPackSession(endpoint, h.gitAuth())
 	if err != nil {
 		return nil, network(ctx, err)
 	}
@@ -139,6 +139,13 @@ func (g *GitLab) Fetch(ctx context.Context, p Project, commit, workDir string, m
 		return nil, fail("INVALID_INPUT", "arborescence Git incomplète", false)
 	}
 	return s, nil
+}
+
+func (h *Host) gitAuth() transport.AuthMethod {
+	if h.Anonymous() {
+		return nil
+	}
+	return &githttp.BasicAuth{Username: h.provider.gitUser(), Password: h.token.Reveal()}
 }
 
 func gitError(ctx context.Context, err error) error {

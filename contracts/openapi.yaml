@@ -480,7 +480,7 @@ paths:
     post:
       operationId: createConnection
       tags: [inventaire]
-      description: Déclare une connexion. Le jeton GitLab reste dans la configuration locale de l'agent ; il n'a aucun champ où figurer.
+      description: Déclare une connexion. Le jeton reste dans la configuration locale de l'agent ; il n'a aucun champ où figurer.
       parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
       requestBody:
         required: true
@@ -493,7 +493,7 @@ paths:
               properties:
                 name: {type: string, minLength: 1, maxLength: 100}
                 pool_id: {$ref: '#/components/schemas/Uuid'}
-                type: {const: gitlab}
+                type: {type: string, enum: [gitlab, github]}
                 base_url: {type: string, maxLength: 262, pattern: '^https://[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:[0-9]{1,5})?$'}
       responses:
         '201':
@@ -1468,7 +1468,7 @@ components:
       properties:
         id: {$ref: '#/components/schemas/Uuid'}
         name: {type: string}
-        type: {const: gitlab}
+        type: {type: string, enum: [gitlab, github]}
         zone_id: {$ref: '#/components/schemas/Uuid'}
         pool_id: {$ref: '#/components/schemas/Uuid'}
         base_url: {type: string}

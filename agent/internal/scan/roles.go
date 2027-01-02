@@ -35,7 +35,7 @@ func fetchRole(ctx context.Context, raw json.RawMessage, _ io.Reader, out io.Wri
 	if err := json.Unmarshal(raw, &q); err != nil {
 		return nil, err
 	}
-	git, err := source.NewGitLab(q.Connection)
+	git, err := source.Open(q.Connection)
 	if err != nil {
 		return nil, err
 	}
@@ -171,9 +171,6 @@ func readNative(in io.Reader, profile, bundle string) (sandbox.Result, error) {
 	return native, nil
 }
 
-// readOnly : droits GitLab sans effet. Tout autre droit est considéré comme une écriture possible.
-var readOnly = []string{"read_api", "read_repository", "read_user", "read_registry", "read_virtual_registry", "read_observability", "profile", "email", "openid", "self_rotate"}
-
 type verification struct {
 	SchemaVersion   int               `json:"schema_version"`
 	Provider        string            `json:"provider"`
@@ -201,60 +198,85 @@ type verifyRequest struct {
 	Connection config.Connection `json:"connection"`
 }
 
-// verifyRole ne parcourt pas l'instance : il ne décrit que les dépôts nommés dans la configuration locale. La découverte est en phase 4.
+// maxProjects borne la liste rendue au serveur.
+const maxProjects = 200
+
+// verifyRole ne parcourt pas l'instance : il ne décrit que les dépôts couverts par la configuration locale.
 func verifyRole(ctx context.Context, raw json.RawMessage, _ io.Reader, _ io.Writer) (any, error) {
 	var q verifyRequest
 	if err := json.Unmarshal(raw, &q); err != nil {
 		return nil, err
 	}
-	git, err := source.NewGitLab(q.Connection)
+	git, err := source.Open(q.Connection)
 	if err != nil {
 		return nil, err
 	}
 	defer git.Close()
-	v := verification{SchemaVersion: 1, Provider: "gitlab", Host: q.Connection.Host, Projects: []verifiedProject{}, Patterns: []string{}, Warnings: []string{}}
-	token, err := git.Token(ctx)
+	v := verification{SchemaVersion: 1, Provider: q.Connection.ProviderName(), Host: q.Connection.Host, Projects: []verifiedProject{}, Patterns: []string{}, Warnings: []string{}}
+	access, err := git.Access(ctx)
 	if err != nil {
 		return nil, err
 	}
-	v.Token = tokenState{token.Scopes, token.ExpiresAt, "none"}
+	v.Token = tokenState{access.Scopes, access.ExpiresAt, access.Write}
 	switch {
-	case token.Scopes == nil:
-		v.Token.WriteAccess = "unknown"
+	case git.Anonymous():
+		v.Warnings = append(v.Warnings, "anonymous_access")
+	case access.Write == "unknown":
 		v.Warnings = append(v.Warnings, "token_rights_unknown")
-	case slices.ContainsFunc(token.Scopes, func(s string) bool { return !slices.Contains(readOnly, s) }):
-		v.Token.WriteAccess = "present"
+	case access.Write == "present":
 		v.Warnings = append(v.Warnings, "token_can_write")
 	}
-	version, err := git.Version(ctx)
-	if err != nil {
-		return nil, err
-	}
+	version := access.Version
 	if version, _ = scrub(version); text(version, 64) {
 		v.ProviderVersion = &version
 	}
-	for _, allowed := range q.Connection.Projects {
-		if strings.HasSuffix(allowed, "/**") {
-			v.Patterns = append(v.Patterns, allowed)
-			continue
+	seen := map[int64]bool{}
+	add := func(p source.Project) {
+		if seen[p.ID] {
+			return
 		}
-		if len(v.Projects) == 200 {
+		if len(v.Projects) == maxProjects {
 			v.Warnings = append(v.Warnings, "projects_truncated")
-			break
+			return
 		}
-		p, err := git.Project(ctx, allowed)
-		if err != nil {
-			if e, ok := err.(*policy.Error); ok && !e.Retryable && e.Code != "AUTH_INVALID" {
-				v.Warnings = append(v.Warnings, "project_unavailable")
-				continue
-			}
-			return nil, err
-		}
+		seen[p.ID] = true
 		one := verifiedProject{ProjectKey: source.ProjectKey(p), Path: p.Path}
 		if text(p.DefaultBranch, 200) {
 			one.DefaultBranch = &p.DefaultBranch
 		}
 		v.Projects = append(v.Projects, one)
+	}
+	// Une absence est signalée ; une panne ou un jeton refusé fait échouer la vérification.
+	unavailable := func(err error) bool {
+		e, ok := err.(*policy.Error)
+		if ok = ok && !e.Retryable && e.Code != "AUTH_INVALID"; ok {
+			v.Warnings = append(v.Warnings, "project_unavailable")
+		}
+		return ok
+	}
+	// Les dépôts nommés d'abord : un grand groupe ne doit pas les évincer.
+	for _, allowed := range q.Connection.Projects {
+		if strings.HasSuffix(allowed, "/**") {
+			v.Patterns = append(v.Patterns, allowed)
+			continue
+		}
+		if p, err := git.Project(ctx, allowed); err == nil {
+			add(p)
+		} else if !unavailable(err) {
+			return nil, err
+		}
+	}
+	for _, pattern := range v.Patterns {
+		found, complete, err := git.Discover(ctx, pattern, maxProjects)
+		if err != nil && !unavailable(err) {
+			return nil, err
+		}
+		for _, p := range found {
+			add(p)
+		}
+		if err == nil && !complete {
+			v.Warnings = append(v.Warnings, "projects_truncated")
+		}
 	}
 	slices.Sort(v.Warnings)
 	v.Warnings = slices.Compact(v.Warnings)

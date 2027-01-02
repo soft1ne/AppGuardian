@@ -1375,7 +1375,7 @@
     "tags": [
      "inventaire"
     ],
-    "description": "Déclare une connexion. Le jeton GitLab reste dans la configuration locale de l'agent ; il n'a aucun champ où figurer.",
+    "description": "Déclare une connexion. Le jeton reste dans la configuration locale de l'agent ; il n'a aucun champ où figurer.",
     "parameters": [
      {
       "$ref": "#/components/parameters/IdempotencyKey"
@@ -1404,7 +1404,11 @@
           "$ref": "#/components/schemas/Uuid"
          },
          "type": {
-          "const": "gitlab"
+          "type": "string",
+          "enum": [
+           "gitlab",
+           "github"
+          ]
          },
          "base_url": {
           "type": "string",
@@ -4618,7 +4622,11 @@
       "type": "string"
      },
      "type": {
-      "const": "gitlab"
+      "type": "string",
+      "enum": [
+       "gitlab",
+       "github"
+      ]
      },
      "zone_id": {
       "$ref": "#/components/schemas/Uuid"

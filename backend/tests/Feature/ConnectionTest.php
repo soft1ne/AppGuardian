@@ -85,12 +85,26 @@ final class ConnectionTest extends TestCase
         $this->claim($r->agent, $r->connectionId);
     }
 
+    public function test_github_follows_the_same_path_as_gitlab(): void
+    {
+        $connection = $this->declare(['type' => 'github', 'base_url' => 'https://github.com']);
+        $agent = $this->world->agent($this->a, capabilities: [...self::TOOLS, "connection.{$connection['id']}"]);
+        $this->verify($connection, $agent, self::verification(override: ['provider' => 'github', 'host' => 'github.com', 'provider_version' => null, 'token' => ['scopes' => ['read:org'], 'expires_at' => null, 'write_access' => 'none'], 'warnings' => ['anonymous_access']]));
+        self::assertSame(['github', 'verified'], [($seen = $this->actingAs($this->a->owner)->getJson($this->a->url("connections/{$connection['id']}"))->json('data'))['type'], $seen['status']]);
+        $resource = $this->postJson($this->a->url("applications/{$this->a->applicationId}/resources"), ['connection_id' => $connection['id'], 'project_key' => '42'])->assertStatus(201)->json('data');
+        $this->postJson($this->a->url("applications/{$this->a->applicationId}/scans"), ['resource_id' => $resource['id']])->assertStatus(202);
+        self::assertSame('repository.scan', $this->claim($agent, $connection['id'])['type']);
+        $this->postJson($this->a->url('connections'), ['name' => 'x', 'pool_id' => $this->a->poolId, 'type' => 'bitbucket', 'base_url' => 'https://git.synthetic.test'])->assertStatus(422);
+    }
+
     public function test_failed_and_mismatched_verifications_are_explicit(): void
     {
         $connection = $this->declare();
         $agent = $this->world->agent($this->a, capabilities: ["connection.{$connection['id']}"]);
         $this->verify($connection, $agent, self::verification(override: ['host' => 'autre.synthetic.test']));
         $get = fn () => $this->actingAs($this->a->owner)->getJson($this->a->url("connections/{$connection['id']}"))->json('data');
+        self::assertSame(['failed', 'HOST_MISMATCH', null], [$get()['status'], $get()['error_code'], $get()['verification']]);
+        $this->verify($connection, $agent, self::verification(override: ['provider' => 'github']));
         self::assertSame(['failed', 'HOST_MISMATCH', null], [$get()['status'], $get()['error_code'], $get()['verification']]);
         $this->verify($connection, $agent, self::verification());
         self::assertSame(['verified', null], [$get()['status'], $get()['error_code']]);
@@ -106,7 +120,7 @@ final class ConnectionTest extends TestCase
 
     public function test_a_credential_or_unsafe_address_has_no_place_in_a_connection(): void
     {
-        foreach ([['credential' => 'x'], ['token' => 'x'], ['base_url' => 'http://gitlab.synthetic.test'], ['base_url' => 'https://u:p@gitlab.synthetic.test'], ['base_url' => 'https://gitlab.synthetic.test/groupe'], ['type' => 'github']] as $bad) {
+        foreach ([['credential' => 'x'], ['token' => 'x'], ['base_url' => 'http://gitlab.synthetic.test'], ['base_url' => 'https://u:p@gitlab.synthetic.test'], ['base_url' => 'https://gitlab.synthetic.test/groupe'], ['type' => 'bitbucket']] as $bad) {
             $this->postJson($this->a->url('connections'), $bad + ['name' => 'x', 'pool_id' => $this->a->poolId, 'type' => 'gitlab', 'base_url' => 'https://gitlab.synthetic.test'])->assertStatus(422);
         }
         World::root()->update("UPDATE agent_pools SET allowed_job_types = '[\"repository.scan\"]'");

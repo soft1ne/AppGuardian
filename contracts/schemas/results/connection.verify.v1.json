@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.appguardian.invalid/results/connection.verify.v1.json",
   "title": "ConnectionVerification",
-  "description": "Constat en lecture seule sur une connexion GitLab. Le jeton lui-même n'a aucun champ où figurer.",
+  "description": "Constat en lecture seule sur une connexion GitLab ou GitHub. Le jeton lui-même n'a aucun champ où figurer.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -20,7 +20,10 @@
       "const": 1
     },
     "provider": {
-      "const": "gitlab"
+      "enum": [
+        "gitlab",
+        "github"
+      ]
     },
     "host": {
       "type": "string",
@@ -50,7 +53,7 @@
           "maxItems": 64,
           "items": {
             "type": "string",
-            "pattern": "^[a-z0-9_]{1,64}$"
+            "pattern": "^[a-z0-9_:]{1,64}$"
           }
         },
         "expires_at": {

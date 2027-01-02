@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Connexions GitLab. Le serveur n'en connaît que la description : adresse réelle, jeton et dépôts autorisés sont dans la
+ * Connexions Git. Le serveur n'en connaît que la description : adresse réelle, jeton et dépôts autorisés sont dans la
  * configuration locale de l'agent, qui a toujours le dernier mot (ADR-025).
  */
 final class ConnectionRegistry
@@ -56,7 +56,7 @@ final class ConnectionRegistry
     /** Effet de connection.verify. Un résultat dépassé par une demande plus récente est ignoré. */
     public function verified(string $jobId, ?string $errorCode): void
     {
-        $connection = DB::selectOne('SELECT id, base_url FROM connections WHERE last_job_id = ? FOR UPDATE', [$jobId]);
+        $connection = DB::selectOne('SELECT id, type, base_url FROM connections WHERE last_job_id = ? FOR UPDATE', [$jobId]);
         if ($connection === null) {
             return;
         }
@@ -64,7 +64,7 @@ final class ConnectionRegistry
         if ($errorCode === null) {
             $result = json_decode($attempt->result ?? 'null');
             // L'agent a interrogé un autre hôte que celui déclaré ici : les deux configurations ne décrivent pas la même connexion.
-            $errorCode = ($result->host ?? null) === self::host($connection->base_url) ? null : 'HOST_MISMATCH';
+            $errorCode = ($result->host ?? null) === self::host($connection->base_url) && $result->provider === $connection->type ? null : 'HOST_MISMATCH';
         }
         if ($errorCode !== null) {
             // Les dépôts connus restent affichés ; l'échec est visible et la date de dernière vérification réussie ne bouge pas.

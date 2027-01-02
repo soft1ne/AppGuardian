@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Connexions GitLab et rattachement des dépôts. */
+/** Connexions Git et rattachement des dépôts. */
 final class ConnectionController
 {
     public function __construct(private readonly ConnectionRegistry $registry, private readonly Idempotency $idempotency, private readonly Assessments $assessments) {}

@@ -1,200 +1,78 @@
-// Package source lit des dépôts GitLab en lecture seule et sans exécuter git (ADR-025).
 package source
 
 import (
 	"context"
-	"crypto/tls"
-	"crypto/x509"
-	"encoding/json"
 	"errors"
-	"io"
-	"net"
 	"net/http"
 	"net/url"
-	"os"
-	"regexp"
+	"strconv"
 	"strings"
-	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
 	"github.com/soft1ne/appguardian/agent/internal/policy"
 )
 
-func fail(code, detail string, retryable bool) error {
-	return &policy.Error{Code: code, Detail: detail, Retryable: retryable}
-}
+type gitLab struct{}
 
-// Project est un dépôt tel que l'hôte le désigne.
-type Project struct {
-	ID   int64  `json:"id"`
-	Path string `json:"path_with_namespace"`
-	// DefaultBranch est vide pour un dépôt sans commit.
+// gitLabReadOnly : droits sans effet.
+var gitLabReadOnly = []string{"read_api", "read_repository", "read_user", "read_registry", "read_virtual_registry", "read_observability", "profile", "email", "openid", "self_rotate"}
+
+type gitLabProject struct {
+	ID            int64  `json:"id"`
+	Path          string `json:"path_with_namespace"`
 	DefaultBranch string `json:"default_branch"`
 }
 
-// GitLab ne joint que l'hôte de la connexion locale.
-type GitLab struct {
-	conn  config.Connection
-	token contracts.Secret
-	http  *http.Client
+func (gitLab) base(host string) string               { return "https://" + host + "/api/v4" }
+func (gitLab) authorize(h http.Header, token string) { h.Set("Private-Token", token) }
+func (gitLab) gitUser() string                       { return "oauth2" }
+func (gitLab) anonymous() bool                       { return false }
+
+func (gitLab) project(ctx context.Context, h *Host, key string) (Project, error) {
+	var p gitLabProject
+	_, err := h.get(ctx, "/projects/"+url.PathEscape(key), "", &p)
+	return Project(p), err
 }
 
-var (
-	tokenFormat = regexp.MustCompile(`^[\x21-\x7e]{1,512}$`)
-	commitID    = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
-	projectPath = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)+$`)
-)
-
-func NewGitLab(conn config.Connection) (*GitLab, error) {
-	if conn.CredentialFile == "" {
-		return nil, fail("AUTH_INVALID", "aucun identifiant local pour cette connexion", false)
-	}
-	raw, err := os.ReadFile(conn.CredentialFile)
-	token := strings.TrimSpace(string(raw))
-	if err != nil || !tokenFormat.MatchString(token) {
-		return nil, fail("AUTH_INVALID", "identifiant local illisible", false)
-	}
-	conf := &tls.Config{MinVersion: tls.VersionTLS12}
-	if conn.CAFile != "" {
-		pem, err := os.ReadFile(conn.CAFile)
-		conf.RootCAs = x509.NewCertPool()
-		if err != nil || !conf.RootCAs.AppendCertsFromPEM(pem) {
-			return nil, fail("INVALID_INPUT", "ca_file de la connexion illisible", false)
-		}
-	}
-	return &GitLab{conn: conn, token: contracts.Secret(token), http: &http.Client{
-		// Suivre une redirection enverrait le jeton et la requête vers un hôte non autorisé.
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-		Transport: &http.Transport{
-			TLSClientConfig: conf, Proxy: nil,
-			DialContext:         (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
-			TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 60 * time.Second, IdleConnTimeout: 30 * time.Second,
-		},
-	}}, nil
-}
-
-func (g *GitLab) Close() { g.http.CloseIdleConnections() }
-
-// status classe une réponse sans jamais en recopier le contenu.
-func status(code int) error {
-	switch {
-	case code >= 200 && code < 300:
-		return nil
-	case code == http.StatusUnauthorized, code == http.StatusForbidden:
-		return fail("AUTH_INVALID", "jeton refusé ou droits insuffisants sur l'hôte Git", false)
-	case code == http.StatusNotFound:
-		return fail("INVALID_INPUT", "projet ou référence introuvable avec ce jeton", false)
-	case code == http.StatusTooManyRequests:
-		return fail("UPSTREAM_429", "limite de débit de l'hôte Git atteinte", true)
-	case code >= 500:
-		return fail("UPSTREAM_5XX", "hôte Git en erreur", true)
-	case code >= 300 && code < 400:
-		return fail("TARGET_FORBIDDEN", "redirection refusée par l'agent", false)
-	}
-	return fail("INVALID_INPUT", "réponse inattendue de l'hôte Git", false)
-}
-
-// network préserve l'annulation de la mission ; toute autre panne de transport est temporaire.
-func network(ctx context.Context, err error) error {
-	if cause := context.Cause(ctx); cause != nil {
-		return cause
-	}
-	var certificate *tls.CertificateVerificationError
-	if errors.As(err, &certificate) {
-		return fail("AUTH_INVALID", "certificat de l'hôte Git non reconnu", false)
-	}
-	return fail("NETWORK_TIMEOUT", "hôte Git injoignable", true)
-}
-
-func (g *GitLab) get(ctx context.Context, path string, out any) error {
-	ctx, cancel := context.WithTimeoutCause(ctx, 30*time.Second, fail("NETWORK_TIMEOUT", "hôte Git trop lent", true))
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+g.conn.Host+"/api/v4"+path, nil)
-	if err != nil {
-		return fail("INVALID_INPUT", "requête impossible", false)
-	}
-	req.Header.Set("Private-Token", g.token.Reveal())
-	resp, err := g.http.Do(req)
-	if err != nil {
-		return network(ctx, err)
-	}
-	defer resp.Body.Close()
-	if err := status(resp.StatusCode); err != nil {
-		return err
-	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(out); err != nil {
-		return fail("INVALID_INPUT", "réponse illisible de l'hôte Git", false)
-	}
-	return nil
-}
-
-// Project résout une clé puis applique la liste locale au nom rendu par l'hôte : un projet renommé ou déplacé
-// hors de la liste est refusé, même si l'ancienne clé était autorisée.
-func (g *GitLab) Project(ctx context.Context, key string) (Project, error) {
-	var p Project
-	if err := g.get(ctx, "/projects/"+url.PathEscape(key), &p); err != nil {
-		return Project{}, err
-	}
-	if p.ID <= 0 || !projectPath.MatchString(p.Path) || strings.Contains(p.Path, "..") {
-		return Project{}, fail("INVALID_INPUT", "réponse illisible de l'hôte Git", false)
-	}
-	if !g.conn.Allows(p.ID, p.Path) {
-		return Project{}, fail("TARGET_FORBIDDEN", "dépôt hors de la liste locale autorisée", false)
-	}
-	return p, nil
-}
-
-// Commit résout refs/heads/… ou refs/tags/… en identifiant immuable.
-func (g *GitLab) Commit(ctx context.Context, p Project, ref string) (string, error) {
-	kind, name := "", ""
-	if branch, ok := strings.CutPrefix(ref, "refs/heads/"); ok {
-		kind, name = "branches", branch
-	} else if tag, ok := strings.CutPrefix(ref, "refs/tags/"); ok {
-		kind, name = "tags", tag
-	} else {
-		return "", fail("INVALID_INPUT", "référence non prise en charge", false)
-	}
+func (gitLab) commit(ctx context.Context, h *Host, p Project, kind, name string) (string, error) {
 	var out struct {
 		Commit struct {
 			ID string `json:"id"`
 		} `json:"commit"`
 	}
-	if err := g.get(ctx, "/projects/"+url.PathEscape(ProjectKey(p))+"/repository/"+kind+"/"+url.PathEscape(name), &out); err != nil {
-		return "", err
-	}
-	if !commitID.MatchString(out.Commit.ID) {
-		return "", fail("INVALID_INPUT", "réponse illisible de l'hôte Git", false)
-	}
-	return out.Commit.ID, nil
+	_, err := h.get(ctx, "/projects/"+ProjectKey(p)+"/repository/"+map[string]string{"heads": "branches", "tags": "tags"}[kind]+"/"+url.PathEscape(name), "", &out)
+	return out.Commit.ID, err
 }
 
-// Token décrit les droits du jeton. Scopes est nil si l'hôte ne sait pas répondre.
-type Token struct {
-	Scopes    []string `json:"scopes"`
-	ExpiresAt *string  `json:"expires_at"`
-}
-
-// Token interroge l'hôte sur le jeton lui-même ; une version de GitLab sans cette route n'est pas une erreur.
-func (g *GitLab) Token(ctx context.Context) (Token, error) {
-	var t Token
-	err := g.get(ctx, "/personal_access_tokens/self", &t)
-	var e *policy.Error
-	if errors.As(err, &e) && e.Code == "INVALID_INPUT" {
-		return Token{}, nil
+func (gitLab) access(ctx context.Context, h *Host) (Access, error) {
+	var t struct {
+		Scopes    []string `json:"scopes"`
+		ExpiresAt *string  `json:"expires_at"`
 	}
-	return t, err
-}
-
-// Version rend la version de l'hôte, vide si le jeton ne permet pas de la lire.
-func (g *GitLab) Version(ctx context.Context) (string, error) {
+	// Une version de GitLab sans cette route n'est pas une erreur.
+	if _, err := h.get(ctx, "/personal_access_tokens/self", "", &t); err != nil && !absent(err) {
+		return Access{}, err
+	}
 	var v struct {
 		Version string `json:"version"`
 	}
-	err := g.get(ctx, "/version", &v)
-	var e *policy.Error
-	if errors.As(err, &e) && !e.Retryable {
-		return "", nil
+	// Un jeton sans droit de lire la version non plus.
+	_, err := h.get(ctx, "/version", "", &v)
+	if e := (*policy.Error)(nil); errors.As(err, &e) && !e.Retryable {
+		err = nil
 	}
-	return v.Version, err
+	return Access{Scopes: t.Scopes, ExpiresAt: t.ExpiresAt, Write: writeAccess(t.Scopes, gitLabReadOnly), Version: v.Version}, err
+}
+
+func (gitLab) page(ctx context.Context, h *Host, group string, n int) ([]Project, error) {
+	query := "/projects?archived=false&simple=true&order_by=id&sort=asc&per_page=" + strconv.Itoa(PageSize) + "&page=" + strconv.Itoa(n)
+	var list []gitLabProject
+	_, err := h.get(ctx, "/groups/"+url.PathEscape(group)+query+"&include_subgroups=true", "", &list)
+	if absent(err) && !strings.Contains(group, "/") {
+		_, err = h.get(ctx, "/users/"+url.PathEscape(group)+query, "", &list) // espace personnel
+	}
+	out := make([]Project, len(list))
+	for i, p := range list {
+		out[i] = Project(p)
+	}
+	return out, err
 }

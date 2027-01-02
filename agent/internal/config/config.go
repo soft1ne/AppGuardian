@@ -26,17 +26,33 @@ const (
 	Registry Kind = "registry"
 )
 
+// Fournisseurs Git pris en charge, en lecture seule.
+const (
+	GitLab = "gitlab"
+	GitHub = "github"
+)
+
 // Connection associe un nom local à l'identifiant serveur et à l'hôte réellement joint.
 type Connection struct {
 	ID   string `yaml:"id"`
 	Kind Kind   `yaml:"kind"`
 	Host string `yaml:"host"`
-	// Projects est la liste locale des dépôts analysables : chemin exact, « groupe/** », ou identifiant numérique GitLab.
+	// Provider vaut gitlab (par défaut) ou github, et n'a de sens que pour une connexion Git.
+	Provider string `yaml:"provider"`
+	// Projects est la liste locale des dépôts analysables : chemin exact, « groupe/** », ou identifiant numérique de l'hôte.
 	Projects []string `yaml:"projects"`
 	// CAFile remplace les AC du système pour cet hôte.
 	CAFile string `yaml:"ca_file"`
 	// CredentialFile vient de la section credentials.
 	CredentialFile string `yaml:"-"`
+}
+
+// ProviderName rend le fournisseur, gitlab s'il n'est pas précisé.
+func (c Connection) ProviderName() string {
+	if c.Provider == "" {
+		return GitLab
+	}
+	return c.Provider
 }
 
 // Allows indique si un projet, tel que nommé par l'hôte lui-même, est dans la liste locale.
@@ -160,6 +176,7 @@ func (c Config) validate(development bool) error {
 	for name, conn := range c.Connections {
 		add(uuid.MatchString(conn.ID), "connexion %q : id invalide", name)
 		add(conn.Kind == Git || conn.Kind == Registry, "connexion %q : kind doit valoir git ou registry", name)
+		add(conn.Provider == "" || (conn.Kind == Git && slices.Contains([]string{GitLab, GitHub}, conn.Provider)), "connexion %q : provider doit valoir gitlab ou github", name)
 		add(host.MatchString(conn.Host), "connexion %q : host invalide", name)
 		add(conn.CAFile == "" || filepath.IsAbs(conn.CAFile), "connexion %q : ca_file doit être un chemin absolu", name)
 		for _, p := range conn.Projects {
