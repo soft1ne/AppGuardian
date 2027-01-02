@@ -26,9 +26,11 @@ final class DemoSeeder extends Seeder
         foreach (['alpha', 'beta'] as $slug) {
             $owner = $directory->createUser("owner@{$slug}.example", $password);
             $viewer = $directory->createUser("viewer@{$slug}.example", $password);
+            $security = $directory->createUser("security@{$slug}.example", $password);
             $id = $directory->createOrganization($slug, 'SYNTHETIC '.ucfirst($slug), $owner);
-            $pool = $context->run($id, function () use ($directory, $viewer): string {
+            $pool = $context->run($id, function () use ($directory, $viewer, $security): string {
                 $directory->setMembership($viewer, Role::Viewer);
+                $directory->setMembership($security, Role::Security);
                 $zone = Zone::create(['name' => 'INT', 'network_mode' => 'restricted']);
                 $pool = AgentPool::create(['zone_id' => $zone->id, 'name' => 'int-01', 'allowed_job_types' => ['diagnostic.ping', 'connection.verify', 'repository.scan']]);
                 $app = Application::create(['slug' => 'portail', 'name' => 'Portail SYNTHETIC', 'criticality' => 'high']);

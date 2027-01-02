@@ -2286,7 +2286,7 @@ components:
       type: object
       additionalProperties: false
       required: [id, severity, package, version]
-      properties: {id: {type: string}, severity: {$ref: '#/components/schemas/Severity'}, package: {type: string}, version: {type: string}}
+      properties: {id: {type: string}, severity: {$ref: '#/components/schemas/Severity'}, package: {type: string}, version: {type: string}, fixed_versions: {type: array, items: {type: string}}}
     RemediationCheck:
       type: object
       additionalProperties: false

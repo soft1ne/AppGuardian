@@ -13,17 +13,17 @@ Validé dans son principe le 1er janvier 2027 : **aucun critère n'est supprimé
 | AC-04 Attribution unique | 2 | **Acquis** | — | M16 | Nouveaux types de mission |
 | AC-05 Agent perdu, retour tardif | 2 | **Acquis**, renforcé par la clôture | — | M16 | Idem |
 | AC-06 Bail et annulation | 2 | **Acquis** | — | M16 | Idem |
-| AC-07 Idempotence | 2 | **Acquis** | M2 pour les effets Git | M09 | Publication Git |
-| AC-08 Refus local | 2 | **Acquis** | M2 pour le publicateur | M07, N-5 | Politique du publicateur |
+| AC-07 Idempotence | 2 | **Acquis**, effets Git compris (M2) | — | M09 | — |
+| AC-08 Refus local | 2 | **Acquis**, publicateur compris (M2) | — | M07, N-5 | — |
 | AC-09 SBOM et constats | 3 et 4 | Source **acquise** ; image **acquise par import** (M1) | Registre après MVP | M04 | Analyse directe d'une image |
 | AC-10 Panne jamais favorable | 3 | **Acquis** | Tous | M10 | Recalcul et validation |
 | AC-11 Source corrigée, production ancienne | 4 | **Acquis** (M1) | — | M01, M18, N-2 | — |
-| AC-12 Découverte paginée, webhooks | 4 | Refus clairs **prouvés sur GitLab réel** ; découverte paginée **acquise sur GitLab réel** (M1), en essai de contrat pour GitHub | Webhook dupliqué : avec la GitHub App (M2) | — | Découverte sur le vrai GitHub ; webhooks |
+| AC-12 Découverte paginée, webhooks | 4 | Refus clairs et découverte paginée **acquis sur GitLab réel** ; en essai de contrat pour GitHub | Décision attendue sur les webhooks | — | Découverte sur le vrai GitHub ; webhooks : non développés, l'hôte est relu |
 | AC-13 Bundle hors ligne | 5 | Signature, rejet et recalcul **acquis** (M1) | **Avant le premier client isolé** | M02, M23 | Capture sur un vrai site isolé, rotation des clés |
-| AC-14 Politique et codes de sortie | 6 | Ouvert | M2 (politique, exceptions) ; CLI après le MVP | M17 | Tout |
+| AC-14 Politique et codes de sortie | 6 | Politique versionnée et dérogations **acquises** (M2) | CLI après le MVP | M17 | Commande et codes de sortie |
 | AC-15 Secret jamais divulgué | 3 | **Acquis** | Tous | M07 | Journaux de construction, preuves de parcours |
-| AC-16 Entrée hostile | 3 | **Acquis** pour la source | M2 (résolveur), M3b-min (exécuteur) | M07, M15 | Deux nouvelles sandboxes |
-| AC-17 Rôles et approbations | 1 et 6 | Partiel | **M2** | M08 | Interdiction de s'auto-approuver |
+| AC-16 Entrée hostile | 3 | **Acquis** pour la source et le résolveur (M2) | M3b-min (exécuteur) | M07, M15 | Sandbox de construction et de test |
+| AC-17 Rôles et approbations | 1 et 6 | **Acquis** (M2) | — | M08 | Confirmer la règle par défaut de la seconde personne |
 | AC-18 Perte de Valkey, purge | 2 et 3 | **Acquis** | — | — | — |
 | AC-19 Installation et restauration | 7 | Installation et restauration répétées | **Avant pilote** | M24 | Volume réaliste, sauvegarde planifiée |
 | AC-20 Archivage, révocation, conservation | 6 et 7 | Conservation **acquise**, versions en service comprises (M1) | **Avant pilote** | N-3 | Suspension et suppression d'une organisation |
@@ -46,7 +46,7 @@ Validé dans son principe le 1er janvier 2027 : **aucun critère n'est supprimé
 
 ## Critères V2
 
-État de M1 : M01 à M05 et N-1 à N-4 acquis, avec les réserves de [`m1.md`](m1.md).
+État : M01 à M05 et N-1 à N-4 acquis en M1, avec les réserves de [`m1.md`](m1.md). M06 à M09, M19 pour l'effet d'une MR et N-5 à N-8 acquis en M2, sur GitLab réel et GitHub simulé : voir [`m2.md`](m2.md).
 
 | Lot | Critères |
 |---|---|

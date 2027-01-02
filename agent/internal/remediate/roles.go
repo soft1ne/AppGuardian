@@ -447,6 +447,8 @@ type vulnerability struct {
 	Severity string `json:"severity"`
 	Package  string `json:"package"`
 	Version  string `json:"version"`
+	// FixedVersions sert à viser plus haut quand la version candidate apporte elle-même une faille.
+	FixedVersions []string `json:"fixed_versions,omitempty"`
 }
 
 type vulnerabilities struct {
@@ -504,8 +506,8 @@ func compare(before, after scan.Assessment) compared {
 	list := func(a scan.Assessment) (out []vulnerability, by map[string]bool) {
 		by = map[string]bool{}
 		for _, f := range a.Findings {
-			v := vulnerability{f.RuleID, f.Severity, f.Component.Name, f.Component.Version}
-			if !slices.Contains(out, v) {
+			v := vulnerability{f.RuleID, f.Severity, f.Component.Name, f.Component.Version, f.FixedVersions[:min(len(f.FixedVersions), 20)]}
+			if !slices.ContainsFunc(out, func(o vulnerability) bool { return o.ID == v.ID && o.Package == v.Package && o.Version == v.Version }) {
 				out = append(out, v)
 			}
 			by[v.ID+"\x00"+v.Package] = true

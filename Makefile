@@ -11,7 +11,7 @@ DOCKER_BUILD = docker build -q --network $(BUILD_NETWORK) --secret id=proxy_ca,s
 PHP = docker run --rm --network host --user $(shell id -u):$(shell id -g) --tmpfs /tmp:mode=1777 --env-file .cache/dev-services.env -v $(ROOT):/repo -w /repo/backend appguardian-php-dev
 COMPOSER = docker run --rm --network $(subst default,bridge,$(BUILD_NETWORK)) --user $(shell id -u):$(shell id -g) -e COMPOSER_HOME=/tmp/composer -e HTTPS_PROXY -e SSL_CERT_FILE=$(if $(filter /dev/null,$(PROXY_CA_FILE)),,/ca.pem) -v $(PROXY_CA_FILE):/ca.pem:ro -v $(ROOT)/backend:/app -w /app $(COMPOSER_IMAGE) composer
 COMPOSE = docker compose -f deploy/compose.yaml
-.PHONY: help doctor setup services contracts lint test test-contract test-backend test-agent test-frontend test-e2e demo demo-scan demo-maintenance restore-check test-sandbox build build-demo check-images up down spike licences
+.PHONY: help doctor setup services contracts lint test test-contract test-backend test-agent test-frontend test-e2e demo demo-scan demo-maintenance demo-remediation restore-check test-sandbox test-resolver build build-demo check-images up down spike licences
 
 help: ## Liste les commandes
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-15s %s\n", $$1, $$2}'
@@ -74,6 +74,9 @@ demo-scan: build-demo ## Analyse réelle depuis l'interface (root, RUNSC et TRIV
 demo-maintenance: build-demo ## M1 : plan de maintenance, CI, veille (root, RUNSC et TRIVY_DB_DIR requis)
 	scripts/demo-scan.sh maintenance
 
+demo-remediation: build-demo ## M2 : corrections npm et Composer (root, RUNSC et TRIVY_DB_DIR requis)
+	scripts/demo-scan.sh remediation
+
 restore-check: build-demo ## Répète sauvegarde, perte de l'hôte et restauration
 	cd tests/e2e && node restore.mjs
 
@@ -89,6 +92,9 @@ down: ## Arrête le serveur sans supprimer les données
 
 test-sandbox: ## Lanceur avec vrais gVisor et scanners (root, RUNSC et TRIVY_DB_DIR requis)
 	scripts/test-sandbox.sh
+
+test-resolver: ## Résolveur avec vrais gVisor, npm, Composer et registres (root, RUNSC requis)
+	scripts/test-resolver.sh
 
 spike: ## Rejoue les spikes de phase 0 (TRIVY_DB_DIR et gVisor requis)
 	spikes/phase0/run-scanners.sh

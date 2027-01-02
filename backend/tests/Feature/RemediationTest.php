@@ -75,7 +75,9 @@ final class RemediationTest extends TestCase
         $this->attest($ci, 'prod', [['component' => 'api', 'commit' => Report::COMMIT]]);
         $this->followup();
         self::assertSame('waiting', $this->remediation($t, $m['id'])['deployment'], 'la production porte encore l\'ancienne version');
-        $this->scan($r, Report::make()->at('e')->library('lodash', '1.0.1'));
+        // La fusion a demandé elle-même l'analyse du code fusionné.
+        $this->finish($r, $this->claimScan($r), Report::make()->at('e')->library('lodash', '1.0.1'));
+        $this->ingest($t);
         $this->attest($ci, 'prod', [['component' => 'api', 'commit' => str_pad('e', 40, '0')]]);
         $this->followup();
         self::assertSame(['deployed', 'observed'], array_values(array_intersect_key($this->remediation($t, $m['id']), ['status' => 0, 'deployment' => 0])));
@@ -116,6 +118,34 @@ final class RemediationTest extends TestCase
         self::assertSame([$status, $verdict, $reason, false], [$m['status'], $m['verdict'], $m['reason'], $m['patch_available']]);
         $this->decide($t, $m, $t->owner, expected: 409);
         $this->get($t->url("remediations/{$m['id']}/patch"))->assertStatus(409);
+    }
+
+    public function test_a_target_that_brings_a_known_fault_is_raised_to_the_version_that_fixes_it(): void
+    {
+        $t = $this->world->tenant('alpha');
+        [$r, $action, $agent] = $this->vulnerable($t);
+        $brings = fn (string $to, array $fixes, string $package = 'lodash') => ['vulnerabilities' => ['introduced' => [['id' => 'CVE-2026-9', 'severity' => 'medium', 'package' => $package, 'version' => $to, 'fixed_versions' => $fixes]]] + self::facts()['vulnerabilities']];
+        $m = $this->verifiedRemediation($r, $action, $agent, $brings('1.0.1', ['1.0.2']));
+        self::assertSame(['blocked', 'introduced_failed', '1.0.1'], [$m['status'], $m['reason'], $m['to']]);
+        $revise = function () use ($t, &$m): array {
+            $this->actingAs($t->owner)->postJson($t->url("remediations/{$m['id']}/revisions"))->assertStatus(202);
+
+            return $this->remediation($t, $m['id']);
+        };
+        self::assertSame(['1.0.2', false], [$revise()['to'], $this->remediation($t, $m['id'])['major']]);
+        $this->resolveWith($r, $agent);
+        // La version suivante en apporte une aussi, corrigée dans une autre version majeure. Puis plus aucune correction connue.
+        $this->done($this->take($r, $agent, 'remediation.verify'), self::facts($brings('1.0.2', ['2.0.0'])));
+        self::assertSame(['2.0.0', true], [$revise()['to'], $this->remediation($t, $m['id'])['major']]);
+        $this->resolveWith($r, $agent);
+        $this->done($this->take($r, $agent, 'remediation.verify'), self::facts($brings('2.0.0', ['1.9.0', 'illisible'])));
+        self::assertSame('2.0.0', $revise()['to']);
+        // Une nouvelle correction du même paquet repart de ce qui a été appris ; une autre organisation n'en sait rien.
+        $this->actingAs($t->owner)->postJson($t->url("remediations/{$m['id']}/cancel"), ['reason' => 'SYNTHETIC'])->assertOk();
+        self::assertSame('2.0.0', $this->remediation($t, $this->prepare($r, $action)->json('data.id'))['to']);
+        $other = $this->world->tenant('beta');
+        [$r2, $action2] = $this->vulnerable($other);
+        self::assertSame('1.0.1', $this->remediation($other, $this->prepare($r2, $action2)->json('data.id'))['to']);
     }
 
     public function test_an_approval_covers_one_exact_content(): void
@@ -291,7 +321,11 @@ final class RemediationTest extends TestCase
         };
         self::assertSame(['approved', 'branch_conflict'], $try('BRANCH_CONFLICT', self::seen('open', 'f')), 'la demande d\'un autre n\'est pas la nôtre');
         self::assertSame(['approved', 'local_policy_denied'], $try('LOCAL_POLICY_DENIED', self::seen(null, null)));
-        self::assertSame(['approved', 'request_missing'], $try(null, self::seen(null)));
+        // L'hôte n'a pas encore ouvert la demande : on relit. Passé un délai, on le dit.
+        self::assertSame(['publishing', null], $try(null, self::seen(null)));
+        World::root()->update("UPDATE external_actions SET updated_at = clock_timestamp() - interval '4 minutes' WHERE status = 'uncertain'");
+        $this->observeNow($r, $agent, self::seen(null));
+        self::assertSame(['approved', 'request_missing'], $status());
         self::assertSame(['approved', 'publication_unconfirmed'], $try('AUTH_INVALID', self::seen()));
         self::assertSame(['published', null], $try(null, self::seen()));
         $this->observeNow($r, $agent, self::seen('open', 'd'));

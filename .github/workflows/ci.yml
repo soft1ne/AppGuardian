@@ -37,6 +37,10 @@ jobs:
   sandbox:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [essais, scan, maintenance, remediation] # essais : lanceur et résolveur ; puis les démonstrations V1, M1 et M2
     env: {PLAYWRIGHT_BROWSERS_PATH: /opt/playwright}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -56,11 +60,11 @@ jobs:
         run: |
           . ./versions.lock; mkdir "$RUNNER_TEMP/trivy"
           docker run --rm -u "$(id -u)" -v "$RUNNER_TEMP/trivy:/cache" "$TRIVY_IMAGE" image --download-db-only --cache-dir /cache --db-repository "$TRIVY_DB_REPOSITORY" --quiet
-      - run: sudo env "PATH=$PATH" "RUNSC=$(find "$RUNNER_TEMP/gvisor" -name runsc -type f | head -n1)" "TRIVY_DB_DIR=$RUNNER_TEMP/trivy" make test-sandbox
-      - run: pnpm install --frozen-lockfile
-      - run: sudo install -d -o "$USER" /opt/playwright && cd tests/e2e && pnpm exec playwright install --with-deps chromium
-      - run: make build-demo
-      - name: Démonstration, analyse d'un dépôt (V1)
-        run: sudo env "PATH=$PATH" "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" "RUNSC=$(find "$RUNNER_TEMP/gvisor" -name runsc -type f | head -n1)" "TRIVY_DB_DIR=$RUNNER_TEMP/trivy" scripts/demo-scan.sh scan
-      - name: Démonstration, plan de maintenance (M1)
-        run: sudo env "PATH=$PATH" "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" "RUNSC=$(find "$RUNNER_TEMP/gvisor" -name runsc -type f | head -n1)" "TRIVY_DB_DIR=$RUNNER_TEMP/trivy" scripts/demo-scan.sh maintenance
+      - if: matrix.task == 'essais'
+        run: sudo env "PATH=$PATH" "RUNSC=$(find "$RUNNER_TEMP/gvisor" -name runsc -type f | head -n1)" "TRIVY_DB_DIR=$RUNNER_TEMP/trivy" make test-sandbox test-resolver
+      - if: matrix.task != 'essais'
+        run: |
+          pnpm install --frozen-lockfile
+          sudo install -d -o "$USER" /opt/playwright && (cd tests/e2e && pnpm exec playwright install --with-deps chromium)
+          make build-demo
+          sudo env "PATH=$PATH" "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" "RUNSC=$(find "$RUNNER_TEMP/gvisor" -name runsc -type f | head -n1)" "TRIVY_DB_DIR=$RUNNER_TEMP/trivy" scripts/demo-scan.sh ${{ matrix.task }}

@@ -150,7 +150,7 @@ final class Ingestion
         $r = $this->workflow->lock($action->remediation_id);
         $receipt = $code === null ? json_encode(array_diff_key((array) $this->result($attemptId), ['finished_at' => 0]), JSON_THROW_ON_ERROR) : null;
         DB::update("UPDATE external_actions SET status = 'uncertain', receipt = ?::jsonb, error_code = ?, updated_at = clock_timestamp() WHERE id = ?", [$receipt, $code, $action->id]);
-        DB::update('UPDATE remediations SET next_observe_at = clock_timestamp(), updated_at = clock_timestamp() WHERE id = ?', [$r->id]);
+        $this->workflow->observeNow($r);
         $this->audit->system('remediations.publish_finished', 'remediation', $r->id, ['job_id' => $jobId, 'error_code' => $code]);
     }
 
@@ -168,7 +168,7 @@ final class Ingestion
             return;
         }
         $seen = $this->result($attemptId);
-        $action = DB::selectOne("SELECT id, error_code, receipt FROM external_actions WHERE remediation_id = ? AND status IN ('uncertain', 'confirmed') ORDER BY created_at DESC LIMIT 1", [$r->id]);
+        $action = DB::selectOne("SELECT id, error_code, receipt, updated_at > clock_timestamp() - interval '3 minutes' AS recent FROM external_actions WHERE remediation_id = ? AND status IN ('uncertain', 'confirmed') ORDER BY created_at DESC LIMIT 1", [$r->id]);
         $request = $seen->request;
         if ($request === null) {
             $this->notOpen($r, $action, $seen);
@@ -192,6 +192,9 @@ final class Ingestion
         DB::update("UPDATE external_actions SET status = 'confirmed', updated_at = clock_timestamp() WHERE id = ? AND status = 'uncertain'", [$action?->id]);
         if ($status !== $r->status) {
             $this->audit->system("remediations.{$status}", 'remediation', $r->id, ['branch' => $seen->branch, 'commit' => $commit, 'number' => $request->number]);
+            if ($status === 'merged') { // le plan doit refléter le code fusionné sans attendre un clic
+                $this->rescan($r);
+            }
         }
     }
 
@@ -204,6 +207,11 @@ final class Ingestion
             return;
         }
         $written = $seen->branch_commit !== null;
+        if ($written && $action !== null && $action->error_code === null && $action->recent) { // l'hôte ouvre la demande un peu après la branche : relire avant de conclure
+            DB::update("UPDATE remediations SET observe_job_id = NULL, next_observe_at = clock_timestamp() + interval '20 seconds' WHERE id = ?", [$r->id]);
+
+            return;
+        }
         DB::update('UPDATE external_actions SET status = ?, updated_at = clock_timestamp() WHERE id = ?', [$written ? 'confirmed' : 'not_written', $action?->id]);
         DB::update('UPDATE remediations SET observe_job_id = NULL, next_observe_at = NULL, branch = ?, branch_commit = ?, updated_at = clock_timestamp() WHERE id = ?', [$written ? $seen->branch : null, $seen->branch_commit, $r->id]);
         match (true) {
@@ -217,6 +225,11 @@ final class Ingestion
     private function stale(object $r): void
     {
         $this->status($r, 'stale', 'base_changed');
+        $this->rescan($r);
+    }
+
+    private function rescan(object $r): void
+    {
         $ref = DB::table('resources')->where('id', $r->resource_id)->value('default_ref');
         if (DB::table('scans')->where(['application_id' => $r->application_id, 'resource_id' => $r->resource_id, 'requested_ref' => $ref, 'status' => 'pending'])->exists()) {
             return;

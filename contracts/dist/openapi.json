@@ -7779,6 +7779,12 @@
      },
      "version": {
       "type": "string"
+     },
+     "fixed_versions": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
      }
     }
    },

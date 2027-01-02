@@ -9,7 +9,6 @@ use App\Domain\Deployment\InService;
 use App\Domain\Maintenance\Versions;
 use App\Domain\Tenancy\TenantContext;
 use App\Domain\Tenancy\TenantDirectory;
-use App\Support\Problem;
 use Illuminate\Support\Facades\DB;
 
 /** Suivi sans clic : relit l'hôte Git, repère les bases dépassées, et ne dit « déployée » que sur une preuve de production. */
@@ -45,13 +44,7 @@ final class Followup
         $rows = DB::select("SELECT r.* FROM remediations r WHERE r.status IN ('publishing', 'published') AND r.next_observe_at <= clock_timestamp()
             AND NOT EXISTS (SELECT FROM jobs j WHERE j.organization_id = r.organization_id AND j.id = r.observe_job_id AND j.status NOT IN ('succeeded', 'failed', 'cancelled')) ORDER BY r.next_observe_at LIMIT 50 FOR UPDATE OF r SKIP LOCKED");
         foreach ($rows as $r) {
-            $v = $this->workflow->revision($r);
-            try {
-                $job = $this->workflow->observe($r, $v, DB::table('connections')->where('id', $v->connection_id)->value('pool_id'));
-            } catch (Problem) { // pool modifié depuis : l'incertitude reste visible jusqu'à ce que l'observation soit de nouveau permise
-                $job = null;
-            }
-            DB::update('UPDATE remediations SET observe_job_id = ?, next_observe_at = clock_timestamp() + make_interval(mins => ?) WHERE id = ?', [$job, (int) config('guardian.remediation.observe_minutes'), $r->id]);
+            $this->workflow->observeNow($r);
         }
 
         return count($rows);

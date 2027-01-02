@@ -42,13 +42,21 @@ trait RunsScans
     {
         $application = $applicationId ?? $r->tenant->applicationId;
         $scan = $this->actingAs($r->tenant->owner)->postJson($r->tenant->url("applications/{$application}/scans"), ['resource_id' => $r->resourceId] + ($ref === null ? [] : ['ref' => $ref]))->assertStatus(202)->json('data');
+        $lease = $this->claimScan($r);
+        self::assertSame($scan['job_id'], $lease['job_id']);
+
+        return ['scan' => $scan['id']] + $lease;
+    }
+
+    /** L'agent prend l'analyse en attente, demandée par une personne ou par le serveur. */
+    protected function claimScan(Repository $r): array
+    {
         $lease = $this->agentPost($r->agent['token'], 'jobs/claim', [
             'capacity' => 1, 'job_types' => ['repository.scan', 'connection.verify'], 'capabilities' => [...self::TOOLS, "connection.{$r->connectionId}"], 'supported_schema_versions' => [1], 'wait_seconds' => 0,
         ])->json();
-        self::assertSame($scan['job_id'], $lease['job_id']);
         $this->attempt($r, $lease, 'start');
 
-        return ['scan' => $scan['id'], 'agent' => $r->agent] + $lease;
+        return ['agent' => $r->agent] + $lease;
     }
 
     protected function attempt(Repository $r, array $lease, string $verb, array $body = [], int $expected = 200): TestResponse

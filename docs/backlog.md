@@ -56,9 +56,9 @@ Reste ouvert :
 Roadmap validée avec ajustements : `docs/revues/analyse-v2.md`. Critères : `docs/revues/correspondance-criteres.md`. Preuves et décisions : `docs/revues/m0.md`.
 Les phases 4 à 7 ci-dessous sont réparties dans les lots M ; elles restent ici comme liste de contrôle.
 
-## M1 — Veille et plan de maintenance : terminée, à valider
+## M1 — Veille et plan de maintenance : validée le 2 janvier 2027
 
-Cadre : ADR-029, 033, 034, 039, 043. Résultats, limites, décisions : `docs/revues/m1.md`. **M2 ne commence pas sans validation.**
+Cadre : ADR-029, 033, 034, 039, 043. Résultats, limites, décisions : `docs/revues/m1.md`.
 
 - [x] T1 Données et contrats : bundles, jetons machine, imports, déploiements, expositions, fins de support, actions, alertes
 - [x] T2 Recalcul : lecture d'un artefact d'entrée, conversion isolée, Trivy sur SBOM, matrice de couverture, noms Python
@@ -69,10 +69,44 @@ Cadre : ADR-029, 033, 034, 039, 043. Résultats, limites, décisions : `docs/rev
 - [x] T7 Fournisseurs Git : découverte paginée GitLab, GitHub en lecture, même suite de contrat
 - [x] T8 Démonstration complète, critères, limites, décisions pour M2
 
-- [ ] Qualification GitHub sur dépôts privés et par offre : attend un jeton et des dépôts de test
-- [ ] ADR-040 et politique des PR sans branche protégée : attendent une décision
-
 À prouver avant M3 : avant/après sur Laravel, archives Composer comprises.
+
+## M2 — Corrections et demandes de modification : terminée, à valider
+
+Cadre : ADR-035, 036, 037, 043. Résultats, limites, décisions : `docs/revues/m2.md`. **M3 ne commence pas sans validation.**
+
+- [x] T1 Contrats : quatre missions, politique, dérogations, publication
+- [x] T2 Résolveur isolé npm et Composer, relais de registres, délai de prudence
+- [x] T3 Préparation, vérification indépendante, réanalyse de la version candidate
+- [x] T4 Révisions, approbations, seconde personne, dérogations, arrêt d'urgence
+- [x] T5 Publicateur séparé : GitLab et GitHub, liste locale, brouillon, jamais la branche principale
+- [x] T6 Écrans pour un créateur, preuves pour un expert
+- [x] T7 Points d'intégration des droits commerciaux (ADR-044), sans licence
+- [x] T8 Démonstration, critères, limites
+
+Reste ouvert, sans bloquer la démonstration :
+
+- [ ] Qualification sur de vrais dépôts GitHub public et privé : `tests/github/README.md`, attend des accès
+- [ ] Essais avec trois à cinq créateurs : `docs/essais/createurs.md`
+- [ ] Webhooks GitHub (part restante d'AC-12) : l'hôte est relu, aucun appel entrant n'est nécessaire ; à confirmer
+- [ ] Python, après qualification de la résolution et de la comparaison des versions
+- [ ] Projets npm à plusieurs espaces de travail ; registres privés par organisation
+- [ ] Corriger un paquet indirect en mettant à jour son parent
+
+## L — Licences et commercialisation : à planifier
+
+Cadre : ADR-044, `docs/architecture/licences-impacts.md`. Après M3 et avant la première vente ; le découpage se décide avec vous. Rien n'est développé au-delà des points d'appel.
+
+- [ ] L1 Licence signée Ed25519 : format, vérification locale, import par commande, clé publique embarquée, rotation
+- [ ] L2 Droits appliqués côté serveur : fonctions, applications, agents, traitements simultanés, validité, période de grâce
+- [ ] L3 Renouvellement hors ligne : demande exportable, nouvelle licence importée, retour en arrière refusé
+- [ ] L4 Écran « Abonnement » : droits, consommation, échéance
+- [ ] L5 Outil d'émission séparé du produit ; clé privée hors ligne, jamais livrée
+- [ ] L6 SaaS : mêmes droits, alimentés par le service commercial
+- [ ] L7 Portail et facturation : étude, puis choix d'un prestataire
+- [ ] L8 Revue juridique : conditions d'audit, grâce, données de renouvellement
+
+Critères : une licence falsifiée, expirée, d'une autre installation ou plus ancienne est refusée ; aucun droit n'est contrôlé seulement dans l'interface ; une licence expirée ne supprime aucune donnée, ne masque aucune faille et ne bloque ni l'export ni l'arrêt d'urgence.
 
 ## Phase 4 — Parc et images
 

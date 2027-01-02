@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/soft1ne/appguardian/agent/internal/config"
+	"github.com/soft1ne/appguardian/agent/internal/contracts"
 	"github.com/soft1ne/appguardian/agent/internal/deps"
 	"github.com/soft1ne/appguardian/agent/internal/scan"
 )
@@ -104,8 +106,9 @@ func TestComparisonNeedsTheSameCompleteKnowledge(t *testing.T) {
 	k := &scan.Knowledge{BundleID: "b1", UpdatedAt: time.Now()}
 	before := scan.Assessment{State: "complete", Version: "1", Knowledge: k, Findings: []scan.Finding{finding("CVE-1", "a", "1"), finding("CVE-1", "a", "1"), finding("CVE-2", "b", "1")}}
 	after := scan.Assessment{State: "complete", Version: "1", Knowledge: k, Findings: []scan.Finding{finding("CVE-2", "b", "1"), finding("CVE-3", "c", "1")}}
+	after.Findings[1].FixedVersions = []string{"2"}
 	got := compare(before, after)
-	if v := got.Vulnerabilities; got.Analysis.State != "complete" || v.Before != 2 || v.After != 2 || v.Fixed[0].ID != "CVE-1" || v.Remaining[0].ID != "CVE-2" || v.Introduced[0].ID != "CVE-3" {
+	if v := got.Vulnerabilities; got.Analysis.State != "complete" || v.Before != 2 || v.After != 2 || v.Fixed[0].ID != "CVE-1" || v.Remaining[0].ID != "CVE-2" || v.Introduced[0].ID != "CVE-3" || !slices.Equal(v.Introduced[0].FixedVersions, []string{"2"}) {
 		t.Fatalf("%+v", got.Vulnerabilities)
 	}
 	after.Knowledge = &scan.Knowledge{BundleID: "b2"}
@@ -129,5 +132,16 @@ func TestBranchNames(t *testing.T) {
 		if got := Branch(Target{RemediationID: "01800000-0000-7000-8000-000000000001", Revision: 2, Package: x.name, To: x.version}); got != x.want {
 			t.Error(got)
 		}
+	}
+}
+
+// Le serveur reçoit « v3.3.7 » de Trivy ; les verrous se comparent sans préfixe.
+func TestComposerVersionPrefixIsNotADifference(t *testing.T) {
+	c := config.Config{WorkDir: t.TempDir(), Connections: map[string]config.Connection{"g": {ID: "c", Kind: config.Git, Host: "h"}}}
+	c.Security.AllowedConnections, c.Security.AllowedGitHosts = []string{"g"}, []string{"h"}
+	p, _, _, release, err := Prepare(c, contracts.Job{Parameters: []byte(`{"connection_id":"c","ecosystem":"composer","package":"twig/twig","from":["v3.3.7"],"to":"3.32.1"}`)})
+	defer release()
+	if err != nil || !slices.Equal(p.Target.From, []string{"3.3.7"}) {
+		t.Fatal(p.Target, err)
 	}
 }

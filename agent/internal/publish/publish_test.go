@@ -87,6 +87,13 @@ func newScene(t *testing.T, kind string, app bool, extra map[string]string) *sce
 	s := &scene{t: t, forge: testforge.New(t, kind, files), store: store{}}
 	conn := s.forge.Connection(connection, app)
 	conn.Targets = []config.Target{{Project: testforge.Path, Branch: "main"}}
+	s.prepare(conn, files["front/package-lock.json"], "42", s.forge.Commit, remediation)
+	return s
+}
+
+func (s *scene) prepare(conn config.Connection, lock, key, commit, id string) {
+	t := s.t
+	t.Helper()
 	s.config.Connections = map[string]config.Connection{"forge": conn}
 	s.config.Security.AllowedConnections, s.config.Security.AllowedGitHosts = []string{"forge"}, []string{conn.Host}
 	s.config.WorkDir, s.config.Sandbox.HelperMemoryBytes, s.config.Registries = t.TempDir(), 768<<20, deps.PublicRegistries
@@ -96,11 +103,11 @@ func newScene(t *testing.T, kind string, app bool, extra map[string]string) *sce
 		t.Fatal(err)
 	}
 	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_ = json.NewEncoder(w).Encode(sandbox.Resolved{State: sandbox.Solved, Lock: []byte(fixedLock(files["front/package-lock.json"]))})
+		_ = json.NewEncoder(w).Encode(sandbox.Resolved{State: sandbox.Solved, Lock: []byte(fixedLock(lock))})
 	})}
 	go func() { _ = server.Serve(l) }()
 	t.Cleanup(func() { _ = server.Close() })
-	s.params = map[string]any{"connection_id": connection, "locator": map[string]any{"project_key": "42", "commit": s.forge.Commit, "ref": "refs/heads/main"}, "remediation_id": remediation, "revision": 1,
+	s.params = map[string]any{"connection_id": connection, "locator": map[string]any{"project_key": key, "commit": commit, "ref": "refs/heads/main"}, "remediation_id": id, "revision": 1,
 		"ecosystem": "npm", "package": "lodash", "from": []string{"4.17.20"}, "to": "4.17.21"}
 	var out struct {
 		Outcome  string
@@ -120,7 +127,6 @@ func newScene(t *testing.T, kind string, app bool, extra map[string]string) *sce
 	}
 	s.params["content_digest"] = out.Proposal.Digest
 	s.announce()
-	return s
 }
 
 func (s *scene) announce() {

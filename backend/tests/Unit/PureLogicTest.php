@@ -114,6 +114,18 @@ final class PureLogicTest extends TestCase
         }
     }
 
+    public function test_target_version_ignores_bounds_already_passed_and_respects_branches(): void
+    {
+        $to = fn (string $from, string ...$fixes): array => array_slice(array_values(Versions::target([$from], array_map(fn (string $f) => preg_split('/,\s*/', $f), $fixes))), 0, 2);
+        // Avis réels de twig/twig : les bornes 2.0.0 et 3.0.0 ferment des plages antérieures.
+        self::assertSame(['3.32.1', true], $to('v3.3.7', '3.26.0', '2.0.0, 3.0.0, 3.26.0', '3.11.1, 3.14.0, 1.44.8, 2.16.1', '2.0.0, 3.0.0, 3.32.1', '3.31.0, 2.0.0, 3.0.0'));
+        self::assertSame(['4.1.10', true], $to('4.1.3', '4.2.5, 4.1.10, 3.2.20'));
+        self::assertSame(['4.2.5', true], $to('4.1.3', '4.2.5, 4.1.10', '4.2.0'));
+        self::assertSame(['8.0.1', true], $to('7.5.0', '7.15.2, 8.0.1', '8.0.0'));
+        self::assertSame(['0.2.4', true], $to('0.0.8', '1.2.6, 0.2.4'));
+        self::assertSame([null, false], $to('3.3.7', '2.0.0, 3.0.0'));
+    }
+
     public function test_target_version_reads_a_simple_lower_bound_and_never_guesses_a_range(): void
     {
         $target = fn (array ...$fixes): array => Versions::target(['4.17.15'], $fixes);

@@ -12,6 +12,7 @@ use App\Domain\Identity\Role;
 use App\Domain\Inventory\ConnectionRegistry;
 use App\Domain\Jobs\JobCancellation;
 use App\Domain\Jobs\JobFactory;
+use App\Domain\Maintenance\Versions;
 use App\Domain\Tenancy\TenantContext;
 use App\Support\Problem;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -48,6 +49,7 @@ final class Workflow
         $source = array_find(Sources::of($action), fn (object $s) => $s->resource_id === $resourceId)
             ?? throw Problem::conflict('NOT_CORRECTABLE', 'Ce problème ne peut pas être corrigé automatiquement dans ce dépôt');
         $target = json_decode($action->target);
+        [$target->to, $target->major] = $this->beyondKnownFaults($action->application_id, $target->ecosystem, $target->name, json_decode($source->versions), $target->to, $target->major);
         $this->assertMajor($target->major);
         $id = (string) Str::uuid7();
         try {
@@ -85,6 +87,7 @@ final class Workflow
         $target = json_decode(DB::table('maintenance_actions')->where('application_id', $r->application_id)->where('action_key', "package:{$r->ecosystem}:{$r->package}")->where('status', 'open')->value('target') ?? 'null');
         $to = $target->to ?? $r->to_version;
         $major = $target === null ? $r->major : $target->major;
+        [$to, $major] = $this->beyondKnownFaults($r->application_id, $r->ecosystem, $r->package, json_decode($source->versions), $to, $major);
         $this->assertMajor($major);
         try {
             DB::update("UPDATE remediations SET status = 'preparing', reason = NULL, reason_subject = NULL, revision = revision + 1, to_version = ?, major = ?, branch = NULL, branch_commit = NULL, request_number = NULL, request_state = NULL,
@@ -94,6 +97,31 @@ final class Workflow
         }
         $this->start($id, $r->revision + 1, $source, $r->ecosystem, $r->package, json_decode($source->versions), $to);
         $this->audit->user('remediations.revised', 'remediation', $id, ['revision' => $r->revision + 1]);
+    }
+
+    /**
+     * Le plan ne connaît que les failles des versions utilisées. Si une vérification a montré que la version visée en apporte une autre,
+     * viser la version qui corrige aussi celle-là, sauf dérogation accordée pour la version visée.
+     *
+     * @param  list<string>  $from
+     * @return array{string, ?bool}
+     */
+    private function beyondKnownFaults(string $applicationId, string $ecosystem, string $package, array $from, string $to, ?bool $major): array
+    {
+        $rows = DB::select("SELECT DISTINCT x->>'version' AS version, x->>'id' AS id, x->'fixed_versions' AS fixes FROM remediations r JOIN remediation_revisions v ON v.organization_id = r.organization_id AND v.remediation_id = r.id,
+            jsonb_array_elements(v.vulnerabilities->'introduced') x WHERE r.application_id = ? AND r.ecosystem = ? AND r.package = ? AND x->>'package' = r.package AND jsonb_exists(x, 'fixed_versions') ORDER BY 1, 2", [$applicationId, $ecosystem, $package]);
+        $waived = array_column(array_filter($this->policy->exceptions($ecosystem), fn (object $e) => $e->rule === 'introduced_vulnerability' && $e->package === $package), 'version');
+        $start = $to;
+        while (! in_array(ltrim($to, 'v'), $waived, true)) {
+            $fixes = array_map(fn (object $x) => json_decode($x->fixes), array_values(array_filter($rows, fn (object $x) => ltrim($x->version, 'v') === ltrim($to, 'v'))));
+            $next = Versions::target([$to], $fixes)['to']; // toujours plus haute, sinon null
+            if ($next === null) {
+                break;
+            }
+            $to = $next;
+        }
+
+        return [$to, $to === $start ? $major : array_any($from, fn (string $v) => Versions::major($v) !== Versions::major($to))];
     }
 
     public function decide(string $id, int $revision, string $digest, string $decision, ?string $comment): void
@@ -201,7 +229,19 @@ final class Workflow
             "remediation-verify:{$v->id}", applicationId: $r->application_id, resourceId: $r->resource_id, capability: ConnectionRegistry::capability($v->connection_id));
     }
 
-    public function observe(object $r, object $v, string $poolId): string
+    /** Demande une lecture de l'hôte Git. La correction est verrouillée par l'appelant. */
+    public function observeNow(object $r): void
+    {
+        $v = $this->revision($r);
+        try {
+            $job = $this->observe($r, $v, DB::table('connections')->where('id', $v->connection_id)->value('pool_id'));
+        } catch (Problem) { // pool modifié depuis : l'incertitude reste visible jusqu'à ce que l'observation soit de nouveau permise
+            $job = null;
+        }
+        DB::update('UPDATE remediations SET observe_job_id = ?, next_observe_at = clock_timestamp() + make_interval(mins => ?) WHERE id = ?', [$job, (int) config('guardian.remediation.observe_minutes'), $r->id]);
+    }
+
+    private function observe(object $r, object $v, string $poolId): string
     {
         return $this->jobs->create($poolId, 'change.observe', (object) [
             'connection_id' => $v->connection_id, 'locator' => (object) ['project_key' => $v->project_key, 'ref' => $v->target_ref], 'remediation_id' => $r->id, 'revision' => (int) $r->revision, 'package' => $r->package, 'to' => $r->to_version,

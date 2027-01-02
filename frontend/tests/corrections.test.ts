@@ -113,7 +113,7 @@ describe('correction', () => {
     const w = await show({ status: 'merged', deployment: 'unknown' });
     expect(w.get('[data-testid=deployment]').text()).toContain('Inconnue');
     expect(w.findAll('[data-step=Done]')).toHaveLength(4);
-    expect(w.get('[data-step=Current]').text()).toContain('En ligne');
+    expect(w.get('[data-step=Current]').text()).toContain('Mise en ligne');
   });
   it('donne les preuves complètes à l\'expert', async () => {
     const w = await show({ publication: { ...correction.publication, branch: 'appguardian/lodash-4-17-21-x-r2', commit: 'c'.repeat(40), number: 7 }, review_url: 'https://gitlab.example.test/equipe/portail/-/merge_requests/7' });

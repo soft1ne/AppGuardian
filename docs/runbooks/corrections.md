@@ -73,11 +73,14 @@ Les missions en attente sont annulées, celles en cours s'arrêtent avant leur p
 | `version_absent`, `version_date_unknown` | Le registre ou le miroir n'a pas la version, ou pas sa date |
 | `registry_unavailable` | Registre injoignable : voir le journal du relais |
 | `analysis_unknown` | Base de vulnérabilités périmée, ou analyse incomplète : sans preuve, pas de verdict |
-| `introduced_failed` | La nouvelle version apporte une faille : choisir une autre version |
+| `introduced_failed` | La version visée apporte une autre faille. Refaire la correction : la version qui corrige aussi celle-là est visée, si elle est connue |
+| `blocked_by_parent` | Un autre paquet impose l'ancienne version : le mettre à jour d'abord |
 | `install_scripts_failed` | Un paquet ajouté exécuterait un script : dérogation requise |
 | `base_changed` | La branche a avancé. L'analyse est relancée ; refaire ensuite la correction |
 | `branch_conflict` | Une branche du même nom existe avec un autre contenu. Elle n'est jamais écrasée |
 | Publication « à confirmer » | Issue inconnue : l'agent relit l'hôte Git toutes les 15 minutes (`GUARDIAN_OBSERVE_MINUTES`) |
-| `local_policy_denied` | Dépôt, branche ou protection refusés par `publisher.yaml` |
+| `target_forbidden`, `local_policy_denied` | Dépôt, branche ou protection refusés par `publisher.yaml`. Rien n'a été écrit |
+| `RESOLVER_MISSING` | Aucun agent en service n'a le résolveur, le lanceur et cette connexion |
+| `CORRECTIONS_NOT_ALLOWED` | Le pool n'autorise pas les corrections : page Agents, « Autoriser les corrections » |
 
 « Vérifiée » porte sur les dépendances. Le fonctionnement de l'application n'est pas testé : le risque de régression n'est pas évalué.

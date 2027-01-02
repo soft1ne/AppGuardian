@@ -53,7 +53,7 @@ final class Versions
         $to = $highest;
         // Chaque tour élève la cible jusqu'à la première version qui corrige le problème encore présent ; elle ne redescend jamais.
         for ($i = 0; $i < 200; $i++) {
-            $open = array_find($known, fn (array $fix) => ! self::fixed($to, $fix, $to === $highest));
+            $open = array_find($known, fn (array $fix) => ! self::fixed($to, $fix, $highest));
             if ($open === null) {
                 break;
             }
@@ -74,16 +74,25 @@ final class Versions
 
     /**
      * « 1.2.5, 2.0.3 » : 2.0.1 n'est pas corrigée, bien que supérieure à 1.2.5.
+     * « 2.0.0, 3.0.0, 3.32.1 » depuis 3.3.7 : seule 3.32.1 compte, les autres bornes sont déjà dépassées.
      *
      * @param  list<string>  $fix
      */
-    private static function fixed(string $version, array $fix, bool $initial): bool
+    private static function fixed(string $version, array $fix, string $used): bool
     {
-        if ($initial) {
+        if ($version === $used) {
             return false; // la version utilisée est signalée : elle n'est pas corrigée, quoi que dise la comparaison
         }
-        $branch = array_values(array_filter($fix, fn (string $f) => self::major($f) === self::major($version)));
+        $ahead = array_values(array_filter($fix, fn (string $f) => self::compare($f, $used) > 0));
+        $minor = fn (string $v): string => implode('.', array_slice(explode('.', ltrim($v, 'v').'.0'), 0, 2));
+        // Une correction de la même branche mineure décide. Sinon il faut dépasser toutes celles de la même version majeure.
+        foreach ([$minor, self::major(...)] as $branchOf) {
+            $branch = array_filter($ahead, fn (string $f) => $branchOf($f) === $branchOf($version));
+            if ($branch !== []) {
+                return array_all($branch, fn (string $f) => self::compare($version, $f) >= 0);
+            }
+        }
 
-        return array_any($branch === [] ? $fix : $branch, fn (string $f) => self::compare($version, $f) >= 0);
+        return array_any($ahead, fn (string $f) => self::compare($version, $f) >= 0);
     }
 }

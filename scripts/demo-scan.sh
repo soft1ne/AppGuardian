@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Démonstrations avec scanners réels dans gVisor. Root, RUNSC et TRIVY_DB_DIR requis (voir test-sandbox.sh).
-# scan : analyse d'un dépôt (phase 3). maintenance : plan de maintenance, CI, veille (M1).
+# scan : analyse d'un dépôt (phase 3). maintenance : plan de maintenance, CI, veille (M1). remediation : corrections npm et Composer (M2).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd); DEMO=${1:-scan}; shift || true
 [ -f "$ROOT/tests/e2e/$DEMO.mjs" ] || { echo "démonstration inconnue : $DEMO" >&2; exit 1; }
@@ -31,5 +31,14 @@ PY
   "$W/guardian-bundle" keygen --key-id synthetic --private "$W/bundles/key" > "$W/bundles/keys.json"
   n=0; for db in hier trivy; do n=$((n + 1)); "$W/guardian-bundle" build --key-id synthetic --private "$W/bundles/key" --sequence $n --catalogue "$W/bundles/catalogue.json" --trivy-db "$W/$db/db" --out "$W/bundles/$n.tar" & done; wait
   rm -rf "$W/hier" "$W/trivy"; chmod 755 "$W/bundles"; chmod 644 "$W"/bundles/*.{json,tar}
+fi
+if [ "$DEMO" = remediation ]; then
+  "$ROOT/deploy/scripts/export-runtimes.sh" "$W/runtimes"
+  (cd "$ROOT/agent" && CGO_ENABLED=0 go build -o "$W/guardian-relay" ./cmd/guardian-relay)
+  # Miroir interne : vrais documents des registres publics, pris maintenant ; la démonstration n'a ensuite plus accès à Internet.
+  mkdir -p "$W/mirror"; get() { curl -fsSL --retry 3 --create-dirs -o "$W/mirror/$1" "$2"; }
+  for p in lodash mkdirp minimist; do get "npm/$p" "https://registry.npmjs.org/$p" & done
+  for p in guzzlehttp/{guzzle,promises,psr7} psr/{http-client,http-factory,http-message} ralouphie/getallheaders symfony/{deprecation-contracts,polyfill-ctype,polyfill-mbstring,polyfill-php80,polyfill-php81} twig/twig; do get "composer/p2/$p.json" "https://repo.packagist.org/p2/$p.json" & done
+  wait; [ "$(find "$W/mirror" -type f | wc -l)" = 16 ] || { echo "miroir incomplet" >&2; exit 1; }
 fi
 cd "$ROOT/tests/e2e"; GUARDIAN_DEMO_DIR=$W GUARDIAN_DEMO_RUNSC=$W/gvisor/$(basename "$RUNSC") node "$DEMO.mjs" "$@"

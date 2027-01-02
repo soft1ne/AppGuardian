@@ -1963,6 +1963,7 @@ export interface components {
             severity: components["schemas"]["Severity"];
             package: string;
             version: string;
+            fixed_versions?: string[];
         };
         RemediationCheck: {
             /** @enum {string} */

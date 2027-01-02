@@ -1,6 +1,6 @@
 # Lire un dépôt GitHub
 
-Lecture seule. Rien n'est écrit sur GitHub en M1.
+Lecture seule. Pour proposer des corrections, un composant séparé et un autre accès : `corrections.md` et `../exploitation/github-app.md`.
 
 1. Page Connexions : choisir « GitHub », garder `https://github.com`.
 2. Dépôt **privé** : créer un *fine-grained token* limité aux dépôts voulus, avec le seul droit *Contents : Read-only*. Le placer dans le fichier indiqué, sur l'agent.

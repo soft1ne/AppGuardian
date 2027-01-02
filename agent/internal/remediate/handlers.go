@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/soft1ne/appguardian/agent/internal/config"
 	"github.com/soft1ne/appguardian/agent/internal/contracts"
@@ -46,6 +47,9 @@ func Prepare(c config.Config, job contracts.Job) (p Parameters, conn config.Conn
 	release = func() {}
 	if err = json.Unmarshal(job.Parameters, &p); err != nil {
 		return
+	}
+	for i, v := range p.Target.From { // Composer écrit « v3.3.7 » là où les verrous lus ici donnent « 3.3.7 »
+		p.Target.From[i] = strings.TrimPrefix(v, "v")
 	}
 	var ok bool
 	if conn, ok = c.Connection(p.ConnectionID); !ok {

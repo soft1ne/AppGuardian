@@ -6,8 +6,22 @@ Le simulateur des autres tests ne prouve rien sur GitLab lui-même. Ces tests s'
 GITLAB_URL=https://gitlab.lab.test GITLAB_CA=ca.pem LAB_ROOT_TOKEN_FILE=root.token tests/gitlab/run.sh
 ```
 
-`seed.sh` crée un groupe, deux dépôts SYNTHETIC (verrous npm et Composer, vrai objet LFS, sous-module, 31 branches), un groupe de 120 projets et sept jetons aux droits différents.
+`seed.sh` crée un groupe, trois dépôts SYNTHETIC (verrous npm et Composer, vrai objet LFS, sous-module, 31 branches), un groupe de 120 projets et neuf jetons aux droits différents.
 Avec `LAB_DIR`, `GITLAB_URL` et `GITLAB_CA`, `scripts/test-sandbox.sh` rejoue l'analyse avec les vrais gVisor, Trivy, Syft et Gitleaks.
+
+## Corrections et demandes de modification (M2)
+
+Publication seule, avec le dépôt `correction` et son jeton de publicateur (rôle Developer, `read_api` et `write_repository`) :
+
+```bash
+cd agent && PUBLISH_PROVIDER=gitlab PUBLISH_HOST=gitlab.lab.test:8929 PUBLISH_REPOSITORY=groupe/correction PUBLISH_CA=ca.pem PUBLISH_CREDENTIAL_FILE=$LAB_DIR/tokens/fix-publish go test -count=1 -tags publish -run TestRealPublication -v ./internal/publish
+```
+
+Démonstration complète sur ce GitLab : un dossier contenant `root.token`, `ca.pem` et `demo.json` (`{"url": "https://gitlab.lab.test:8929", "container": "nom-du-conteneur"}`). Elle crée son propre groupe ; le jeton root n'y joue que la personne qui écrit et fusionne.
+
+```bash
+GUARDIAN_DEMO_GITLAB=/chemin/du/dossier scripts/demo-scan.sh remediation
+```
 
 ## Versions qualifiées
 

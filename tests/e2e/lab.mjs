@@ -6,13 +6,14 @@ import { connect } from 'node:net';
 import { basename, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { startGitLab } from './gitlab.mjs';
+import { realGitLab } from './gitlab-real.mjs';
 import { startRelay } from './smtp.mjs';
 
 export const root = resolve(import.meta.dirname, '../..');
 // Chaque démonstration a son projet, ses ports et son dossier : elles peuvent tourner en même temps.
 export const name = basename(process.argv[1], '.mjs');
-export const port = { scan: 18084, maintenance: 18086 }[name];
-export const gitPort = { scan: 18443, maintenance: 18445 }[name];
+export const port = { scan: 18084, maintenance: 18086, remediation: 18088 }[name];
+const simulatedPort = { scan: 18443, maintenance: 18445, remediation: 18447 }[name];
 export const work = `${root}/.cache/${name}`;
 export const demo = process.env.GUARDIAN_DEMO_DIR;
 export const origin = `http://127.0.0.1:${port}`;
@@ -21,10 +22,15 @@ export const password = `SYNTHETIC-${crypto.randomUUID()}`;
 export const hex = () => crypto.randomUUID().replaceAll('-', '');
 // Canaris assemblés à l'exécution : aucune valeur ressemblant à un secret dans le dépôt.
 export const canary = `glpat-${hex().slice(0, 20)}`;
-export const gitToken = `SYNTHETIC-lecture-${hex()}`;
-export const gitHost = 'gitlab.synthetic.test';
+// GUARDIAN_DEMO_GITLAB=dossier : la démonstration des corrections passe par un vrai GitLab jetable (tests/gitlab/README.md).
+const real = name === 'remediation' && process.env.GUARDIAN_DEMO_GITLAB ? realGitLab(process.env.GUARDIAN_DEMO_GITLAB) : null;
+export let gitToken = `SYNTHETIC-lecture-${hex()}`;
+export let writeToken = `SYNTHETIC-ecriture-${hex()}`;
+export const gitHost = real?.host ?? 'gitlab.synthetic.test';
+export const gitPort = real?.port ?? simulatedPort;
+let gitAddress;
 export const versions = Object.fromEntries(readFileSync(`${root}/versions.lock`, 'utf8').split('\n').filter((l) => /^[A-Z]/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
-export const env = { ...process.env, ...versions, GUARDIAN_BIND: `127.0.0.1:${port}`, GUARDIAN_URL: origin, GUARDIAN_SECRETS_DIR: `${work}/secrets`, GUARDIAN_INSTALLATION: name, GUARDIAN_LEASE_SECONDS: '20', GUARDIAN_RETRY_DELAYS: '1,1', GUARDIAN_RETRY_JITTER: '0', GUARDIAN_OUTBOX_REDISPATCH: '20' };
+export const env = { ...process.env, ...versions, GUARDIAN_BIND: `127.0.0.1:${port}`, GUARDIAN_URL: origin, GUARDIAN_SECRETS_DIR: `${work}/secrets`, GUARDIAN_INSTALLATION: name, GUARDIAN_LEASE_SECONDS: '20', GUARDIAN_RETRY_DELAYS: '1,1', GUARDIAN_RETRY_JITTER: '0', GUARDIAN_OUTBOX_REDISPATCH: '20', GUARDIAN_OBSERVE_MINUTES: '1' };
 export const exec = (cmd, args, { input, check = true } = {}) => {
   const r = spawnSync(cmd, args, { env, input, encoding: 'utf8', maxBuffer: 256 << 20 });
   if (check && r.status !== 0) throw new Error(`${cmd} ${args.slice(0, 6).join(' ')} → ${r.status}\n${r.stdout}${r.stderr}`);
@@ -70,23 +76,39 @@ export async function stopLauncher() {
 // --- agents
 export const agents = new Set();
 export const gateway = () => exec('docker', ['network', 'inspect', 'bridge', '-f', '{{(index .IPAM.Config 0).Gateway}}']).stdout;
-export function configure(name, snippet, projects, extra = '') {
+export function configure(name, snippet, projects, extra = '', { types = ['connection.verify', 'repository.scan', 'sbom.rescan'], tail = '' } = {}) {
   const dir = `${work}/${name}`;
   mkdirSync(dir, { recursive: true });
   // Le bloc « security » copié de l'interface est complété par les seuls réglages propres à l'hôte.
-  const config = snippet.replace('security:\n', `security:\n  allowed_job_types: [connection.verify, repository.scan, sbom.rescan]\n${extra}`).replace('projects: [groupe/projet]', `projects: [${projects}]\n    ca_file: /etc/guardian/gitlab-ca.pem`);
-  writeFileSync(`${dir}/agent.yaml`, `server_url: http://web:8080\nallow_insecure_http: true\nagent_name: ${name}\ntoken_file: /var/lib/guardian-agent/token\nconcurrency: 2\nshutdown_grace: 5s\nnetwork: {offline: true}\nsandbox: {socket: /run/guardian-sandbox/scan.sock}\n${config}\n`);
-  writeFileSync(`${dir}/gitlab_read_token`, `${gitToken}\n`);
-  copyFileSync(`${work}/gitlab/ca.pem`, `${dir}/gitlab-ca.pem`);
+  const config = snippet.replace('security:\n', `security:\n  allowed_job_types: [${types.join(', ')}]\n${extra}`).replace('projects: [groupe/projet]', `projects: [${projects}]\n    ca_file: /etc/guardian/gitlab-ca.pem`);
+  writeFileSync(`${dir}/agent.yaml`, `server_url: http://web:8080\nallow_insecure_http: true\nagent_name: ${name}\ntoken_file: /var/lib/guardian-agent/token\nconcurrency: 2\nshutdown_grace: 5s\nnetwork: {offline: true}\nsandbox: {socket: /run/guardian-sandbox/scan.sock}\n${config}\n${tail}`);
+  secure(dir, gitToken);
+}
+function secure(dir, token) {
+  writeFileSync(`${dir}/gitlab_read_token`, `${token}\n`);
+  copyFileSync(gitlab.ca, `${dir}/gitlab-ca.pem`);
   for (const f of ['agent.yaml', 'gitlab_read_token', 'gitlab-ca.pem']) { exec('chown', ['10001:10001', `${dir}/${f}`]); chmodSync(`${dir}/${f}`, 0o400); }
 }
-export const agentArgs = (name) => ['--network', `${project}_edge`, '--add-host', `${gitHost}:${gateway()}`, '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--memory', '2g', '--pids-limit', '256',
-  '-v', `${work}/${name}/agent.yaml:/etc/guardian/agent.yaml:ro`, '-v', `${work}/${name}/gitlab-ca.pem:/etc/guardian/gitlab-ca.pem:ro`, '-v', `${work}/${name}/gitlab_read_token:/run/secrets/gitlab_read_token:ro`, '-v', `${socketDir}:/run/guardian-sandbox:ro`, '-v', `${project}-${name}:/var/lib/guardian-agent`];
+/** Publicateur : autre programme, autre jeton, autre configuration, autre pool. */
+const publishers = new Set();
+const remediation = name === 'remediation';
+export function configurePublisher(name, { connection, id, targets }) {
+  const dir = `${work}/${name}`;
+  mkdirSync(dir, { recursive: true });
+  rmSync(`${dir}/agent.yaml`, { force: true });
+  publishers.add(name);
+  writeFileSync(`${dir}/agent.yaml`, `server_url: http://web:8080\nallow_insecure_http: true\nagent_name: ${name}\ntoken_file: /var/lib/guardian-agent/token\nconcurrency: 1\nshutdown_grace: 5s\nsecurity:\n  allowed_job_types: [change.publish]\n  allow_repository_write: true\n  allowed_connections: [${connection}]\n  allowed_git_hosts: ["${gitHost}:${gitPort}"]\nconnections:\n  ${connection}:\n    id: ${id}\n    kind: git\n    provider: gitlab\n    host: "${gitHost}:${gitPort}"\n    ca_file: /etc/guardian/gitlab-ca.pem\n    publish_targets: [{project: ${targets}, branch: main}]\ncredentials:\n  ${connection}: /run/secrets/gitlab_read_token\n`);
+  for (const f of ['gitlab_read_token', 'gitlab-ca.pem']) rmSync(`${dir}/${f}`, { force: true });
+  secure(dir, writeToken);
+}
+const image = (name) => `appguardian/${publishers.has(name) ? 'publisher' : 'agent'}:demo`;
+export const agentArgs = (name) => ['--network', `${project}_edge`, '--add-host', `${gitHost}:${gitAddress}`, '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--memory', '2g', '--pids-limit', '256',
+  '-v', `${work}/${name}/agent.yaml:/etc/guardian/${publishers.has(name) ? 'publisher' : 'agent'}.yaml:ro`, '-v', `${work}/${name}/gitlab-ca.pem:/etc/guardian/gitlab-ca.pem:ro`, '-v', `${work}/${name}/gitlab_read_token:/run/secrets/gitlab_read_token:ro`, ...(publishers.has(name) ? [] : ['-v', `${socketDir}:/run/guardian-sandbox:ro`]), ...(remediation && !publishers.has(name) ? ['-v', `${demo}/resolver:/run/guardian-resolver:ro`] : []), '-v', `${project}-${name}:/var/lib/guardian-agent`];
 export function enroll(name, token) {
   agents.add(name);
-  exec('docker', ['run', '--rm', '-i', ...agentArgs(name), 'appguardian/agent:demo', 'enroll'], { input: `${token}\n` });
+  exec('docker', ['run', '--rm', '-i', ...agentArgs(name), image(name), 'enroll'], { input: `${token}\n` });
 }
-export const start = (name) => exec('docker', ['run', '-d', '--name', `${project}-${name}`, ...agentArgs(name), 'appguardian/agent:demo']);
+export const start = (name) => exec('docker', ['run', '-d', '--name', `${project}-${name}`, ...agentArgs(name), image(name)]);
 export const machine = async (token, path, body) => {
   const r = await fetch(`${origin}/api/v1/agents/${path}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
   const text = await r.text();
@@ -159,9 +181,12 @@ export async function boot(repositories, database = 'trivy', { mail = false } = 
     Object.assign(env, { GUARDIAN_MAIL_NETWORK: network, GUARDIAN_MAIL_FROM: 'appguardian@synthetic.test' });
     overlays.push('-f', `${root}/deploy/compose.mail.yaml`);
   }
-  gitlab = await startGitLab({ work: `${work}/gitlab`, host: gitHost, port: gitPort, address: gateway(), token: gitToken });
-  const commits = repositories.map((r) => gitlab.commit(...r));
+  gitlab = real ?? await startGitLab({ work: `${work}/gitlab`, host: gitHost, port: gitPort, address: gateway(), token: gitToken, writeToken });
+  const commits = [];
+  for (const r of repositories) commits.push(await gitlab.commit(...r));
+  if (real) ({ read: gitToken, write: writeToken } = await real.tokens());
   compose(['up', '-d', '--wait', '--wait-timeout', '120']); // synchrone : jamais pendant une attente
+  gitAddress = real ? real.attach(`${project}_edge`) : gateway();
   await startLauncher(database);
   const seed = compose(['run', '--rm', '-T', '-e', `GUARDIAN_DEMO_PASSWORD=${password}`, 'horizon', 'php', 'artisan', 'db:seed', '--class=DemoSeeder', '--force']).out;
   const tenant = (slug) => { const m = seed.match(new RegExp(`${slug} organization=(\\S+) pool=(\\S+)`)); return { org: m[1], pool: m[2] }; };
