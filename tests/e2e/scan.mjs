@@ -1,155 +1,11 @@
-// Démonstration de la phase 3, de l'interface aux scanners réels. Lancer par scripts/demo-scan.sh. Données SYNTHETIC.
-// Réels : navigateur, serveur, agents en conteneur, Git sur TLS, gVisor, Trivy, Syft, Gitleaks. Simulée : l'API GitLab (gitlab.mjs).
-import { spawn, spawnSync } from 'node:child_process';
+// Démonstration de la phase 3, de l'interface aux scanners réels. Lancer par scripts/demo-scan.sh. Banc et limites : lab.mjs.
 import { createHash } from 'node:crypto';
-import { chmodSync, copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { connect } from 'node:net';
-import { resolve } from 'node:path';
-import { chromium } from 'playwright';
-import { startGitLab } from './gitlab.mjs';
+import { act, agentLogs, agents, all, artisan, big, boot, call, canary, compose, configure, demo, enroll, exec, gitHost, gitPort, gitToken, gitlab, hex, launcherOutput, machine, name, ok, open, origin, password, port, portail, problems, project, run, shot, sql, start, startLauncher, stopLauncher, until, work } from './lab.mjs';
 
-const root = resolve(import.meta.dirname, '../..');
-const work = `${root}/.cache/scan`;
-const demo = process.env.GUARDIAN_DEMO_DIR;
-const origin = 'http://127.0.0.1:18084';
-const project = 'guardian-scan';
-const password = `SYNTHETIC-${crypto.randomUUID()}`;
-const hex = () => crypto.randomUUID().replaceAll('-', '');
-// Canaris assemblés à l'exécution : aucune valeur ressemblant à un secret dans le dépôt.
-const canary = `glpat-${hex().slice(0, 20)}`;
-const gitToken = `SYNTHETIC-lecture-${hex()}`;
-const gitHost = 'gitlab.synthetic.test';
-const versions = Object.fromEntries(readFileSync(`${root}/versions.lock`, 'utf8').split('\n').filter((l) => /^[A-Z]/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
-const env = { ...process.env, ...versions, GUARDIAN_BIND: '127.0.0.1:18084', GUARDIAN_URL: origin, GUARDIAN_SECRETS_DIR: `${work}/secrets`, GUARDIAN_INSTALLATION: 'scan', GUARDIAN_LEASE_SECONDS: '20', GUARDIAN_RETRY_DELAYS: '1,1', GUARDIAN_RETRY_JITTER: '0', GUARDIAN_OUTBOX_REDISPATCH: '20' };
-const exec = (cmd, args, { input, check = true } = {}) => {
-  const r = spawnSync(cmd, args, { env, input, encoding: 'utf8', maxBuffer: 256 << 20 });
-  if (check && r.status !== 0) throw new Error(`${cmd} ${args.slice(0, 6).join(' ')} → ${r.status}\n${r.stdout}${r.stderr}`);
-  return { status: r.status, out: r.stdout + r.stderr, stdout: r.stdout.trim() };
-};
-const compose = (args, options) => exec('docker', ['compose', '-p', project, '-f', `${root}/deploy/compose.yaml`, '-f', `${root}/deploy/compose.dev.yaml`, ...args], options);
-const sql = (query) => compose(['exec', '-T', 'db', 'psql', '-qtAX', '-v', 'ON_ERROR_STOP=1', '-U', 'guardian_bootstrap', '-d', 'guardian'], { input: query }).stdout;
-const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
-const started = Date.now();
-let checks = 0;
-const ok = (condition, label) => {
-  if (!condition) throw new Error(`ÉCHEC : ${label}`);
-  checks++;
-  console.log(`[${((Date.now() - started) / 1000).toFixed(0).padStart(3)} s] OK ${label}`);
-};
-const until = async (label, probe, seconds = 60) => {
-  for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(400)) { const value = await probe(); if (value) return value; }
-  throw new Error(`ÉCHEC (délai) : ${label}`);
-};
-
-// --- lanceur de scanners : service de l'hôte
-let launcher;
-let launcherLog = '';
-const socketDir = `${demo}/run`;
-async function startLauncher(database, maxAge = '8760h') {
-  writeFileSync(`${demo}/sandbox.yaml`, `socket: ${socketDir}/scan.sock\nagent_uid: 10001\nrunsc: ${process.env.GUARDIAN_DEMO_RUNSC}\ntools_dir: ${demo}/tools\ntrivy_db_dir: ${demo}/${database}\nstate_dir: ${demo}/state\nmax_db_age: ${maxAge}\nconcurrency: 2\n`, { mode: 0o600 });
-  launcher = spawn(`${demo}/guardian-sandbox`, ['serve', '--config', `${demo}/sandbox.yaml`], { stdio: ['ignore', 'ignore', 'pipe'] });
-  const process_ = launcher;
-  launcher.stderr.on('data', (d) => { launcherLog += d; });
-  await until('lanceur prêt', async () => {
-    if (process_.exitCode !== null) throw new Error(`lanceur arrêté : ${launcherLog.slice(-2000)}`);
-    return new Promise((r) => { const s = connect(`${socketDir}/scan.sock`, () => { s.destroy(); r(true); }); s.on('error', () => r(false)); });
-  }, 60);
-}
-async function stopLauncher() {
-  if (!launcher || launcher.exitCode !== null) return;
-  const done = new Promise((r) => launcher.once('exit', r));
-  launcher.kill('SIGTERM');
-  await done;
-}
-
-// --- agents
-const agents = new Set();
-let agentLogs = '';
-const gateway = () => exec('docker', ['network', 'inspect', 'bridge', '-f', '{{(index .IPAM.Config 0).Gateway}}']).stdout;
-function configure(name, snippet, projects, extra = '') {
-  const dir = `${work}/${name}`;
-  mkdirSync(dir, { recursive: true });
-  // Le bloc « security » copié de l'interface est complété par les seuls réglages propres à l'hôte.
-  const config = snippet.replace('security:\n', `security:\n  allowed_job_types: [connection.verify, repository.scan]\n${extra}`).replace('projects: [groupe/projet]', `projects: [${projects}]\n    ca_file: /etc/guardian/gitlab-ca.pem`);
-  writeFileSync(`${dir}/agent.yaml`, `server_url: http://web:8080\nallow_insecure_http: true\nagent_name: ${name}\ntoken_file: /var/lib/guardian-agent/token\nconcurrency: 2\nshutdown_grace: 5s\nnetwork: {offline: true}\nsandbox: {socket: /run/guardian-sandbox/scan.sock}\n${config}\n`);
-  writeFileSync(`${dir}/gitlab_read_token`, `${gitToken}\n`);
-  copyFileSync(`${work}/gitlab/ca.pem`, `${dir}/gitlab-ca.pem`);
-  for (const f of ['agent.yaml', 'gitlab_read_token', 'gitlab-ca.pem']) { exec('chown', ['10001:10001', `${dir}/${f}`]); chmodSync(`${dir}/${f}`, 0o400); }
-}
-const agentArgs = (name) => ['--network', `${project}_edge`, '--add-host', `${gitHost}:${gateway()}`, '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--memory', '2g', '--pids-limit', '256',
-  '-v', `${work}/${name}/agent.yaml:/etc/guardian/agent.yaml:ro`, '-v', `${work}/${name}/gitlab-ca.pem:/etc/guardian/gitlab-ca.pem:ro`, '-v', `${work}/${name}/gitlab_read_token:/run/secrets/gitlab_read_token:ro`, '-v', `${socketDir}:/run/guardian-sandbox:ro`, '-v', `${project}-${name}:/var/lib/guardian-agent`];
-function enroll(name, token) {
-  agents.add(name);
-  exec('docker', ['run', '--rm', '-i', ...agentArgs(name), 'appguardian/agent:demo', 'enroll'], { input: `${token}\n` });
-}
-const start = (name) => exec('docker', ['run', '-d', '--name', `${project}-${name}`, ...agentArgs(name), 'appguardian/agent:demo']);
-const machine = async (token, path, body) => {
-  const r = await fetch(`${origin}/api/v1/agents/${path}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, body: text ? JSON.parse(text) : null };
-};
-const act = (token, l, verb, body = {}) => machine(token, `jobs/${l.job_id}/attempts/${l.attempt_id}/${verb}`, { generation: l.generation, lease_token: l.lease_token, ...body });
-
-// --- dépôts
-const fixture = (name) => readFileSync(`${root}/tests/fixtures/source-npm-composer/${name}`, 'utf8');
-const big = (n) => JSON.stringify({ name: 'volumineux', version: '1.0.0', lockfileVersion: 3, packages: { '': { name: 'volumineux', version: '1.0.0' }, ...Object.fromEntries(Array.from({ length: n }, (_, i) => [`node_modules/synthetic-lib-${i}`, { version: `1.${i % 50}.0`, resolved: `https://registry.invalid/synthetic-lib-${i}.tgz` }])) } });
-const portail = () => ({
-  'package.json': fixture('package.json'), 'package-lock.json': fixture('package-lock.json').replace('"resolved": "https://', `"resolved": "https://jeton:${canary}@`), 'composer.json': fixture('composer.json'), 'composer.lock': fixture('composer.lock'), Dockerfile: fixture('Dockerfile'),
-  'src/config.py': `# SYNTHETIC\nTOKEN = "${canary}"\n`,
-});
-
-let browser;
-let gitlab;
-async function main() {
-  rmSync(work, { recursive: true, force: true });
-  mkdirSync(`${work}/captures`, { recursive: true });
-  mkdirSync(socketDir, { recursive: true, mode: 0o755 });
-  exec(`${root}/deploy/scripts/init-secrets.sh`, [`${work}/secrets`]);
-  compose(['down', '-v', '--remove-orphans', '-t', '1']);
-  gitlab = await startGitLab({ work: `${work}/gitlab`, host: gitHost, port: 18443, address: gateway(), token: gitToken });
-  const first = gitlab.commit('42', 'equipe/portail', portail());
-  gitlab.commit('43', 'equipe/volumineux', { 'package-lock.json': big(6000) });
-  gitlab.commit('44', 'equipe/hostile', { 'bombe.bin': Buffer.alloc(200 << 20), 'package-lock.json': '{}' });
-  gitlab.commit('45', 'autre/interdit', { 'a.txt': 'SYNTHETIC' });
-  compose(['up', '-d', '--wait', '--wait-timeout', '120']); // synchrone : jamais pendant une attente
-  await startLauncher('trivy');
-  const seed = compose(['run', '--rm', '-T', '-e', `GUARDIAN_DEMO_PASSWORD=${password}`, 'horizon', 'php', 'artisan', 'db:seed', '--class=DemoSeeder', '--force']).out;
-  const tenant = (slug) => { const m = seed.match(new RegExp(`${slug} organization=(\\S+) pool=(\\S+)`)); return { org: m[1], pool: m[2] }; };
-  const [a, b] = [tenant('alpha'), tenant('beta')];
-  ok(true, 'serveur, lanceur gVisor et hôte Git démarrés');
-
-  // --- navigateur
-  browser = await chromium.launch();
-  const problems = [];
-  const open = async (email) => {
-    const context = await browser.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, locale: 'fr-FR', permissions: ['clipboard-read', 'clipboard-write'] });
-    const page = await context.newPage();
-    page.on('console', (m) => { if (/Content.Security.Policy|Uncaught/i.test(m.text())) problems.push(m.text()); });
-    page.on('pageerror', (e) => problems.push(String(e)));
-    page.on('request', (r) => { if (!r.url().startsWith(origin) && !/^(data|blob):/.test(r.url())) problems.push(`requête externe ${r.url()}`); });
-    await page.goto(`${origin}/login`);
-    await page.getByLabel('Adresse e-mail').fill(email);
-    await page.getByLabel('Mot de passe').fill(password);
-    await page.getByRole('button', { name: 'Se connecter' }).click();
-    await page.getByRole('heading', { name: 'Synthèse' }).waitFor();
-    return page;
-  };
-  const call = (page, method, path, body) => page.evaluate(async ([method, path, body]) => {
-    const xsrf = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
-    const r = await fetch(`/api/v1${path}`, { method, headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf }, body: body && JSON.stringify(body) });
-    const text = await r.text();
-    return { status: r.status, body: text ? JSON.parse(text) : null };
-  }, [method, path, body]);
-  const all = async (page, path) => {
-    const rows = [];
-    for (let cursor = ''; cursor !== null;) {
-      const { body } = await call(page, 'GET', `${path}${path.includes('?') ? '&' : '?'}limit=100${cursor && `&cursor=${cursor}`}`);
-      rows.push(...body.data);
-      cursor = body.meta.next_cursor;
-    }
-    return rows;
-  };
-  const shot = (page, name) => page.screenshot({ path: `${work}/captures/${name}.png`, fullPage: true });
+run(async () => {
+  const { a, b, commits: [first] } = await boot([['42', 'equipe/portail', portail()], ['43', 'equipe/volumineux', { 'package-lock.json': big(6000) }], ['44', 'equipe/hostile', { 'bombe.bin': Buffer.alloc(200 << 20), 'package-lock.json': '{}' }], ['45', 'autre/interdit', { 'a.txt': 'SYNTHETIC' }]]);
   const ui = await open('owner@alpha.example');
   const beta = await open('owner@beta.example');
 
@@ -158,7 +14,7 @@ async function main() {
   await ui.getByRole('button', { name: 'Nouvelle connexion' }).click();
   const box = ui.getByRole('dialog');
   await box.getByLabel('Nom').fill('gitlab-int');
-  await box.getByLabel('Adresse de GitLab').fill(`https://${gitHost}:18443`);
+  await box.getByLabel('Adresse', { exact: true }).fill(`https://${gitHost}:${gitPort}`);
   await box.getByRole('button', { name: 'Créer' }).click();
   const snippet = await ui.getByTestId('agent-config').textContent();
   ok(snippet.includes('allowed_connections') && !snippet.includes(gitToken) && await ui.locator('input[type=password]').count() === 0, 'connexion déclarée dans l\'interface ; le jeton n\'y est jamais demandé');
@@ -178,7 +34,7 @@ async function main() {
   // --- 2. Rattacher et analyser
   const application = async (page) => { const { body } = await call(page, 'GET', `/orgs/${(page === ui ? a : b).org}/applications`); return body.data[0].id; };
   const [appA, appB] = [await application(ui), await application(beta)];
-  const pageA = `${origin}/o/${a.org}/applications/${appA}`;
+  const pageA = `${origin}/o/${a.org}/applications/${appA}/evidence`;
   await ui.goto(pageA);
   await ui.getByTestId('scope-source').getByText(/Non évalué$/).waitFor();
   await shot(ui, '03-application-non-evaluee');
@@ -222,7 +78,7 @@ async function main() {
   await shot(ui, '08-cve-et-correctif');
 
   // --- 3. Deux organisations, analyses simultanées, dépôt hostile, gros résultat
-  const connectionB = (await call(beta, 'POST', `${base(b)}/connections`, { name: 'gitlab-int', pool_id: b.pool, type: 'gitlab', base_url: `https://${gitHost}:18443` })).body.data.id;
+  const connectionB = (await call(beta, 'POST', `${base(b)}/connections`, { name: 'gitlab-int', pool_id: b.pool, type: 'gitlab', base_url: `https://${gitHost}:${gitPort}` })).body.data.id;
   configure('beta-1', snippet.replaceAll(connectionA, connectionB), 'equipe/portail, equipe/volumineux');
   enroll('beta-1', await token(beta, b));
   start('beta-1');
@@ -302,8 +158,8 @@ async function main() {
   const before = storage();
   const half = Buffer.alloc(512 << 10, 'a');
   await new Promise((done) => {
-    const socket = connect(18084, '127.0.0.1', () => {
-      socket.write(`PUT /api/v1/agents/jobs/${lease.job_id}/attempts/${lease.attempt_id}/artifacts/inventory.ndjson HTTP/1.1\r\nHost: 127.0.0.1:18084\r\nAuthorization: Bearer ${old}\r\nContent-Type: application/octet-stream\r\nContent-Length: ${half.length * 2}\r\nX-Content-SHA256: ${createHash('sha256').update(Buffer.concat([half, half])).digest('hex')}\r\nX-Content-Size: ${half.length * 2}\r\nX-Lease-Generation: ${lease.generation}\r\nX-Lease-Token: ${lease.lease_token}\r\n\r\n`);
+    const socket = connect(port, '127.0.0.1', () => {
+      socket.write(`PUT /api/v1/agents/jobs/${lease.job_id}/attempts/${lease.attempt_id}/artifacts/inventory.ndjson HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nAuthorization: Bearer ${old}\r\nContent-Type: application/octet-stream\r\nContent-Length: ${half.length * 2}\r\nX-Content-SHA256: ${createHash('sha256').update(Buffer.concat([half, half])).digest('hex')}\r\nX-Content-Size: ${half.length * 2}\r\nX-Lease-Generation: ${lease.generation}\r\nX-Lease-Token: ${lease.lease_token}\r\n\r\n`);
       socket.write(half, () => setTimeout(() => { socket.destroy(); done(); }, 1500));
     });
     socket.on('error', () => undefined);
@@ -320,7 +176,6 @@ async function main() {
   ok(sql(`SELECT count(*) FROM artifacts WHERE job_attempt_id = '${lease.attempt_id}' AND state = 'ready'`) === '0' && usage() === 't', `envoi interrompu : rien de publié, stockage exact (${before} octets avant)`);
 
   // --- 7. Quota et purge
-  const artisan = (...args) => compose(['exec', '-T', 'api', 'php', 'artisan', ...args]);
   artisan('guardian:storage-quota', b.org, '1');
   const q1 = await settled(beta, b, (await launch(beta, b, appB, largeB)).body.data.id);
   const a8 = await settled(ui, a, (await launch(ui, a, appA, portalA)).body.data.id);
@@ -342,10 +197,9 @@ async function main() {
   await shot(ui, '15-constats');
 
   // --- 8. Canaris : base, fichiers, journaux, réponses
-  for (const name of agents) agentLogs += exec('docker', ['logs', `${project}-${name}`]).out;
   const dump = compose(['exec', '-T', 'db', 'pg_dump', '-U', 'guardian_bootstrap', 'guardian']).stdout;
   const stored = (needle) => compose(['exec', '-T', 'api', 'grep', '-rlF', needle, '/var/lib/guardian/artifacts'], { check: false }).stdout;
-  const logs = compose(['logs', '--no-color']).out + agentLogs + launcherLog;
+  const logs = compose(['logs', '--no-color']).out + agentLogs() + launcherOutput();
   const api = JSON.stringify([await all(ui, `${base(a)}/findings`), await all(beta, `${base(b)}/findings`), await all(ui, `${base(a)}/applications/${appA}/components?q=lodash`), s1, s2, s6]);
   ok(dump.includes('src/config.py') && logs.length > 5000, 'témoins : la recherche porte bien sur des contenus réels');
   for (const [label, needle] of [['secret du dépôt', canary], ['jeton GitLab', gitToken], ['mot de passe', password]]) {
@@ -356,20 +210,4 @@ async function main() {
   ok(problems.length === 0, `aucune violation CSP, erreur JavaScript ni requête externe ${problems.join(' | ')}`);
   await stopLauncher();
   ok(readdirSync(`${demo}/state/work`).length === 0, 'lanceur arrêté : aucun fichier de dépôt restant sur l\'hôte');
-  console.log(`\n${checks} contrôles réussis en ${((Date.now() - started) / 1000).toFixed(0)} s. Captures : .cache/scan/captures/`);
-}
-
-try { await main(); } catch (error) {
-  console.error(error.stack);
-  console.error(compose(['logs', '--no-color', '--tail', '15'], { check: false }).out.slice(-5000));
-  for (const name of agents) console.error(name, exec('docker', ['logs', '--tail', '15', `${project}-${name}`], { check: false }).out);
-  console.error(launcherLog.slice(-2500));
-  process.exitCode = 1;
-} finally {
-  await browser?.close();
-  await stopLauncher();
-  gitlab?.close();
-  for (const name of agents) { exec('docker', ['rm', '-f', `${project}-${name}`], { check: false }); exec('docker', ['volume', 'rm', '-f', `${project}-${name}`], { check: false }); }
-  compose(['down', '-v', '--remove-orphans', '-t', '2'], { check: false });
-  for (const dir of ['alpha-1', 'beta-1', 'gitlab', 'secrets']) rmSync(`${work}/${dir}`, { recursive: true, force: true });
-}
+});

@@ -11,7 +11,7 @@ DOCKER_BUILD = docker build -q --network $(BUILD_NETWORK) --secret id=proxy_ca,s
 PHP = docker run --rm --network host --user $(shell id -u):$(shell id -g) --tmpfs /tmp:mode=1777 --env-file .cache/dev-services.env -v $(ROOT):/repo -w /repo/backend appguardian-php-dev
 COMPOSER = docker run --rm --network $(subst default,bridge,$(BUILD_NETWORK)) --user $(shell id -u):$(shell id -g) -e COMPOSER_HOME=/tmp/composer -e HTTPS_PROXY -e SSL_CERT_FILE=$(if $(filter /dev/null,$(PROXY_CA_FILE)),,/ca.pem) -v $(PROXY_CA_FILE):/ca.pem:ro -v $(ROOT)/backend:/app -w /app $(COMPOSER_IMAGE) composer
 COMPOSE = docker compose -f deploy/compose.yaml
-.PHONY: help doctor setup services contracts lint test test-contract test-backend test-agent test-frontend test-e2e demo demo-scan restore-check test-sandbox build build-demo check-images up down spike licences
+.PHONY: help doctor setup services contracts lint test test-contract test-backend test-agent test-frontend test-e2e demo demo-scan demo-maintenance restore-check test-sandbox build build-demo check-images up down spike licences
 
 help: ## Liste les commandes
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "%-15s %s\n", $$1, $$2}'
@@ -69,7 +69,10 @@ demo: build-demo ## Démonstration : deux tenants, agent tué, reprise, retour t
 	cd tests/e2e && node demo.mjs
 
 demo-scan: build-demo ## Analyse réelle depuis l'interface (root, RUNSC et TRIVY_DB_DIR requis)
-	scripts/demo-scan.sh
+	scripts/demo-scan.sh scan
+
+demo-maintenance: build-demo ## M1 : plan de maintenance, CI, veille (root, RUNSC et TRIVY_DB_DIR requis)
+	scripts/demo-scan.sh maintenance
 
 restore-check: build-demo ## Répète sauvegarde, perte de l'hôte et restauration
 	cd tests/e2e && node restore.mjs

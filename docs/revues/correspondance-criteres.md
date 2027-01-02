@@ -15,19 +15,19 @@ Validé dans son principe le 1er janvier 2027 : **aucun critère n'est supprimé
 | AC-06 Bail et annulation | 2 | **Acquis** | — | M16 | Idem |
 | AC-07 Idempotence | 2 | **Acquis** | M2 pour les effets Git | M09 | Publication Git |
 | AC-08 Refus local | 2 | **Acquis** | M2 pour le publicateur | M07, N-5 | Politique du publicateur |
-| AC-09 SBOM et constats | 3 et 4 | Source **acquise** | M1 (SBOM d'image importée), puis registre après MVP | M04 | Analyse directe d'une image |
+| AC-09 SBOM et constats | 3 et 4 | Source **acquise** ; image **acquise par import** (M1) | Registre après MVP | M04 | Analyse directe d'une image |
 | AC-10 Panne jamais favorable | 3 | **Acquis** | Tous | M10 | Recalcul et validation |
-| AC-11 Source corrigée, production ancienne | 4 | Ouvert ; faisabilité montrée en M0 | **M1** | M01, M18, N-2 | Modèle d'exposition |
-| AC-12 Découverte paginée, webhooks | 4 | Refus clairs **prouvés sur GitLab réel** | M1 (découverte GitLab, puis GitHub) ; webhook dupliqué : lot GitHub | — | Découverte et webhooks |
-| AC-13 Bundle hors ligne | 5 | Ouvert | M1 (signature, rejet, recalcul) ; **avant le premier client isolé** (capture réseau, rotation) | M02, M23 | Tout |
+| AC-11 Source corrigée, production ancienne | 4 | **Acquis** (M1) | — | M01, M18, N-2 | — |
+| AC-12 Découverte paginée, webhooks | 4 | Refus clairs **prouvés sur GitLab réel** ; découverte paginée **acquise sur GitLab réel** (M1), en essai de contrat pour GitHub | Webhook dupliqué : avec la GitHub App (M2) | — | Découverte sur le vrai GitHub ; webhooks |
+| AC-13 Bundle hors ligne | 5 | Signature, rejet et recalcul **acquis** (M1) | **Avant le premier client isolé** | M02, M23 | Capture sur un vrai site isolé, rotation des clés |
 | AC-14 Politique et codes de sortie | 6 | Ouvert | M2 (politique, exceptions) ; CLI après le MVP | M17 | Tout |
 | AC-15 Secret jamais divulgué | 3 | **Acquis** | Tous | M07 | Journaux de construction, preuves de parcours |
 | AC-16 Entrée hostile | 3 | **Acquis** pour la source | M2 (résolveur), M3b-min (exécuteur) | M07, M15 | Deux nouvelles sandboxes |
 | AC-17 Rôles et approbations | 1 et 6 | Partiel | **M2** | M08 | Interdiction de s'auto-approuver |
 | AC-18 Perte de Valkey, purge | 2 et 3 | **Acquis** | — | — | — |
 | AC-19 Installation et restauration | 7 | Installation et restauration répétées | **Avant pilote** | M24 | Volume réaliste, sauvegarde planifiée |
-| AC-20 Archivage, révocation, conservation | 6 et 7 | Conservation **acquise** (clôture) | M1 (preuves déployées), **avant pilote** | N-3 | Suspension et suppression d'une organisation |
-| AC-21 Déclaré n'est pas observé | 4 | Ouvert ; faisabilité montrée en M0 | **M1** | M01, M18 | Niveaux de preuve |
+| AC-20 Archivage, révocation, conservation | 6 et 7 | Conservation **acquise**, versions en service comprises (M1) | **Avant pilote** | N-3 | Suspension et suppression d'une organisation |
+| AC-21 Déclaré n'est pas observé | 4 | **Acquis** (M1) | — | M01, M18 | — |
 | AC-22 Charge | 7 | Ouvert | **Avant pilote** | M26 | Tout |
 
 ## Fonctions V1 sans critère dédié
@@ -45,6 +45,8 @@ Validé dans son principe le 1er janvier 2027 : **aucun critère n'est supprimé
 | SSO, « Renovate assisté » | SSO selon le pilote ; Renovate remplacé par M2 |
 
 ## Critères V2
+
+État de M1 : M01 à M05 et N-1 à N-4 acquis, avec les réserves de [`m1.md`](m1.md).
 
 | Lot | Critères |
 |---|---|

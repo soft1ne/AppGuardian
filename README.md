@@ -2,7 +2,7 @@
 
 Suivi des risques logiciels d'un parc applicatif, en SaaS ou On-Premise, y compris sans accès Internet.
 
-**État : phases 0 à 3 validées. Suite proposée dans `docs/revues/analyse-v2.md`, à valider.** AppGuardian analyse un dépôt GitLab depuis l'interface : dépendances, socles, CVE et secrets. Aucun essai n'a encore eu lieu sur une véritable instance GitLab. Ne pas utiliser en production (voir `docs/backlog.md`).
+**État : V1 close, M1 (plan de maintenance) terminée, à valider.** AppGuardian lit un dépôt GitLab ou GitHub et les images annoncées par la CI. Il en tire un plan : ce qui est à corriger, à mettre à jour, à anticiper, et ce qui n'a pas pu être évalué. Il surveille les nouvelles failles sans activité Git. Il ne modifie rien. Ne pas utiliser en production (voir `docs/backlog.md`).
 
 | Dossier | Contenu |
 |---|---|
@@ -10,6 +10,7 @@ Suivi des risques logiciels d'un parc applicatif, en SaaS ou On-Premise, y compr
 | `AppGuardian_Addendum_Conception_V2.md` | Addendum V2 : maintenance continue. Finalité validée, choix techniques à valider |
 | `docs/revues/analyse-v2.md` | Analyse de la V2 et roadmap, validées avec ajustements |
 | `docs/revues/m0.md` | Preuves de M0 et décisions attendues avant M1 |
+| `docs/revues/m1.md` | Résultats de M1, limites et décisions pour M2 |
 | `docs/revues/correspondance-criteres.md` | Devenir de chaque critère V1 et V2 |
 | `AGENTS.md` | Invariants et règles de travail |
 | `docs/` | Décisions (`adr/`), suivi (`backlog.md`), exploitation (`runbooks/`), spikes |
@@ -37,10 +38,14 @@ La démonstration construit les images, tue un agent en pleine mission et vérif
 make demo
 ```
 
-La démonstration d'analyse utilise gVisor et les scanners réels ; elle demande root, `RUNSC` et `TRIVY_DB_DIR` :
+Les démonstrations d'analyse et de maintenance utilisent gVisor et les scanners réels ; elles demandent root, `RUNSC` et `TRIVY_DB_DIR` :
 
 ```bash
 make demo-scan
+```
+
+```bash
+make demo-maintenance
 ```
 
 `make help` liste les autres commandes.

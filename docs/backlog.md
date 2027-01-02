@@ -56,18 +56,21 @@ Reste ouvert :
 Roadmap validée avec ajustements : `docs/revues/analyse-v2.md`. Critères : `docs/revues/correspondance-criteres.md`. Preuves et décisions : `docs/revues/m0.md`.
 Les phases 4 à 7 ci-dessous sont réparties dans les lots M ; elles restent ici comme liste de contrôle.
 
-## M1 — Veille et plan de maintenance : en cours
+## M1 — Veille et plan de maintenance : terminée, à valider
 
-Cadre : ADR-029, 033, 034, 039, 043. **M2 ne commence pas sans validation.**
+Cadre : ADR-029, 033, 034, 039, 043. Résultats, limites, décisions : `docs/revues/m1.md`. **M2 ne commence pas sans validation.**
 
-- [ ] T1 Données et contrats : bundles, jetons machine, imports, déploiements, expositions, fins de support, actions, alertes
-- [ ] T2 Recalcul : lecture d'un artefact d'entrée, conversion isolée, Trivy sur SBOM, matrice de couverture, noms Python
-- [ ] T3 Serveur : import CI, déploiements, expositions, conservation des versions en service
-- [ ] T4 Veille : planification, base plus récente, catalogue signé, alertes uniques, e-mail
-- [ ] T5 Plan de maintenance : priorités explicables, limites, éligibilité à une future correction
-- [ ] T6 Interface pour un créateur, preuves pour un expert
-- [ ] T7 Fournisseurs Git : découverte paginée GitLab, GitHub en lecture, même suite de contrat
-- [ ] T8 Démonstration complète, critères, limites, décisions pour M2
+- [x] T1 Données et contrats : bundles, jetons machine, imports, déploiements, expositions, fins de support, actions, alertes
+- [x] T2 Recalcul : lecture d'un artefact d'entrée, conversion isolée, Trivy sur SBOM, matrice de couverture, noms Python
+- [x] T3 Serveur : import CI, déploiements, expositions, conservation des versions en service
+- [x] T4 Veille : planification, base plus récente, catalogue signé, alertes uniques, e-mail
+- [x] T5 Plan de maintenance : priorités explicables, limites, éligibilité à une future correction
+- [x] T6 Interface pour un créateur, preuves pour un expert
+- [x] T7 Fournisseurs Git : découverte paginée GitLab, GitHub en lecture, même suite de contrat
+- [x] T8 Démonstration complète, critères, limites, décisions pour M2
+
+- [ ] Qualification GitHub sur dépôts privés et par offre : attend un jeton et des dépôts de test
+- [ ] ADR-040 et politique des PR sans branche protégée : attendent une décision
 
 À prouver avant M3 : avant/après sur Laravel, archives Composer comprises.
 
