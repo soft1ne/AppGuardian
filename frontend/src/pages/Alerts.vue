@@ -53,7 +53,7 @@ const details = (n: Notification): string[] => {
 };
 const title = (n: Notification): string => {
   const count = Number((n.data as { count?: unknown }).count ?? 0);
-  return n.kind === 'vulnerability_summary' ? t('alerts.vulnerability_summary', { n: count }, count) : n.kind === 'watch' ? t('alerts.watch') : `${t(`alerts.${n.kind}`)} : ${n.subject}`;
+  return n.kind === 'vulnerability_summary' ? t(n.data.first === false ? 'alerts.vulnerability_summary_new' : 'alerts.vulnerability_summary', { n: count }, count) : n.kind === 'watch' ? t('alerts.watch') : `${t(`alerts.${n.kind}`)} : ${n.subject}`;
 };
 const filters = reactive([{ value: true, label: t('alerts.pending') }, { value: false, label: t('alerts.all') }]);
 const poolState = computed(() => (watch.value?.pools ?? []).map((p) => ({ ...p, tone: p.stale || !p.knowledge_updated_at ? 'stale' : p.recalculation })));

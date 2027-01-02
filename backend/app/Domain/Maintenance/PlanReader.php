@@ -72,10 +72,13 @@ final class PlanReader
         $service = "SELECT NULL::uuid AS finding_id, v.advisory_id AS advisory, v.title, e.severity, e.fixed_versions, n.slug || ' / ' || e.component AS place, e.severity_rank, e.ecosystem, e.package AS name FROM exposures e
             JOIN vulnerabilities v ON v.organization_id = e.organization_id AND v.id = e.vulnerability_id JOIN environments n ON n.organization_id = e.organization_id AND n.id = e.environment_id WHERE e.application_id = :app AND e.status = 'open'";
         $system = "('".implode("', '", Planner::SYSTEM)."')";
+        $fromCode = Planner::FROM_CODE;
+        // Ce qui a sa propre action n'est pas répété ici.
+        $rest = "{$service} AND e.component = :a AND NOT EXISTS (SELECT FROM maintenance_actions m WHERE m.organization_id = e.organization_id AND m.application_id = e.application_id AND m.status = 'open' AND m.action_key = left('package:' || e.ecosystem || ':' || e.package, 700))";
         [$sql, $bindings] = match ($type) {
             'package' => ["SELECT * FROM ({$code} AND f.class = 'cve' UNION ALL {$service}) x WHERE ecosystem = :a AND name = :b", ['a' => $a, 'b' => $b]],
-            'system' => ["SELECT * FROM ({$service} AND e.component = :a AND e.ecosystem IN {$system}) x", ['a' => $a]],
-            'redeploy' => ["SELECT * FROM ({$service} AND e.component = :a AND e.ecosystem NOT IN {$system}) x WHERE NOT EXISTS (SELECT FROM ({$code} AND f.class = 'cve') y WHERE y.ecosystem = x.ecosystem AND y.name = x.name)", ['a' => $a]],
+            'system' => ["SELECT * FROM ({$rest} AND (e.ecosystem IN {$system} OR NOT {$fromCode})) x", ['a' => $a]],
+            'redeploy' => ["SELECT * FROM ({$rest} AND e.ecosystem NOT IN {$system} AND {$fromCode}) x", ['a' => $a]],
             'secret' => ["SELECT * FROM ({$code} AND f.class = 'secret' AND f.resource_id = :a) x", ['a' => $a]],
             default => [null, []],
         };

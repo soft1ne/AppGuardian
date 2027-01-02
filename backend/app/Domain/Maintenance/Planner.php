@@ -30,6 +30,14 @@ final class Planner
     /** Paquets du système d'une image : ils se corrigent ensemble, en reconstruisant l'image. */
     public const array SYSTEM = ['deb', 'apk', 'rpm'];
 
+    /**
+     * Cette version du paquet a été vue dans un dépôt de l'application. Sinon elle vient de l'image : corriger ou remettre en ligne
+     * le code n'y changerait rien. Exemple courant : les bibliothèques de npm, livrées avec l'image officielle de Node.js.
+     */
+    public const string FROM_CODE = 'EXISTS (SELECT FROM components c JOIN snapshot_components sc ON sc.organization_id = c.organization_id AND sc.component_id = c.id
+        JOIN snapshots s ON s.organization_id = sc.organization_id AND s.id = sc.snapshot_id JOIN application_resources ar ON ar.organization_id = s.organization_id AND ar.resource_id = s.resource_id
+        WHERE c.organization_id = e.organization_id AND c.ecosystem = e.ecosystem AND c.name = e.package AND jsonb_exists(e.versions, c.version) AND ar.application_id = e.application_id)';
+
     /** Écosystèmes que le lot M2 prévoit de savoir corriger. */
     private const array CORRECTABLE = ['npm', 'composer'];
 
@@ -80,17 +88,20 @@ final class Planner
         }
         $clean = $this->cleanInCode($sources);
         foreach (DB::select(
-            'SELECT v.advisory_id AS advisory, e.environment_id, e.component, e.ecosystem, e.package, e.severity, e.fixed_versions, e.versions, e.reason
+            'SELECT v.advisory_id AS advisory, e.environment_id, e.component, e.ecosystem, e.package, e.severity, e.fixed_versions, e.versions, e.reason, '.self::FROM_CODE.' AS from_code
              FROM exposures e JOIN vulnerabilities v ON v.organization_id = e.organization_id AND v.id = e.vulnerability_id WHERE e.application_id = ? AND e.status = \'open\' ORDER BY v.advisory_id', [$applicationId]) as $e) {
             $key = match (true) {
                 in_array($e->ecosystem, self::SYSTEM, true) => "system:{$e->component}",
                 isset($inCode["package:{$e->ecosystem}:{$e->package}"]) => "package:{$e->ecosystem}:{$e->package}",
-                // Le code ne porte plus ce problème, et on l'a vérifié : il reste à mettre en ligne.
-                in_array($e->ecosystem, $clean, true) => "redeploy:{$e->component}",
+                // Le code ne porte plus ce problème, et on l'a vérifié : il reste à mettre en ligne, ou à reconstruire l'image.
+                in_array($e->ecosystem, $clean, true) => $e->from_code ? "redeploy:{$e->component}" : "system:{$e->component}",
                 default => "package:{$e->ecosystem}:{$e->package}",
             };
             $group($key, $e, $e->advisory);
             $groups[$key]['component'] = $e->component;
+            if (in_array($e->ecosystem, self::SYSTEM, true)) {
+                $groups[$key]['ecosystem'] = $e->ecosystem;
+            }
             $spot = &$groups[$key]['environments']["{$e->environment_id}|{$e->component}"];
             $spot = ['id' => $e->environment_id, 'component' => $e->component, 'versions' => [...($spot['versions'] ?? []), ...json_decode($e->versions, true)], 'severity' => self::worst($spot['severity'] ?? 'low', $e->severity)];
             unset($spot);

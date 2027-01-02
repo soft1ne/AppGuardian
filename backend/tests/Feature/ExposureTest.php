@@ -230,6 +230,20 @@ final class ExposureTest extends TestCase
         self::assertNotNull(self::actionNamed($this->plan($this->t), 'redeploy', 'api', 'completed'));
     }
 
+    public function test_a_package_shipped_with_the_image_asks_for_a_new_image_not_a_redeployment(): void
+    {
+        $r = $this->repository($this->t);
+        $this->scan($r, Report::make()->at('a1')->library('lodash')->library('tar', '7.0.0'));
+        // tar 6.2.1 vient du npm de l'image ; lodash 1.0.0 vient du code, corrigé depuis.
+        $this->scan($r, Report::make()->at('b2')->library('lodash', '1.0.1')->library('tar', '7.0.0'));
+        $this->release('v1', (new SbomReport)->cve('CVE-2026-1000')->cve('CVE-2026-2000', 'tar', 'high', 'npm', '6.2.1', ['7.0.0'])->cve('CVE-2026-3000', 'lodash', 'high', 'npm', '1.0.0', ['1.0.1']));
+        $plan = $this->plan($this->t);
+        $advisories = fn (string $kind): array => array_column($this->actingAs($this->t->owner)->getJson($this->t->url('maintenance-actions/'.self::actionNamed($plan, $kind, 'api')['id']))->assertOk()->json('data.problems'), 'advisory');
+        self::assertEqualsCanonicalizing(['CVE-2026-1000', 'CVE-2026-2000'], $advisories('upgrade_system'));
+        self::assertSame(['CVE-2026-3000'], $advisories('redeploy'));
+        self::assertNull(self::actionNamed($plan, 'upgrade_package', 'tar'));
+    }
+
     public function test_reconciliation_is_idempotent(): void
     {
         $this->release('v1', (new SbomReport)->cve('CVE-2026-1000'));
