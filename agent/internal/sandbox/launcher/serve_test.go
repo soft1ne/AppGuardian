@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -118,19 +119,29 @@ func TestConcurrentRequestsAreBounded(t *testing.T) {
 	if ok < 1+maxWaiting || busy == 0 || ok+busy != 14 {
 		t.Errorf("%d servies, %d refusées", ok, busy)
 	}
+}
+
+func TestConnectionsAreBounded(t *testing.T) {
+	l := fake(t, "echo '{}'", nil) // lanceur neuf : aucune analyse qui se ferme ne tient encore une place
+	serve(t, l)
+	good := archive(t, entry{name: "a", body: "x"})
 	var open []net.Conn
 	for range 3 * maxConnections {
 		open = append(open, dial(t, l, ""))
 	}
-	closed := 0
-	for _, c := range open[maxConnections:] {
-		_ = c.SetReadDeadline(time.Now().Add(2 * time.Second))
-		if _, err := c.Read(make([]byte, 1)); errors.Is(err, io.EOF) {
-			closed++
-		}
+	var closed atomic.Int32
+	var reads sync.WaitGroup
+	for _, c := range open {
+		reads.Go(func() {
+			_ = c.SetReadDeadline(time.Now().Add(2 * time.Second))
+			if _, err := c.Read(make([]byte, 1)); errors.Is(err, io.EOF) {
+				closed.Add(1)
+			}
+		})
 	}
-	if closed != 2*maxConnections {
-		t.Errorf("%d connexions excédentaires fermées", closed)
+	reads.Wait()
+	if closed.Load() != 2*maxConnections {
+		t.Errorf("%d connexions fermées sur %d, %d attendues", closed.Load(), len(open), 2*maxConnections)
 	}
 	for _, c := range open {
 		_ = c.Close()

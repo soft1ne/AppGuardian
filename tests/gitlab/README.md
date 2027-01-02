@@ -28,6 +28,7 @@ GUARDIAN_DEMO_GITLAB=/chemin/du/dossier scripts/demo-scan.sh remediation
 | GitLab | Édition | Date | Résultat |
 |---|---|---|---|
 | 19.6.4 | CE, image officielle, HTTPS avec autorité privée | 1er janvier 2027 ; rejoué le 2 janvier après l'ajout de GitHub | Réussi, découverte de 120 projets sur deux pages comprise |
+| 19.6.4 | Même installation : écriture, branche principale protégée, démonstration M2 complète | 2 janvier 2027 | Réussi, 60 contrôles |
 
 ## Ce que le vrai GitLab a appris
 - `read_api` seul permet aussi de lire le code par Git. Retirer `read_repository` ne restreint donc rien : c'est la liste locale de dépôts de l'agent et la portée du jeton (un projet) qui limitent l'accès.
