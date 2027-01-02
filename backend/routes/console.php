@@ -4,6 +4,7 @@ use App\Domain\Jobs\ArtifactIntake;
 use App\Domain\Jobs\LeaseSweeper;
 use App\Domain\Maintenance\Refresh;
 use App\Domain\Notifications\MailDispatcher;
+use App\Domain\Remediation\Followup;
 use App\Domain\Tenancy\TenantDirectory;
 use App\Domain\Watch\Watcher;
 use App\Infrastructure\Persistence\Outbox;
@@ -20,6 +21,7 @@ Schedule::call(fn () => app(LeaseSweeper::class)->promoteRetries())->name('Guard
 Schedule::call(fn () => app(Outbox::class)->dispatchDue())->name('GuardianOutboxDispatch')->everyFiveSeconds();
 Schedule::call(fn () => app(Refresh::class)->due())->name('GuardianRefreshMaintenance')->everyTenSeconds();
 Schedule::call(fn () => app(Watcher::class)->run())->name('GuardianWatch')->everyMinute();
+Schedule::call(fn () => app(Followup::class)->run())->name('GuardianRemediationFollowup')->everyMinute();
 Schedule::call(fn () => app(MailDispatcher::class)->run())->name('GuardianMail')->everyMinute();
 Schedule::call(fn () => app(ArtifactIntake::class)->purge())->name('GuardianPurgeStaging')->everyFiveMinutes();
 Schedule::call(fn () => app(ArtifactIntake::class)->sweepOrphans())->name('GuardianSweepOrphans')->dailyAt('03:20');

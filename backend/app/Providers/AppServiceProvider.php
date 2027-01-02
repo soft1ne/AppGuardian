@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Entitlements\Entitlements;
+use App\Domain\Entitlements\Unrestricted;
 use App\Domain\Identity\OrganizationAccess;
 use App\Domain\Identity\Permission;
 use App\Domain\Jobs\JobTypeRegistry;
@@ -27,6 +29,8 @@ final class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(TenantContext::class);
         $this->app->scoped(OrganizationAccess::class);
+        // ADR-044 : une licence signée remplacera cette ligne, sans toucher au métier.
+        $this->app->singleton(Entitlements::class, Unrestricted::class);
         $this->app->singleton(Contracts::class, fn () => new Contracts((string) config('guardian.contracts_path')));
         $this->app->singleton(ArtifactStorage::class, fn () => new PrivateFilesystem((string) config('guardian.storage_path')));
         $this->app->singleton(JobTypeRegistry::class, fn () => new JobTypeRegistry((string) $this->app->environment(), (bool) config('guardian.development_job_types')));

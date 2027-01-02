@@ -93,7 +93,7 @@ abstract class TestCase extends BaseTestCase
             return;
         }
         $type = explode(';', (string) $response->headers->get('Content-Type'))[0];
-        $errors = app(Contracts::class)->validateResponse(request()->method(), $uri, $status, $type, json_decode($content));
+        $errors = app(Contracts::class)->validateResponse(request()->method(), $uri, $status, $type, str_contains($type, 'json') ? json_decode($content) : $content);
         self::assertSame([], $errors, "Réponse non conforme au contrat : {$uri} {$status} {$content}");
         self::assertTrue($response->headers->has('X-Request-ID'));
     }

@@ -16,6 +16,11 @@ enum Permission: string
     case ReadRawEvidence = 'evidence.read';
     case ReadJobs = 'jobs.read';
     case ReadAudit = 'audit.read';
+    case PrepareRemediations = 'remediations.prepare';
+    case ApproveRemediations = 'remediations.approve';
+    case PublishRemediations = 'remediations.publish';
+    case ManageRemediationPolicy = 'remediations.govern';
+    case ApproveExceptions = 'exceptions.approve';
 
     /** @return list<Role> */
     public function roles(): array
@@ -24,8 +29,8 @@ enum Permission: string
             self::ManageInfrastructure => [Role::Owner, Role::Admin],
             self::ReadInfrastructure => [Role::Owner, Role::Admin, Role::Security, Role::Maintainer],
             self::WriteApplications => [Role::Owner, Role::Admin, Role::Maintainer],
-            self::RunScans => [Role::Owner, Role::Admin, Role::Security, Role::Maintainer],
-            self::ReadAudit, self::ReadRawEvidence => [Role::Owner, Role::Admin, Role::Security],
+            self::RunScans, self::PrepareRemediations, self::PublishRemediations => [Role::Owner, Role::Admin, Role::Security, Role::Maintainer],
+            self::ReadAudit, self::ReadRawEvidence, self::ApproveRemediations, self::ManageRemediationPolicy, self::ApproveExceptions => [Role::Owner, Role::Admin, Role::Security],
             self::ReadApplications, self::ReadJobs, self::ReadFindings => Role::cases(),
         };
     }

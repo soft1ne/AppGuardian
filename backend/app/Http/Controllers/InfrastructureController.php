@@ -106,6 +106,9 @@ final class InfrastructureController
     /** @param list<string> $wanted */
     private static function assertAssignable(array $wanted, JobTypeRegistry $types): void
     {
+        if (in_array(JobTypeRegistry::PUBLISH, $wanted, true) && count($wanted) > 1) {
+            throw Problem::invalid(['allowed_job_types' => ['la publication demande un pool réservé, sans autre type de mission']]);
+        }
         foreach ($wanted as $type) {
             if (! $types->isAssignable($type)) {
                 throw Problem::invalid(['allowed_job_types' => ["type non autorisé sur cette installation : {$type}"]]);

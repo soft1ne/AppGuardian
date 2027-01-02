@@ -13,7 +13,7 @@ final class Retention
     /** Bornes contrôlées aussi par la base. */
     public const array BOUNDS = ['report_days' => [7, 365], 'evidence_days' => [90, 3650]];
 
-    private const array KINDS = ['inventory' => 'report_days', 'sbom' => 'evidence_days'];
+    private const array KINDS = ['inventory' => 'report_days', 'sbom' => 'evidence_days', 'change_set' => 'evidence_days', 'patch' => 'evidence_days'];
 
     public function __construct(private readonly TenantContext $context) {}
 

@@ -22,7 +22,7 @@ final class World
 {
     public const PASSWORD = 'SYNTHETIC-password-1';
 
-    private const array TYPES = ['diagnostic.ping', 'connection.verify', 'repository.scan', 'sbom.rescan'];
+    private const array TYPES = ['diagnostic.ping', 'connection.verify', 'repository.scan', 'sbom.rescan', 'remediation.resolve', 'remediation.verify', 'change.observe'];
 
     private int $sequence = 0;
 

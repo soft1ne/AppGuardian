@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Agents;
 
 use App\Domain\Audit\Audit;
+use App\Domain\Entitlements\EntitlementGate;
+use App\Domain\Entitlements\Limit;
 use App\Domain\Tenancy\TenantContext;
 use App\Infrastructure\Crypto\OpaqueToken;
 use App\Support\Problem;
@@ -17,7 +19,7 @@ final class Enrollment
 {
     public const int PROTOCOL_VERSION = 1;
 
-    public function __construct(private readonly TenantContext $context, private readonly Audit $audit) {}
+    public function __construct(private readonly TenantContext $context, private readonly Audit $audit, private readonly EntitlementGate $entitlements) {}
 
     /** @return array{id: string, pool_id: string, name_hint: ?string, token: ?string, expires_at: string} */
     public function issueToken(string $poolId, int $expiresIn, ?string $nameHint): array
@@ -71,6 +73,7 @@ final class Enrollment
                      RETURNING t.id, t.pool_id",
                     [$hash],
                 ) ?? $denied();
+                $this->entitlements->room(Limit::Agents, fn (): int => Agent::query()->where('status', 'active')->count());
                 $agent = Agent::create([
                     'pool_id' => $token->pool_id, 'name' => $name, 'version' => $version, 'protocol_version' => $protocol,
                     'capabilities' => $capabilities, 'effective_capacity' => (int) config('guardian.agents.default_capacity'),

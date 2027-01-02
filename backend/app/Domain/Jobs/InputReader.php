@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\DB;
 /** Lecture, par l'agent qui tient le bail, du seul artefact que sa mission cite. */
 final class InputReader
 {
+    /** Nature de l'artefact et préfixe des champs qui le citent, par type de mission. */
+    private const array INPUTS = ['sbom.rescan' => ['sbom', 'sbom'], 'remediation.verify' => ['change_set', 'change_set'], 'change.publish' => ['change_set', 'change_set']];
+
     public function __construct(private readonly TenantContext $context, private readonly LeaseGuard $guard, private readonly ArtifactStorage $storage) {}
 
     /** @return array{stream: resource, sha256: string, size: int} */
@@ -23,9 +26,11 @@ final class InputReader
             $this->guard->assertNotCancelled($attempt);
             $this->guard->assertRunning($attempt);
 
+            [$kind, $prefix] = self::INPUTS[$attempt->job->type] ?? throw Problem::notFound();
+
             return DB::selectOne(
-                "SELECT a.object_key, a.sha256, a.size_bytes FROM jobs j JOIN artifacts a ON a.organization_id = j.organization_id AND a.id = ? AND a.state = 'ready' AND a.kind = 'sbom'
-                 WHERE j.id = ? AND j.type = 'sbom.rescan' AND j.parameters ->> 'sbom_artifact_id' = a.id::text AND j.parameters ->> 'sbom_sha256' = a.sha256", [$artifactId, $proof->jobId]) ?? throw Problem::notFound();
+                "SELECT a.object_key, a.sha256, a.size_bytes FROM jobs j JOIN artifacts a ON a.organization_id = j.organization_id AND a.id = ? AND a.state = 'ready' AND a.kind = ?
+                 WHERE j.id = ? AND j.parameters ->> ? = a.id::text AND j.parameters ->> ? = a.sha256", [$artifactId, $kind, $proof->jobId, "{$prefix}_artifact_id", "{$prefix}_sha256"]) ?? throw Problem::notFound();
         });
         $stream = $this->storage->read($artifact->object_key);
         $hash = hash_init('sha256');

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Tests\Support\Report;
 use Tests\Support\Repository;
-use Tests\Support\RunsEvaluations;
+use Tests\Support\RunsRemediations;
 use Tests\Support\Tenant;
 use Tests\Support\World;
 use Tests\TestCase;
@@ -19,7 +19,7 @@ use Tests\TestCase;
 /** AC-01 et AC-17 : parcours systématique de toutes les routes d'organisation. */
 final class TenantIsolationTest extends TestCase
 {
-    use RunsEvaluations;
+    use RunsRemediations;
 
     private ?Repository $repository = null;
 
@@ -44,6 +44,14 @@ final class TenantIsolationTest extends TestCase
             'machine_tokens.revoke' => $reason,
             'deployments.declare' => ['environment_id' => (string) Str::uuid7(), 'resources' => [['component' => 'api', 'commit' => str_repeat('a', 40)]]],
             'notification_preference.update' => ['email_enabled' => true, 'minimum_severity' => 'low'],
+            'remediations.create' => ['resource_id' => (string) Str::uuid7()],
+            'remediations.decide' => ['expected_revision' => 1, 'context_digest' => str_repeat('a', 64), 'decision' => 'approved'],
+            'remediations.publish' => ['expected_revision' => 1, 'context_digest' => str_repeat('a', 64)],
+            'remediations.cancel' => $reason, 'remediation_control.stop' => $reason, 'remediation_control.resume' => $reason,
+            'remediation_policy.update' => ['rules' => ['allow_major' => true, 'max_introduced_severity' => 'none', 'allow_install_scripts' => false, 'second_person' => 'never', 'approval_hours' => 72]],
+            'publication.update' => ['mode' => 'download', 'opening_effect' => 'unknown', 'accept_unprotected_target' => false],
+            'policy_exceptions.create' => ['rule' => 'recent_version', 'ecosystem' => 'npm', 'package' => 'lodash', 'version' => '1.0.1', 'reason' => 'motif de test', 'expires_in_days' => 1],
+            'policy_exceptions.decide' => ['decision' => 'approved'],
             'scans.create' => ['resource_id' => (string) Str::uuid7()],
         ];
     }
@@ -67,9 +75,16 @@ final class TenantIsolationTest extends TestCase
 
         $token = World::root()->selectOne('SELECT id FROM enrollment_tokens WHERE organization_id = ?', [$t->id])->id;
 
-        $r = $this->repository($t, $t->id === ($this->repository->tenant->id ?? $t->id) ? '42' : '43');
+        [$r, $action, $fixer] = $this->vulnerable($t, $t->id === ($this->repository->tenant->id ?? $t->id) ? '42' : '43');
         $this->repository ??= $r;
-        $scan = $this->scan($r, Report::make()->library('lodash')->cve('CVE-2026-0001'));
+        // Une correction approuvée, une publication demandée, une politique et une exception : chaque table de M2 a des lignes à protéger.
+        $remediation = $this->verifiedRemediation($r, $action, $fixer);
+        $this->publisher($r);
+        $this->decide($t, $remediation, $t->owner);
+        $this->publishRemediation($t, $remediation);
+        $this->putJson($t->url('remediation-policy'), $this->bodies($t)['remediation_policy.update'], ['If-Match' => '"0"'])->assertOk();
+        $this->postJson($t->url('remediation-control/resume'), ['reason' => 'SYNTHETIC'])->assertOk();
+        $exception = $this->postJson($t->url('policy-exceptions'), $this->bodies($t)['policy_exceptions.create'])->assertCreated()->json('data.id');
         // Un déploiement attesté donne des expositions, un plan et des alertes : chaque nouvelle table a des lignes à protéger.
         $this->environment($t);
         $ci = $this->ciToken($t);
@@ -78,8 +93,8 @@ final class TenantIsolationTest extends TestCase
         $this->actingAs($t->owner)->putJson($t->url('notification-preference'), ['email_enabled' => false, 'minimum_severity' => 'high'])->assertOk();
         $this->refresh($t);
         $one = fn (string $table): string => World::root()->selectOne("SELECT id FROM {$table} WHERE organization_id = ? ORDER BY id LIMIT 1", [$t->id])->id;
-        $inventory = ['{connection}' => $r->connectionId, '{scan}' => $scan->id, '{finding}' => $one('findings'), '{artifact}' => $one('artifacts'),
-            '{action}' => $one('maintenance_actions'), '{machine_token}' => $one('machine_tokens'), '{notification}' => World::root()->selectOne('SELECT id FROM notification_events WHERE organization_id = ? AND announced', [$t->id])->id];
+        $inventory = ['{connection}' => $r->connectionId, '{scan}' => $one('scans'), '{remediation}' => $remediation['id'], '{exception}' => $exception, '{resource}' => $r->resourceId, '{finding}' => $one('findings'), '{artifact}' => $one('artifacts'),
+            '{action}' => $action, '{machine_token}' => $one('machine_tokens'), '{notification}' => World::root()->selectOne('SELECT id FROM notification_events WHERE organization_id = ? AND announced', [$t->id])->id];
         $this->app['auth']->forgetGuards();
 
         return $inventory + ['{enrollment_token}' => $token, '{application}' => $t->applicationId, '{pool}' => $t->poolId, '{agent}' => $agent['agent_id'], '{job}' => $this->world->job($t)];
@@ -91,7 +106,8 @@ final class TenantIsolationTest extends TestCase
         foreach (['organizations' => 'id', 'memberships' => 'organization_id', 'zones' => 'organization_id', 'agent_pools' => 'organization_id', 'applications' => 'organization_id', 'environments' => 'organization_id', 'agents' => 'organization_id', 'jobs' => 'organization_id', 'enrollment_tokens' => 'organization_id', 'audit_logs' => 'organization_id', 'connections' => 'organization_id', 'resources' => 'organization_id', 'application_resources' => 'organization_id',
             'scans' => 'organization_id', 'snapshots' => 'organization_id', 'components' => 'organization_id', 'findings' => 'organization_id', 'finding_observations' => 'organization_id', 'vulnerabilities' => 'organization_id',
             'sboms' => 'organization_id', 'scan_runs' => 'organization_id', 'artifacts' => 'organization_id', 'organization_storage' => 'organization_id',
-            ...array_fill_keys(['machine_tokens', 'evidence_imports', 'evaluations', 'snapshot_vulnerabilities', 'deployments', 'deployment_resources', 'exposures', 'support_statuses', 'maintenance_actions', 'application_watch', 'notification_events', 'notification_channels', 'notification_deliveries'], 'organization_id')] as $table => $column) {
+            ...array_fill_keys(['machine_tokens', 'evidence_imports', 'evaluations', 'snapshot_vulnerabilities', 'deployments', 'deployment_resources', 'exposures', 'support_statuses', 'maintenance_actions', 'application_watch', 'notification_events', 'notification_channels', 'notification_deliveries',
+                'remediations', 'remediation_revisions', 'remediation_approvals', 'external_actions', 'remediation_policies', 'remediation_control', 'policy_exceptions', 'publication_settings'], 'organization_id')] as $table => $column) {
             $state[$table] = World::root()->select("SELECT to_jsonb(t) AS j FROM {$table} t WHERE {$column} = ? ORDER BY 1", [$t->id]);
         }
 
@@ -130,7 +146,7 @@ final class TenantIsolationTest extends TestCase
         $b = $this->world->tenant('beta');
         $this->ids($b);
         $this->actingAs($a->owner);
-        foreach (['applications' => 1, 'zones' => 1, 'pools' => 1, 'agents' => 0, 'jobs' => 0, 'connections' => 0, 'findings' => 0, 'machine-tokens' => 0, 'notifications' => 0] as $path => $expected) {
+        foreach (['applications' => 1, 'zones' => 1, 'pools' => 1, 'agents' => 0, 'jobs' => 0, 'connections' => 0, 'findings' => 0, 'machine-tokens' => 0, 'notifications' => 0, 'policy-exceptions' => 0, "applications/{$a->applicationId}/remediations" => 0] as $path => $expected) {
             self::assertStringNotContainsString($b->id, $this->getJson($a->url($path))->assertOk()->assertJsonCount($expected, 'data')->getContent());
         }
         $this->getJson($a->url('pools?zone_id='.$b->zoneId))->assertOk()->assertJsonCount(0, 'data');

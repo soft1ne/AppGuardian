@@ -102,6 +102,11 @@ final class PureLogicTest extends TestCase
             'findings.read' => 'owner,admin,security,maintainer,viewer',
             'evidence.read' => 'owner,admin,security',
             'audit.read' => 'owner,admin,security',
+            'remediations.prepare' => 'owner,admin,security,maintainer',
+            'remediations.approve' => 'owner,admin,security',
+            'remediations.publish' => 'owner,admin,security,maintainer',
+            'remediations.govern' => 'owner,admin,security',
+            'exceptions.approve' => 'owner,admin,security',
         ];
         foreach (Permission::cases() as $permission) {
             $allowed = array_filter(Role::cases(), fn (Role $r) => $r->allows($permission));

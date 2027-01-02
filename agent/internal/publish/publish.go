@@ -69,6 +69,8 @@ type built struct {
 	Commit string `json:"commit"`
 	// Present : la branche existe déjà avec exactement ce commit. Une publication coupée n'est pas refaite.
 	Present bool `json:"present"`
+	// Unopened : sur GitHub, la branche est là mais la demande n'a jamais été ouverte. GitLab crée les deux en une seule écriture.
+	Unopened bool `json:"unopened"`
 }
 
 // target applique la configuration locale au dépôt tel que l'hôte le nomme.
@@ -145,6 +147,16 @@ func buildRole(ctx context.Context, raw json.RawMessage, _ io.Reader, _ io.Write
 		return nil, refuse("BRANCH_CONFLICT", "une branche de ce nom existe avec un autre contenu ; elle n'est pas modifiée")
 	case existing != nil:
 		out.Present = true
+		if q.Connection.ProviderName() == config.GitHub {
+			opened, err := git.Request(ctx, p, q.branch().Short())
+			if err != nil {
+				return nil, err
+			}
+			out.Unopened = opened == nil
+		}
+		if out.Unopened && tree.Current != q.Locator.Commit {
+			return nil, refuse("REVISION_CHANGED", "la branche cible a changé depuis la vérification")
+		}
 		return out, nil
 	case tree.Current != q.Locator.Commit:
 		return nil, refuse("REVISION_CHANGED", "la branche cible a changé depuis la vérification")
@@ -236,6 +248,8 @@ func description(q request) string {
 type pushRequest struct {
 	request
 	Commit string `json:"commit"`
+	// OpenOnly : la branche approuvée est déjà chez l'hôte, seule la demande manque.
+	OpenOnly bool `json:"open_only"`
 }
 
 // Receipt suit results/change.publish.v1.json.
@@ -272,8 +286,10 @@ func pushRole(ctx context.Context, raw json.RawMessage, _ io.Reader, _ io.Writer
 		return nil, err
 	}
 	out := Receipt{SchemaVersion: 1, Outcome: "created", Branch: q.branch().Short(), Commit: q.Commit}
-	if err := push(ctx, q, remote); err != nil {
-		return nil, err
+	if !q.OpenOnly {
+		if err := push(ctx, q, remote); err != nil {
+			return nil, err
+		}
 	}
 	if q.Connection.ProviderName() == config.GitHub {
 		if out.Number, err = open(ctx, q, p, local, remote); err != nil {
@@ -404,7 +420,7 @@ func (h Handler) Execute(ctx context.Context, job contracts.Job) (any, error) {
 		return nil, err
 	}
 	var out Receipt
-	if b.Present {
+	if b.Present && !b.Unopened {
 		out = Receipt{SchemaVersion: 1, Outcome: "already_present", Branch: q.branch().Short(), Commit: b.Commit}
 	} else {
 		// Arrêt d'urgence, annulation ou bail perdu : dernière chance de ne rien écrire.
@@ -417,7 +433,7 @@ func (h Handler) Execute(ctx context.Context, job contracts.Job) (any, error) {
 		case state.CancelRequested:
 			return nil, lease.ErrCancelled
 		}
-		if err := isolate.Run(ctx, "push", limits, pushRequest{q, b.Commit}, nil, nil, &out); err != nil {
+		if err := isolate.Run(ctx, "push", limits, pushRequest{q, b.Commit, b.Unopened}, nil, nil, &out); err != nil {
 			return nil, err
 		}
 	}

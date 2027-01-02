@@ -7,6 +7,8 @@ namespace App\Domain\Jobs;
 use App\Domain\Agents\AgentIdentity;
 use App\Domain\Agents\Enrollment;
 use App\Domain\Audit\Audit;
+use App\Domain\Entitlements\EntitlementGate;
+use App\Domain\Entitlements\Limit;
 use App\Domain\Tenancy\TenantContext;
 use App\Infrastructure\Crypto\OpaqueToken;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +23,7 @@ final class JobClaimer
         private readonly Enrollment $enrollment,
         private readonly Audit $audit,
         private readonly AttemptOutcome $outcome,
+        private readonly EntitlementGate $entitlements,
     ) {}
 
     /**
@@ -44,6 +47,9 @@ final class JobClaimer
             $types = $this->types->claimable($jobTypes, json_decode($pool->allowed_job_types, true, 8, JSON_THROW_ON_ERROR), $proven, $schemaVersions);
             if ($types === []) {
                 return null;
+            }
+            if (! $this->entitlements->available(Limit::ConcurrentJobs, fn (): int => DB::table('job_attempts')->whereIn('status', ['leased', 'running'])->count())) {
+                return null; // la mission attend : rien n'est perdu
             }
             $job = DB::selectOne(
                 "SELECT id, type, schema_version, parameters, timeout_seconds, lease_generation, required_capability FROM jobs

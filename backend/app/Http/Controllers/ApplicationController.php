@@ -8,6 +8,8 @@ use App\Domain\Applications\Application;
 use App\Domain\Applications\Environment;
 use App\Domain\Audit\Audit;
 use App\Domain\Deployment\RuntimeEvidence;
+use App\Domain\Entitlements\EntitlementGate;
+use App\Domain\Entitlements\Limit;
 use App\Domain\Inventory\Assessments;
 use App\Domain\Tenancy\Zone;
 use App\Http\Present;
@@ -20,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 
 final class ApplicationController
 {
-    public function __construct(private readonly Audit $audit, private readonly Idempotency $idempotency, private readonly Assessments $assessments, private readonly RuntimeEvidence $evidence) {}
+    public function __construct(private readonly Audit $audit, private readonly Idempotency $idempotency, private readonly Assessments $assessments, private readonly RuntimeEvidence $evidence, private readonly EntitlementGate $entitlements) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -45,6 +47,7 @@ final class ApplicationController
         return $this->idempotency->create($request, function () use ($request): array {
             $body = $request->attributes->get('contract.body');
             $this->assertMember($body->owner_user_id ?? null);
+            $this->entitlements->room(Limit::Applications, fn (): int => Application::query()->whereNull('archived_at')->count());
             $application = Application::create((array) $body);
             $this->audit->user('applications.created', 'application', $application->id, ['slug' => $body->slug]);
 

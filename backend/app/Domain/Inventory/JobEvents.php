@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Domain\Inventory;
 
 use App\Domain\Evaluation\EvaluationIngestion;
+use App\Domain\Remediation\Ingestion;
 use Illuminate\Support\Facades\DB;
 
 /** Effets métier d'une fin de mission. Exécutés dans la transaction de l'événement outbox. */
 final class JobEvents
 {
-    public function __construct(private readonly ScanIngestion $scans, private readonly ConnectionRegistry $connections, private readonly EvaluationIngestion $evaluations) {}
+    private const array REMEDIATION = ['remediation.resolve', 'remediation.verify', 'change.publish', 'change.observe'];
+
+    public function __construct(private readonly ScanIngestion $scans, private readonly ConnectionRegistry $connections, private readonly EvaluationIngestion $evaluations, private readonly Ingestion $remediations) {}
 
     /**
      * @param  array<string, string>  $payload
@@ -31,6 +34,7 @@ final class JobEvents
             'repository.scan' => $this->scans->abandon($payload['job_id'], 'aborted', (string) $code),
             'sbom.rescan' => $this->evaluations->abandon($payload['job_id'], 'aborted', (string) $code),
             'connection.verify' => $this->connections->verified($payload['job_id'], $code),
+            'remediation.resolve', 'remediation.verify', 'change.publish', 'change.observe' => $this->remediations->apply($type, $payload['job_id'], $payload['attempt_id'] ?? null, $code),
             default => null,
         };
 
@@ -41,9 +45,18 @@ final class JobEvents
      * Échec technique de l'effet. L'analyse n'est abandonnée qu'après plusieurs essais : une panne passagère ne perd pas de résultat.
      *
      * @param  array<string, string>  $payload
+     * @param  int  $attempts  nombre d'essais de l'événement
      */
-    public function failed(array $payload): void
+    public function failed(array $payload, int $attempts = 0): void
     {
+        $type = DB::table('jobs')->where('id', $payload['job_id'] ?? null)->value('type');
+        if (in_array($type, self::REMEDIATION, true)) {
+            if ($attempts >= (int) config('guardian.inventory.max_failures')) {
+                $this->remediations->apply($type, $payload['job_id'], null, 'INGESTION_FAILED');
+            }
+
+            return;
+        }
         if ($this->evaluations->failed($payload['job_id'] ?? '00000000-0000-0000-0000-000000000000')) {
             return;
         }

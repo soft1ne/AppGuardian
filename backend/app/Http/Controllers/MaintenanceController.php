@@ -13,7 +13,9 @@ use App\Domain\Deployment\InService;
 use App\Domain\Evaluation\SnapshotStates;
 use App\Domain\Maintenance\PlanReader;
 use App\Domain\Maintenance\Refresh;
+use App\Domain\Remediation\Sources;
 use App\Http\PresentMaintenance;
+use App\Http\PresentRemediation;
 use App\Infrastructure\Persistence\CursorPage;
 use App\Infrastructure\Persistence\Idempotency;
 use App\Support\Problem;
@@ -42,7 +44,26 @@ final class MaintenanceController
 
         return new JsonResponse(['data' => PresentMaintenance::action($action) + [
             'application_id' => $action->application_id, 'application_name' => $action->application_name, 'problems' => $problems, 'problems_truncated' => $truncated,
+            'repositories' => $this->repositories($action),
         ]]);
+    }
+
+    /** @return list<array<string, mixed>> dépôts corrigeables, avec la dernière correction de chacun */
+    private function repositories(object $action): array
+    {
+        $latest = [];
+        foreach (RemediationController::query()->where('remediations.action_id', $action->id)->orderBy('remediations.created_at')->get() as $r) {
+            $latest[$r->getAttribute('resource_id')] = (object) $r->getAttributes();
+        }
+        $out = [];
+        foreach (Sources::of($action) as $s) {
+            $out[$s->resource_id] = $s->name;
+        }
+        foreach ($latest as $id => $r) { // une action terminée garde la trace de ce qui l'a corrigée
+            $out[$id] ??= $r->repository;
+        }
+
+        return array_map(fn (string $id) => ['resource_id' => $id, 'name' => $out[$id], 'remediation' => isset($latest[$id]) ? PresentRemediation::summary($latest[$id]) : null], array_keys($out));
     }
 
     public function deployments(Request $request): JsonResponse

@@ -23,7 +23,9 @@ final class Report
 
     public ?string $sbom = self::SBOM;
 
-    public string $commit = '0123456789abcdef0123456789abcdef01234567';
+    public const string COMMIT = '0123456789abcdef0123456789abcdef01234567';
+
+    public string $commit = self::COMMIT;
 
     public function __construct(?string $knowledge = null)
     {

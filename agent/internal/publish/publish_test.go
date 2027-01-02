@@ -224,6 +224,38 @@ func TestAnApprovedChangeBecomesADraftAndNothingElse(t *testing.T) {
 	}
 }
 
+// La branche est arrivée, pas la demande : reprendre l'ouvre, sans rien réécrire, et seulement si rien n'a changé.
+func TestAMissingRequestIsOpenedOnRetry(t *testing.T) {
+	for _, x := range []struct {
+		name string
+		want string
+		act  func(*scene)
+		stop bool
+	}{{"reprise", "", func(*scene) {}, false}, {"base avancée", "REVISION_CHANGED", func(s *scene) { s.forge.Advance(map[string]string{"README.md": "SYNTHETIC 2"}) }, false}, {"arrêt demandé", "CANCELLED", func(*scene) {}, true}} {
+		t.Run(x.name, func(t *testing.T) {
+			t.Parallel()
+			s := newScene(t, "github", false, nil)
+			s.forge.FailPulls = true
+			if _, err := s.publish(nil); code(err) != "UPSTREAM_5XX" {
+				t.Fatal(err)
+			}
+			branches := s.forge.Refs()
+			s.forge.FailPulls = false
+			x.act(s)
+			r, err := s.publish(func() (api.LeaseState, error) { return api.LeaseState{CancelRequested: x.stop}, nil })
+			if x.want != "" {
+				if (code(err) != x.want && !(x.stop && errors.Is(err, lease.ErrCancelled))) || len(s.forge.Requests) != 0 {
+					t.Fatal(err, s.forge.Requests)
+				}
+				return
+			}
+			if err != nil || r.Outcome != "created" || r.Number == nil || len(s.forge.Requests) != 1 || !maps.Equal(branches, s.forge.Refs()) {
+				t.Fatal(r, err, s.forge.Requests)
+			}
+		})
+	}
+}
+
 func TestThePatchAppliesWithGit(t *testing.T) {
 	s := newScene(t, "gitlab", false, nil)
 	dir := t.TempDir()

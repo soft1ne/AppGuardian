@@ -36,6 +36,8 @@ return [
     'inventory' => ['max_active_scans' => (int) env('GUARDIAN_MAX_ACTIVE_SCANS', 50), 'max_failures' => 10],
     // Veille sans commit ni clic : âge de la dernière analyse à partir duquel une nouvelle est lancée.
     'watch' => ['scan_interval_hours' => max(1, min(720, (int) env('GUARDIAN_SCAN_INTERVAL_HOURS', 24)))],
+    // Relecture, par l'agent, des demandes de modification ouvertes.
+    'remediation' => ['observe_minutes' => max(1, min(1440, (int) env('GUARDIAN_OBSERVE_MINUTES', 15)))],
     'bundles' => ['keys' => env('GUARDIAN_BUNDLE_KEYS', '/etc/guardian/bundle-keys.json')],
     // Sans serveur d'envoi, les alertes restent dans l'interface : aucune fonction n'en dépend.
     'mail' => ['dsn' => SecretEnv::get('GUARDIAN_MAIL_DSN'), 'from' => env('GUARDIAN_MAIL_FROM', 'AppGuardian <appguardian@localhost>')],

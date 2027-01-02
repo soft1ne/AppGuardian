@@ -34,6 +34,7 @@ type Forge struct {
 	mu sync.Mutex
 	// Protected, NoDraft et BeforePush règlent le comportement de l'hôte.
 	Protected, NoDraft bool
+	FailPulls          bool // l'ouverture d'une demande GitHub échoue
 	BeforePush         func()
 	Requests           []map[string]any // demandes ouvertes
 	Writes             []string         // toute requête d'écriture reçue par l'API
@@ -198,6 +199,10 @@ func (f *Forge) api(w http.ResponseWriter, r *http.Request, path string) {
 		}
 		reply(out)
 	case path == gh+"pulls" && r.Method == http.MethodPost:
+		if f.FailPulls {
+			w.WriteHeader(502)
+			return
+		}
 		var q map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&q)
 		if q["draft"] == true && f.NoDraft {

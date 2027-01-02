@@ -9,6 +9,9 @@ use App\Domain\Jobs\Development\DiagnosticPing;
 /** Types exécutables sur cette installation. Un type absent n'est jamais créé ni distribué. */
 final class JobTypeRegistry
 {
+    /** Seul type qui écrit hors d'AppGuardian : toujours dans un pool à part (ADR-036). */
+    public const string PUBLISH = 'change.publish';
+
     /** Types P0 du contrat, autorisables sur un pool avant la livraison de leur handler. */
     private const array CONTRACT_TYPES = ['connection.verify', 'repository.discover', 'repository.scan', 'image.scan', 'sbom.rescan', 'eol.evaluate'];
 
@@ -21,6 +24,10 @@ final class JobTypeRegistry
             'connection.verify' => new JobType('connection.verify', 1, [], 120, 'jobs/connection.verify.v1.json', 'results/connection.verify.v1.json'),
             'repository.scan' => new JobType('repository.scan', 1, ['git.fetch.v1', 'trivy.fs.v1', 'syft.dir.v1', 'gitleaks.dir.v1'], 1800, 'jobs/repository.scan.v1.json', 'results/scan-result.v2.json'),
             'sbom.rescan' => new JobType('sbom.rescan', 2, ['trivy.sbom.v1'], 600, 'jobs/sbom.rescan.v2.json', 'results/sbom-evaluation.v1.json'),
+            'remediation.resolve' => new JobType('remediation.resolve', 1, ['deps.npm.v1', 'deps.composer.v1'], 900, 'jobs/remediation.resolve.v1.json', 'results/remediation.resolve.v1.json'),
+            'remediation.verify' => new JobType('remediation.verify', 1, ['deps.verify.v1', 'trivy.fs.v1'], 1200, 'jobs/remediation.verify.v1.json', 'results/remediation.verify.v1.json'),
+            self::PUBLISH => new JobType(self::PUBLISH, 1, ['git.publish.v1'], 600, 'jobs/change.publish.v1.json', 'results/change.publish.v1.json'),
+            'change.observe' => new JobType('change.observe', 1, ['git.observe.v1'], 120, 'jobs/change.observe.v1.json', 'results/change.observe.v1.json'),
         ];
         // Double verrou : environnement de développement ET option explicite. Le code est absent de l'image de production.
         if ($developmentTypes && in_array($environment, ['local', 'testing'], true) && class_exists(DiagnosticPing::class)) {
