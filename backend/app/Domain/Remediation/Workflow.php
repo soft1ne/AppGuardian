@@ -222,6 +222,7 @@ final class Workflow
     /** @param list<string> $from */
     private function start(string $id, int $revision, object $source, string $ecosystem, string $package, array $from, string $to): void
     {
+        $this->assertAgent($source->pool_id, $source->connection_id, $ecosystem);
         $policy = $this->policy->current();
         $recent = array_values(array_filter($this->policy->exceptions($ecosystem), fn (object $e) => $e->rule === 'recent_version' && $e->package === $package && $e->version === ltrim($to, 'v')));
         $job = $this->jobs->create($source->pool_id, 'remediation.resolve', (object) [
@@ -260,6 +261,19 @@ final class Workflow
     {
         if ((int) $v->policy_version !== $version || ! $this->policy->stillValid(json_decode($v->exceptions))) {
             throw Problem::conflict('POLICY_CHANGED', 'Les règles ont changé depuis la vérification', 'Refaites la correction pour qu\'elle soit jugée avec les règles actuelles.');
+        }
+    }
+
+    /** Sans agent capable d'aller au bout, la demande attendrait sans fin : mieux vaut le dire tout de suite. */
+    private function assertAgent(string $poolId, string $connectionId, string $ecosystem): void
+    {
+        $allowed = DB::selectOne("SELECT allowed_job_types @> '[\"remediation.resolve\", \"remediation.verify\", \"change.observe\"]'::jsonb AS ok FROM agent_pools WHERE id = ?", [$poolId]);
+        if (! ($allowed->ok ?? false)) {
+            throw Problem::conflict('CORRECTIONS_NOT_ALLOWED', 'Le pool de cette connexion n\'autorise pas les corrections');
+        }
+        $needed = ["deps.{$ecosystem}.v1", 'deps.verify.v1', 'trivy.fs.v1', 'git.observe.v1', ConnectionRegistry::capability($connectionId)];
+        if (! DB::selectOne("SELECT EXISTS (SELECT FROM agents WHERE pool_id = ? AND status = 'active' AND capabilities @> ?::jsonb) AS ok", [$poolId, json_encode($needed, JSON_THROW_ON_ERROR)])->ok) {
+            throw Problem::conflict('RESOLVER_MISSING', 'Aucun agent ne sait préparer cette correction', 'Installez le résolveur sur l\'agent de cette connexion.');
         }
     }
 

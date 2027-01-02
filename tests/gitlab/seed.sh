@@ -50,17 +50,23 @@ printf '[submodule "prive"]\n\tpath = modules/prive\n\turl = ../module-prive.git
 APP=$(SUBMODULE=1 project app "$A")
 E=$(mktemp -d "$LAB_DIR/mini.XXXX"); echo SYNTHETIC > "$E/a.txt"
 OTHER=$(project interdit "$E")
+# Dépôt à corriger : vrais fichiers npm et Composer. Sa branche main est protégée, comme GitLab le fait par défaut.
+C=$(mktemp -d "$LAB_DIR/fix.XXXX"); cp -r tests/fixtures/correction-npm-composer/. "$C/"
+FIX=$(project correction "$C")
 
 token() { # nom, niveau (20 = reporter, 10 = invité), droits…
   local args=(); local name=$1 level=$2; shift 2
   for s in "$@"; do args+=(--form-string "scopes[]=$s"); done
-  api POST "/projects/$APP/access_tokens" --form-string "name=$name" --form-string "expires_at=$EXPIRES" --form-string "access_level=$level" "${args[@]}"
+  api POST "/projects/${ON:-$APP}/access_tokens" --form-string "name=$name" --form-string "expires_at=$EXPIRES" --form-string "access_level=$level" "${args[@]}"
 }
 token lecture 20 read_api read_repository | field token > "$LAB_DIR/tokens/read"
 token api-seule 20 read_api | field token > "$LAB_DIR/tokens/api-only"
 token git-seul 20 read_repository | field token > "$LAB_DIR/tokens/git-only"
 token invite 10 read_api read_repository | field token > "$LAB_DIR/tokens/guest"
 token ecriture 30 api write_repository | field token > "$LAB_DIR/tokens/write"
+# Agent : lecture. Publicateur : créer une branche et lire l'API, rien d'autre ; rôle Developer, qui ne peut pas écrire sur main.
+ON=$FIX token agent 20 read_api read_repository | field token > "$LAB_DIR/tokens/fix-read"
+ON=$FIX token publicateur 30 read_api write_repository | field token > "$LAB_DIR/tokens/fix-publish"
 R=$(token revoque 20 read_api read_repository); field token <<<"$R" > "$LAB_DIR/tokens/revoked"
 api DELETE "/projects/$APP/access_tokens/$(field id <<<"$R")" >/dev/null
 # Plus d'une page de projets (100 par page), dont un dans un sous-groupe.
@@ -70,5 +76,5 @@ SUB=$(api POST /groups --form-string "name=Sous" --form-string "path=sous" --for
 for i in $(seq 1 119); do api POST /projects --form-string "name=p$i" --form-string "namespace_id=$MID" >/dev/null & [ $((i % 6)) != 0 ] || wait; done; wait
 api POST /projects --form-string "name=profond" --form-string "namespace_id=$SUB" >/dev/null
 api POST "/groups/$MID/access_tokens" --form-string "name=decouverte" --form-string "expires_at=$EXPIRES" --form-string access_level=20 --form-string "scopes[]=read_api" | field token > "$LAB_DIR/tokens/group"
-printf '{"app":%s,"other":%s,"many":"%s","path":"%s","version":"%s"}\n' "$APP" "$OTHER" "$MPATH" "$GPATH" "$(api GET /version | field version)" > "$LAB_DIR/lab.json"
+printf '{"fix":%s,"app":%s,"other":%s,"many":"%s","path":"%s","version":"%s"}\n' "$FIX" "$APP" "$OTHER" "$MPATH" "$GPATH" "$(api GET /version | field version)" > "$LAB_DIR/lab.json"
 rm -f "$LAB_DIR/netrc"; cat "$LAB_DIR/lab.json"

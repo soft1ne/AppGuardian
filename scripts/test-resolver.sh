@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd); : "${RUNSC:?chemin de runsc requis}"
 [ "$(id -u)" = 0 ] || { echo "root requis" >&2; exit 1; }
-W=$(mktemp -d /tmp/guardian-resolver-XXXXXX); trap 'rm -rf "$W"' EXIT; chmod 755 "$W"; mkdir "$W/relay"
+W=$(mktemp -d /tmp/guardian-resolver-XXXXXX); trap 'rm -rf "$W"' EXIT; chmod 755 "$W"; install -d -m 700 -o daemon "$W/relay" # comme en service : dossier fermé, à un autre compte
 cp -rL --no-preserve=ownership "$(dirname "$RUNSC")" "$W/gvisor"; chmod -R go=u-w "$W/gvisor"
 "$ROOT/deploy/scripts/export-runtimes.sh" "$W/runtimes"
 cat > "$W/resolver.yaml" <<Y

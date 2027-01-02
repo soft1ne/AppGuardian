@@ -12,7 +12,16 @@ COPY agent/ ./
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -tags "$TAGS" -ldflags "-s -w -X main.version=$VERSION" -o /out/ ./cmd/... \
     && mkdir -p /out/state
 
-FROM scratch
+# Le publicateur a sa propre image : le programme qui écrit dans Git n'est pas dans celle de l'agent, et inversement (ADR-036).
+FROM scratch AS publisher
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=build /out/guardian-publisher /usr/local/bin/
+COPY --from=build --chown=10001:10001 --chmod=0700 /out/state /var/lib/guardian-agent
+USER 10001:10001
+ENTRYPOINT ["/usr/local/bin/guardian-publisher"]
+CMD ["run", "--config", "/etc/guardian/publisher.yaml"]
+
+FROM scratch AS agent
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build /out/guardian-agent /out/guardian-cli /usr/local/bin/
 COPY --from=build --chown=10001:10001 --chmod=0700 /out/state /var/lib/guardian-agent

@@ -11,5 +11,7 @@ version=${GUARDIAN_VERSION:-0.0.0-dev}
 pids=
 build server --target "$target" -t "appguardian/server:$tag" --build-arg FRANKENPHP_IMAGE="$FRANKENPHP_IMAGE" --build-arg COMPOSER_IMAGE="$COMPOSER_IMAGE" --build-arg LIBPQ_IMAGE="$LIBPQ_IMAGE" --build-arg POSTGRES_IMAGE="$POSTGRES_IMAGE" & pids="$pids $!"
 build web -t appguardian/web:local --build-arg NODE_IMAGE="$NODE_IMAGE" --build-arg NGINX_IMAGE="$NGINX_IMAGE" & pids="$pids $!"
-build agent -t "appguardian/agent:$tag" --build-arg GOLANG_IMAGE="$GOLANG_IMAGE" --build-arg TAGS="$tags" --build-arg VERSION="$version" & pids="$pids $!"
+for program in agent publisher; do
+  build agent --target "$program" -t "appguardian/$program:$tag" --build-arg GOLANG_IMAGE="$GOLANG_IMAGE" --build-arg TAGS="$tags" --build-arg VERSION="$version" & pids="$pids $!"
+done
 for p in $pids; do wait "$p"; done

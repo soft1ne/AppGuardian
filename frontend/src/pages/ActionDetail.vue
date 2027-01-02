@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
 import ErrorBanner from '../components/ErrorBanner.vue';
+import StatusChip from '../components/StatusChip.vue';
 import SeverityLabel from '../components/SeverityLabel.vue';
 import { useActionText } from '../services/actions';
-import { api, type MaintenanceActionDetail } from '../services/api';
-import { dateTime, day } from '../services/format';
+import { api, newIdempotencyKey, type MaintenanceActionDetail } from '../services/api';
+import { correctionState, dateTime, day } from '../services/format';
 import { useLabels } from '../services/labels';
+import { useSession } from '../stores/session';
 
 const props = defineProps<{ org: string; id: string }>();
 const { t } = useI18n();
@@ -19,6 +22,23 @@ async function load(): Promise<void> {
   try { action.value = await api.action(props.org, props.id); } catch (e) { error.value = e; }
 }
 onMounted(load);
+
+const session = useSession();
+const router = useRouter();
+const busy = ref<string | null>(null);
+const failed = ref<unknown>(null);
+// Une correction en cours ou en attente d'une personne occupe le dépôt ; terminée ou bloquée, elle laisse la place.
+const FREE = ['blocked', 'rejected', 'stale', 'closed', 'cancelled', 'deployed'];
+type Repository = MaintenanceActionDetail['repositories'][number];
+const canPrepare = (r: Repository): boolean => action.value?.status === 'open' && action.value.eligibility === 'eligible' && session.can('prepareRemediations') && (r.remediation === null || FREE.includes(r.remediation.status));
+async function prepare(r: Repository): Promise<void> {
+  busy.value = r.resource_id;
+  failed.value = null;
+  try {
+    const made = await api.prepareRemediation(props.org, props.id, r.resource_id, newIdempotencyKey());
+    await router.push({ name: 'correction', params: { org: props.org, id: made.id } });
+  } catch (e) { failed.value = e; } finally { busy.value = null; }
+}
 </script>
 
 <template>
@@ -39,6 +59,22 @@ onMounted(load);
       <dt>{{ t('plan.firstSeen') }}</dt><dd>{{ dateTime(action.first_seen_at) }}</dd>
       <dt>{{ t('plan.eligibility') }}</dt><dd data-testid="eligibility">{{ t(`eligibility.${action.eligibility}`) }}</dd>
     </dl>
+    <template v-if="action.repositories.length">
+      <h2>{{ t('correction.sectionTitle') }}</h2>
+      <p>{{ t('correction.sectionHelp') }}</p>
+      <ErrorBanner :error="failed" />
+      <q-list bordered separator class="bg-white" data-testid="repositories">
+        <q-item v-for="r in action.repositories" :key="r.resource_id">
+          <q-item-section><q-item-label>{{ r.name }}</q-item-label><q-item-label v-if="r.remediation" caption><StatusChip :status="correctionState(r.remediation.status)" :label="t(`correctionStatus.${r.remediation.status}`)" /></q-item-label></q-item-section>
+          <q-item-section side>
+<div class="row q-gutter-sm">
+            <q-btn v-if="r.remediation" flat no-caps color="primary" :to="{ name: 'correction', params: { org, id: r.remediation.id } }" :label="t('correction.see')" />
+            <q-btn v-if="canPrepare(r)" unelevated no-caps color="primary" :loading="busy === r.resource_id" :label="t('correction.prepare')" @click="prepare(r)" />
+          </div>
+</q-item-section>
+        </q-item>
+      </q-list>
+    </template>
     <template v-if="action.problems.length">
       <h2>{{ t('plan.problemsTitle') }}</h2>
       <q-markup-table flat bordered data-testid="problems">

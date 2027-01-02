@@ -1,14 +1,24 @@
 import { createI18n } from 'vue-i18n';
+import { corrections } from './i18n-corrections';
 
 // FR initial. Ajouter « en » = ajouter un dictionnaire de même forme.
 const fr = {
-  nav: { overview: 'Synthèse', applications: 'Applications', findings: 'Constats', alerts: 'Alertes', ci: 'Accès CI', connections: 'Connexions', agents: 'Agents', jobs: 'Missions', logout: 'Se déconnecter', menu: 'Ouvrir le menu', organization: 'Organisation' },
+  nav: { overview: 'Synthèse', applications: 'Applications', corrections: 'Corrections', findings: 'Constats', alerts: 'Alertes', ci: 'Accès CI', connections: 'Connexions', agents: 'Agents', jobs: 'Missions', logout: 'Se déconnecter', menu: 'Ouvrir le menu', organization: 'Organisation' },
+  correction: corrections.correction,
+  correctionStatus: corrections.status,
+  correctionReason: corrections.reason,
+  correctionCheck: corrections.check,
+  correctionNext: corrections.next,
+  obstacle: corrections.obstacle,
+  correctionRules: corrections.rules,
+  publication: corrections.publication,
   login: { title: 'Connexion', email: 'Adresse e-mail', password: 'Mot de passe', submit: 'Se connecter' },
   common: { create: 'Créer', cancel: 'Annuler', close: 'Fermer', more: 'Afficher la suite', empty: 'Aucun élément.', retry: 'Réessayer', none: '—', name: 'Nom', slug: 'Identifiant court', createdAt: 'Créé le', status: 'État', confirm: 'Confirmer', reason: 'Motif', search: 'Rechercher', required: 'Champ requis' },
   errors: {
     INVALID_CREDENTIALS: 'Adresse e-mail ou mot de passe incorrect.', RATE_LIMITED: 'Trop de tentatives. Réessayez dans une minute.', CONFLICT: 'Cet élément existe déjà.',
     FORBIDDEN: 'Votre rôle ne permet pas cette action.', NOT_FOUND: 'Élément introuvable.', VALIDATION_FAILED: 'Certains champs sont invalides.', UNAVAILABLE: 'Service temporairement indisponible.',
-    PROJECT_NOT_ALLOWED: 'Ce dépôt n\'est pas autorisé par la configuration de l\'agent.', CONNECTION_NOT_VERIFIED: 'Vérifiez d\'abord cette connexion.', JOB_TYPE_FORBIDDEN: 'Le pool choisi n\'autorise pas les analyses de dépôts.',
+    PROJECT_NOT_ALLOWED: 'Ce dépôt n\'est pas autorisé par la configuration de l\'agent.', CONNECTION_NOT_VERIFIED: 'Vérifiez d\'abord cette connexion.', JOB_TYPE_FORBIDDEN: 'Le pool choisi n\'autorise pas cette mission.',
+    ...corrections.errors,
     APPLICATION_ARCHIVED: 'Cette application est archivée.',
     TOO_MANY_SCANS: 'Trop d\'analyses en cours dans cette organisation. Réessayez plus tard.', STORAGE_QUOTA_EXCEEDED: 'Le quota de stockage de l\'organisation est atteint.',
     VERSION_CONFLICT: 'Élément modifié par quelqu\'un d\'autre. Rechargez la page.', ORGANIZATION_SUSPENDED: 'Cette organisation est suspendue.', NETWORK: 'Le serveur ne répond pas.', unknown: 'Erreur inattendue ({code}).', reference: 'Référence : {id}',
@@ -26,7 +36,7 @@ const fr = {
   evidenceState: { not_observed: 'Non observé', imported: 'Inventaire importé', declared: 'Déclaré', ci_attested: 'Annoncé par la CI', divergent: 'Versions contradictoires' },
   environmentKind: { dev: 'Développement', int: 'Intégration', staging: 'Recette', preprod: 'Préproduction', prod: 'Production', other: 'Autre' },
   plan: {
-    tab: 'Plan de maintenance', versions: 'Versions en ligne', evidence: 'Preuves techniques', computedAt: 'Plan calculé le {date}', neverComputed: 'Le plan n\'a pas encore été calculé. Il le sera dans les minutes qui suivent la première analyse ou déclaration.',
+    tab: 'Plan de maintenance', corrections: 'Corrections', versions: 'Versions en ligne', evidence: 'Preuves techniques', computedAt: 'Plan calculé le {date}', neverComputed: 'Le plan n\'a pas encore été calculé. Il le sera dans les minutes qui suivent la première analyse ou déclaration.',
     headlineNow: '{n} action à faire maintenant. | {n} actions à faire maintenant.', headlineGaps: 'Aucune urgence connue, mais {n} élément n\'a pas pu être évalué. | Aucune urgence connue, mais {n} éléments n\'ont pas pu être évalués.', headlineSoon: 'Rien d\'urgent parmi les éléments évalués. {n} action à prévoir bientôt. | Rien d\'urgent parmi les éléments évalués. {n} actions à prévoir bientôt.',
     headlineNone: 'Aucune action connue pour les éléments évalués.', headlineNote: 'Ce plan s\'appuie sur les failles et les dates publiées à ce jour. Il ne prouve pas l\'absence de risque.',
     now: 'À faire maintenant', soon: 'À prévoir bientôt', later: 'À planifier', notEvaluated: 'Non évalué', nowHelp: 'Problème grave en service, support terminé, secret exposé ou surveillance en panne.', soonHelp: 'À traiter dans les prochaines semaines.', laterHelp: 'Peut attendre une mise à jour groupée.', noneNow: 'Aucune action connue.', noneSoon: 'Aucune action connue.', noneLater: 'Aucune action connue.',
@@ -63,7 +73,7 @@ const fr = {
     catalogue_missing: 'aucun catalogue de dates installé', catalogue_stale: 'catalogue de dates trop ancien', product_unknown: 'logiciel absent du catalogue', version_range: 'le projet n\'indique pas une version précise', cycle_unknown: 'version absente du catalogue', date_unknown: 'pas de date annoncée',
   },
   eligibility: {
-    eligible: 'Une proposition de correction pourra être préparée dans une prochaine version d\'AppGuardian. Rien n\'est modifié aujourd\'hui.', no_fix_known: 'Impossible : aucune correction applicable n\'est connue.', system_package: 'Impossible : il faut reconstruire l\'image.', runtime_change: 'Impossible : changer de version demande une décision et des tests.', deployment_required: 'Sans objet : la correction existe, il reste à la mettre en ligne.', human_only: 'Impossible : cette action demande une personne.', ecosystem_unsupported: 'Impossible : langage pas encore pris en charge.', source_unknown: 'Impossible : le code concerné n\'est pas connu.',
+    eligible: 'AppGuardian peut préparer la correction. Rien n\'est modifié sans l\'accord d\'une personne.', no_fix_known: 'Impossible : aucune correction applicable n\'est connue.', system_package: 'Impossible : il faut reconstruire l\'image.', runtime_change: 'Impossible : changer de version demande une décision et des tests.', deployment_required: 'Sans objet : la correction existe, il reste à la mettre en ligne.', human_only: 'Impossible : cette action demande une personne.', ecosystem_unsupported: 'Impossible : langage pas encore pris en charge.', source_unknown: 'Impossible : le code concerné n\'est pas connu.',
   },
   supportState: { ended: 'Terminé', ending: 'Se termine dans l\'année', supported: 'Maintenu', unknown: 'Inconnu' },
   evaluationState: { complete: 'Évaluée', partial: 'Évaluée en partie', stale: 'Évaluation périmée', error: 'Évaluation en échec', pending: 'Évaluation en attente', missing: 'Jamais évaluée' },
@@ -135,7 +145,7 @@ const fr = {
   criticality: { low: 'Faible', medium: 'Moyenne', high: 'Élevée', critical: 'Critique' },
   exposure: { public: 'Publique', internal: 'Interne', unknown: 'Inconnue' },
   agents: {
-    title: 'Agents', zones: 'Zones', pools: 'Pools', newZone: 'Nouvelle zone', newPool: 'Nouveau pool', networkMode: 'Mode réseau', enroll: 'Enregistrer un agent', version: 'Version', lastSeen: 'Dernier contact', pool: 'Pool',
+    title: 'Agents', zones: 'Zones', pools: 'Pools', newZone: 'Nouvelle zone', newPool: 'Nouveau pool', poolUse: 'Usage', poolAgent: 'Analyser et préparer des corrections (lecture seule)', poolPublisher: 'Publier des corrections approuvées (écriture Git)', allowCorrections: 'Autoriser les corrections', networkMode: 'Mode réseau', enroll: 'Enregistrer un agent', version: 'Version', lastSeen: 'Dernier contact', pool: 'Pool',
     capacity: 'Capacité', revoke: 'Révoquer', revokeConfirm: 'L\'agent {name} perdra immédiatement son accès. Ses missions en cours seront reprises par un autre agent.', token: 'Jeton d\'enregistrement',
     tokenHelp: 'Ce jeton n\'est affiché qu\'une fois. Il sert une seule fois et expire à {time}.', copy: 'Copier', copied: 'Jeton copié.', noZone: 'Créez d\'abord une zone, puis un pool.', noAgent: 'Aucun agent enregistré.', concurrency: 'Missions simultanées',
   },

@@ -13,6 +13,7 @@ const links = computed(() => [
   { name: 'overview', icon: 'dashboard', label: t('nav.overview'), show: true },
   { name: 'applications', icon: 'apps', label: t('nav.applications'), show: true },
   { name: 'alerts', icon: 'notifications', label: t('nav.alerts'), show: true },
+  { name: 'corrections', icon: 'build', label: t('nav.corrections'), show: true },
   { name: 'findings', icon: 'report', label: t('nav.findings'), show: true },
   { name: 'connections', icon: 'link', label: t('nav.connections'), show: session.can('readInfrastructure') },
   { name: 'ci', icon: 'sync_alt', label: t('nav.ci'), show: session.can('readInfrastructure') },

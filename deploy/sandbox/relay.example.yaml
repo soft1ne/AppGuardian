@@ -1,0 +1,13 @@
+# Copier en /etc/guardian/relay.yaml, lisible par guardian-relay. Seul composant de la correction qui joint un registre (ADR-035).
+socket: /run/guardian-relay/relay.sock
+# Décommenter pour que les dérogations « version trop récente », approuvées par deux personnes, soient honorées dans cette zone.
+# exception_socket: /run/guardian-relay/exception.sock
+min_age: 168h # une version publiée depuis moins longtemps n'est pas proposée
+# Par défaut : registres publics. Zone isolée : miroirs internes, qui doivent servir les dates de publication.
+# npm:
+#   url: https://miroir.internal.example/npm/
+#   ca_file: /etc/guardian/miroir-ca.pem
+#   token_file: /etc/guardian/miroir-token # lecture seule
+# composer:
+#   url: https://miroir.internal.example/composer/
+#   canonical_url: https://miroir.internal.example/composer/downloads/

@@ -415,6 +415,17 @@ final class RemediationTest extends TestCase
         self::assertSame(['blocked', 'version_absent'], [$last['status'], $last['reason']]);
     }
 
+    public function test_without_an_able_agent_the_request_is_refused_at_once(): void
+    {
+        $t = $this->world->tenant('alpha');
+        [$r, $action, $agent] = $this->vulnerable($t);
+        World::root()->update("UPDATE agents SET capabilities = capabilities - 'deps.npm.v1' WHERE id = ?", [$agent['agent_id']]);
+        $this->prepare($r, $action, expected: 409)->assertJsonPath('code', 'RESOLVER_MISSING');
+        World::root()->update("UPDATE agent_pools SET allowed_job_types = allowed_job_types - 'change.observe' WHERE id = ?", [$t->poolId]);
+        $this->prepare($r, $action, expected: 409)->assertJsonPath('code', 'CORRECTIONS_NOT_ALLOWED');
+        self::assertSame(0, World::root()->selectOne('SELECT count(*) AS n FROM remediations')->n);
+    }
+
     public function test_major_changes_follow_the_policy(): void
     {
         $t = $this->world->tenant('alpha');

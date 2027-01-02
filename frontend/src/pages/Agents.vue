@@ -35,14 +35,21 @@ onMounted(async () => { await load(); polling.start(); });
 type Dialog = 'zone' | 'pool' | 'token' | 'revoke';
 const dialog = ref<Dialog | null>(null);
 const isOpen = computed({ get: () => dialog.value !== null, set: (v) => { if (!v) { dialog.value = null; token.value = null; } } });
-const form = reactive({ name: '', network_mode: 'restricted' as Zone['network_mode'], zone_id: '', reason: '' });
+const ANALYSIS: Pool['allowed_job_types'] = ['connection.verify', 'repository.discover', 'repository.scan', 'image.scan', 'sbom.rescan'];
+const CORRECTIONS: Pool['allowed_job_types'] = ['remediation.resolve', 'remediation.verify', 'change.observe'];
+const readOnly = (p: Pool): boolean => !p.allowed_job_types.includes('change.publish') && !CORRECTIONS.every((c) => p.allowed_job_types.includes(c));
+async function allowCorrections(pool: Pool): Promise<void> {
+  error.value = null;
+  try { await api.updatePool(props.org, pool.id, [...new Set([...pool.allowed_job_types, ...CORRECTIONS])]); await load(); } catch (e) { error.value = e; }
+}
+const form = reactive({ use: 'agent' as 'agent' | 'publisher', name: '', network_mode: 'restricted' as Zone['network_mode'], zone_id: '', reason: '' });
 const token = ref<EnrollmentToken | null>(null);
 const target = ref<Agent | null>(null);
 const busy = ref(false);
 const formError = ref<unknown>(null);
 let key = '';
 function open(kind: Dialog, agent: Agent | null = null): void {
-  Object.assign(form, { name: '', network_mode: 'restricted', zone_id: zones.value[0]?.id ?? '', reason: '' });
+  Object.assign(form, { use: 'agent', name: '', network_mode: 'restricted', zone_id: zones.value[0]?.id ?? '', reason: '' });
   key = newIdempotencyKey();
   target.value = agent;
   formError.value = null;
@@ -53,8 +60,7 @@ async function submit(): Promise<void> {
   formError.value = null;
   try {
     if (dialog.value === 'zone') await api.createZone(props.org, { name: form.name, network_mode: form.network_mode }, key);
-    // Types de mission du MVP ; leur exécution dépend des handlers réellement livrés.
-    if (dialog.value === 'pool') await api.createPool(props.org, { name: form.name, zone_id: form.zone_id, allowed_job_types: ['connection.verify', 'repository.discover', 'repository.scan', 'image.scan', 'sbom.rescan'] }, key);
+    if (dialog.value === 'pool') await api.createPool(props.org, { name: form.name, zone_id: form.zone_id, allowed_job_types: form.use === 'publisher' ? ['change.publish'] : [...ANALYSIS, ...CORRECTIONS] }, key);
     if (dialog.value === 'revoke' && target.value) await api.revokeAgent(props.org, target.value.id, form.reason);
     dialog.value = null;
     await load();
@@ -98,7 +104,7 @@ async function copy(): Promise<void> {
   <q-list v-else bordered separator class="bg-white">
     <q-item v-for="p in pools" :key="p.id">
       <q-item-section><q-item-label>{{ p.name }}</q-item-label><q-item-label caption>{{ zoneName(p.zone_id) }}</q-item-label></q-item-section>
-      <q-item-section v-if="session.can('manageInfrastructure')" side><q-btn outline no-caps color="primary" :label="t('agents.enroll')" @click="enroll(p)" /></q-item-section>
+      <q-item-section v-if="session.can('manageInfrastructure')" side><div class="row q-gutter-sm"><q-btn v-if="readOnly(p)" flat no-caps color="primary" :label="t('agents.allowCorrections')" @click="allowCorrections(p)" /><q-btn outline no-caps color="primary" :label="t('agents.enroll')" @click="enroll(p)" /></div></q-item-section>
     </q-item>
   </q-list>
 
@@ -123,7 +129,8 @@ async function copy(): Promise<void> {
           <template v-else>
             <q-input v-model="form.name" outlined maxlength="100" :label="t('common.name')" :rules="[(v: string) => !!v.trim() || t('common.required')]" />
             <q-select v-if="dialog === 'zone'" v-model="form.network_mode" outlined emit-value map-options :label="t('agents.networkMode')" :options="['restricted', 'connected', 'airgap'].map((value) => ({ value, label: t(`networkMode.${value}`) }))" />
-            <q-select v-else v-model="form.zone_id" outlined emit-value map-options :label="t('applications.zone')" :options="zones.map((z) => ({ value: z.id, label: z.name }))" />
+            <q-option-group v-if="dialog === 'pool'" v-model="form.use" :aria-label="t('agents.poolUse')" :options="[{ value: 'agent', label: t('agents.poolAgent') }, { value: 'publisher', label: t('agents.poolPublisher') }]" />
+            <q-select v-if="dialog === 'pool'" v-model="form.zone_id" outlined emit-value map-options :label="t('applications.zone')" :options="zones.map((z) => ({ value: z.id, label: z.name }))" />
           </template>
         </q-card-section>
         <q-card-actions align="right"><q-btn v-close-popup flat no-caps :label="t('common.cancel')" /><q-btn unelevated no-caps type="submit" :color="dialog === 'revoke' ? 'negative' : 'primary'" :loading="busy" :label="dialog === 'revoke' ? t('agents.revoke') : t('common.create')" /></q-card-actions>

@@ -82,10 +82,10 @@ describe('plan de maintenance', () => {
   });
   it('donne à l\'expert les preuves et annonce qu\'aucune correction n\'est produite', async () => {
     signIn('viewer');
-    serve({ [`/maintenance-actions/${ID}`]: { ...action, application_id: ID, application_name: 'Portail', problems_truncated: true, problems: [{ advisory: 'CVE-2026-0001', title: 'SYNTHETIC', severity: 'critical', fixed_versions: ['4.17.21'], finding_id: ID, places: ['production / api'] }, { advisory: 'CVE-2026-0002', title: null, severity: 'unknown', fixed_versions: [], finding_id: null, places: ['production / api'] }] } });
+    serve({ [`/maintenance-actions/${ID}`]: { ...action, application_id: ID, application_name: 'Portail', repositories: [], problems_truncated: true, problems: [{ advisory: 'CVE-2026-0001', title: 'SYNTHETIC', severity: 'critical', fixed_versions: ['4.17.21'], finding_id: ID, places: ['production / api'] }, { advisory: 'CVE-2026-0002', title: null, severity: 'unknown', fixed_versions: [], finding_id: null, places: ['production / api'] }] } });
     const w = await render(ActionDetail, { org: ORG, id: ID });
     for (const part of ['exposed_in_production', '4.17.21', 'ne corrige pas toutes', 'Liste tronquée', 'Aucun connu', 'Inconnue']) expect(w.text()).toContain(part);
-    expect(w.get('[data-testid=eligibility]').text()).toContain('Rien n\'est modifié aujourd\'hui');
+    expect(w.get('[data-testid=eligibility]').text()).toContain('Rien n\'est modifié sans l\'accord');
     expect(w.find('button').exists()).toBe(false);
   });
 });
