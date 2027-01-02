@@ -1,0 +1,719 @@
+{
+ "SchemaVersion": 2,
+ "Trivy": {
+  "Version": "0.77.0"
+ },
+ "ReportID": "01a2d0c2-fc23-793b-a6b7-16c0c973b035",
+ "CreatedAt": "2027-01-01T10:19:29.187612112Z",
+ "ArtifactName": "/input",
+ "ArtifactType": "filesystem",
+ "Results": [
+  {
+   "Target": "composer.lock",
+   "Class": "lang-pkgs",
+   "Type": "composer",
+   "Packages": [
+    {
+     "ID": "guzzlehttp/guzzle@6.5.2",
+     "Name": "guzzlehttp/guzzle",
+     "Identifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "Version": "6.5.2",
+     "Licenses": [
+      "MIT"
+     ],
+     "Relationship": "direct",
+     "Locations": [
+      {
+       "StartLine": 5,
+       "EndLine": 5
+      }
+     ],
+     "AnalyzedBy": "composer"
+    }
+   ],
+   "Vulnerabilities": [
+    {
+     "VulnerabilityID": "CVE-2022-29248",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.4.3, 6.5.6",
+     "Status": "fixed",
+     "SeveritySource": "nvd",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2022-29248",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:8e07fd87ac194131370ff139d8f8dc81b361131777130a2c3a7a687cca053fdb",
+     "Title": "Guzzle is a PHP HTTP client. Guzzle prior to versions 6.5.6 and 7.4.3  ...",
+     "Severity": "HIGH",
+     "VendorSeverity": {
+      "bitnami": 3,
+      "ghsa": 3,
+      "nvd": 3
+     },
+     "PublishedDate": "2022-05-25T18:15:08.503Z",
+     "LastModifiedDate": "2026-06-17T04:39:54.95Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2022-31042",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.4.4, 6.5.7",
+     "Status": "fixed",
+     "SeveritySource": "nvd",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2022-31042",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:efb521b78a0d339c30021887709e0e8450fa99e2d9ae2ae715d93c50ddb2f0d0",
+     "Title": "Guzzle is an open source PHP HTTP client. In affected versions the `Co ...",
+     "Severity": "HIGH",
+     "VendorSeverity": {
+      "bitnami": 3,
+      "ghsa": 3,
+      "nvd": 3
+     },
+     "PublishedDate": "2022-06-10T00:15:07.69Z",
+     "LastModifiedDate": "2026-06-17T04:44:40.3Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2022-31043",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.4.4, 6.5.7",
+     "Status": "fixed",
+     "SeveritySource": "nvd",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2022-31043",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:d40b4cc77af86178d415f165c410bfb9475d6fe719b2bdaf83d315ae3eab55c3",
+     "Title": "Guzzle is an open source PHP HTTP client. In affected versions `Author ...",
+     "Severity": "HIGH",
+     "VendorSeverity": {
+      "bitnami": 3,
+      "ghsa": 3,
+      "nvd": 3
+     },
+     "PublishedDate": "2022-06-10T00:15:07.757Z",
+     "LastModifiedDate": "2026-06-17T04:44:40.427Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2022-31090",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.4.5, 6.5.8",
+     "Status": "fixed",
+     "SeveritySource": "nvd",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2022-31090",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:3689cf378cd408c370d39d256e99e65b67efb9058b7687a9d4fe48b8bc7c724f",
+     "Title": "Guzzle, an extensible PHP HTTP client. `Authorization` headers on requ ...",
+     "Severity": "HIGH",
+     "VendorSeverity": {
+      "ghsa": 3,
+      "nvd": 3
+     },
+     "PublishedDate": "2022-06-27T22:15:08.873Z",
+     "LastModifiedDate": "2026-06-17T04:44:46.55Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2022-31091",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.4.5, 6.5.8",
+     "Status": "fixed",
+     "SeveritySource": "nvd",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2022-31091",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:66faa0c36a0a3e39dbcce67b705c6a337450b36cf6153327e3ab129f3abf1962",
+     "Title": "Guzzle, an extensible PHP HTTP client. `Authorization` and `Cookie` he ...",
+     "Severity": "HIGH",
+     "VendorSeverity": {
+      "ghsa": 3,
+      "nvd": 3
+     },
+     "PublishedDate": "2022-06-27T22:15:08.933Z",
+     "LastModifiedDate": "2026-06-17T04:44:46.673Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-69246",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.15.2, 8.0.1",
+     "Status": "fixed",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-69246",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:40685269816f920e68cf45cb242dfdc9e350fb24eedefea5712ca80fc9314c8b",
+     "Title": "Guzzle is an extensible PHP HTTP client. Prior to 7.15.2 and 8.0.1, Gu ...",
+     "Severity": "HIGH",
+     "VendorSeverity": {
+      "ghsa": 3
+     },
+     "PublishedDate": "2026-08-03T21:16:42.563Z",
+     "LastModifiedDate": "2026-09-08T20:41:31.497Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-55568",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.12.1",
+     "Status": "fixed",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-55568",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:8eb05c0f9564dc276c969f6337202a448b1c50abe332402384cde1a9175c4648",
+     "Title": "Guzzle is an extensible PHP HTTP client. Prior to 7.12.1, in certain c ...",
+     "Severity": "MEDIUM",
+     "VendorSeverity": {
+      "ghsa": 2
+     },
+     "PublishedDate": "2026-06-23T16:17:02.99Z",
+     "LastModifiedDate": "2026-06-26T19:34:13.833Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-55767",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.12.1",
+     "Status": "fixed",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-55767",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:7be0e19ee168dbe1b2a951dfc35e9119b5006859d8ccd6c293cd21daad0d5894",
+     "Title": "Guzzle is an extensible PHP HTTP client. Prior to 7.12.1, CookieJar in ...",
+     "Severity": "MEDIUM",
+     "VendorSeverity": {
+      "ghsa": 2
+     },
+     "PublishedDate": "2026-06-23T16:17:03.263Z",
+     "LastModifiedDate": "2026-08-05T22:17:07.543Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-59883",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.12.3",
+     "Status": "fixed",
+     "SeveritySource": "nvd",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-59883",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:cd2bed29883d64e6870e0e5261048468fae10c3f4ca99f07aa31ac037f627724",
+     "Title": "guzzle/guzzle: Guzzle: Cross-host cookie disclosure and injection due to improper domain matching in CookieJar.",
+     "Severity": "MEDIUM",
+     "VendorSeverity": {
+      "ghsa": 2,
+      "nvd": 2,
+      "redhat": 2
+     },
+     "PublishedDate": "2026-07-08T17:17:26.737Z",
+     "LastModifiedDate": "2026-07-13T14:01:39.7Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-67339",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.14.2",
+     "Status": "fixed",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-67339",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:6a35c1707f70f0916c93f6d57c64c0de497d8eeb9a6bff6a75bd7708e70e1bd7",
+     "Title": "guzzlehttp/guzzle: guzzlehttp/guzzle: Proxy-Authorization header disclosure via improper isolation",
+     "Severity": "MEDIUM",
+     "VendorSeverity": {
+      "ghsa": 2,
+      "redhat": 2
+     },
+     "PublishedDate": "2026-08-01T13:17:04.99Z",
+     "LastModifiedDate": "2026-10-08T16:17:32.447Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-67353",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.15.1",
+     "Status": "fixed",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-67353",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:2bf5bac7be5d2480c6052019154bb7ca62d8ad37257a2711825308065e66a4b5",
+     "Title": "guzzlehttp/guzzle: guzzlehttp/guzzle: Denial of Service via unbounded cookie storage",
+     "Severity": "MEDIUM",
+     "VendorSeverity": {
+      "ghsa": 2,
+      "redhat": 2
+     },
+     "PublishedDate": "2026-08-01T13:17:06Z",
+     "LastModifiedDate": "2026-10-08T16:17:32.6Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-67354",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.15.1",
+     "Status": "fixed",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-67354",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:4a72005d5bae32289691c3e91a107da59326da25aa2eca9d1e61e5dd079bf3e2",
+     "Title": "guzzlehttp/guzzle: guzzlehttp/guzzle: URI Fragment Disclosure in Referer Header",
+     "Severity": "MEDIUM",
+     "VendorSeverity": {
+      "ghsa": 2,
+      "redhat": 2
+     },
+     "PublishedDate": "2026-08-01T13:17:06.143Z",
+     "LastModifiedDate": "2026-10-08T16:17:32.753Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-67355",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.15.1",
+     "Status": "fixed",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-67355",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:514c9e6506dcd68bd74d5cc8bac0319085a7c3e8de8de136ecafe5a874b25730",
+     "Title": "guzzlehttp/guzzle: guzzlehttp/guzzle: Information disclosure from host-only cookie scope issue",
+     "Severity": "MEDIUM",
+     "VendorSeverity": {
+      "ghsa": 2,
+      "redhat": 2
+     },
+     "PublishedDate": "2026-08-01T13:17:06.283Z",
+     "LastModifiedDate": "2026-10-08T16:17:32.907Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-69245",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "8.0.1, 7.15.2",
+     "Status": "fixed",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-69245",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:e288a2b55b05b4a21608d8516f383e6b9727b9431887b9896e3ee8b79bc2d278",
+     "Title": "Guzzle is an extensible PHP HTTP client. Prior to 7.15.2 and 8.0.1, Se ...",
+     "Severity": "MEDIUM",
+     "VendorSeverity": {
+      "ghsa": 2
+     },
+     "PublishedDate": "2026-08-03T21:16:42.413Z",
+     "LastModifiedDate": "2026-09-08T20:41:31.497Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-145047",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "7.16.3",
+     "Status": "fixed",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-145047",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:f78b8f9d1b789feaa18a88ecee1f0b6b1449f5c7280d9375507547a2a8cee28c",
+     "Title": "Guzzle (guzzlehttp/guzzle) before 7.16.3 accepts bracketed request URI ...",
+     "Severity": "UNKNOWN",
+     "PublishedDate": "2026-12-04T17:19:32.04Z",
+     "LastModifiedDate": "2026-12-04T20:19:23.89Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-145096",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "8.5.2, 7.16.3",
+     "Status": "fixed",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-145096",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:d0f5ac6f2e03020fb8168510708fbe0932c5835dad6df96537319dc2845a2f84",
+     "Title": "Guzzle before 7.16.3 and 8.5.2 contains an information disclosure vuln ...",
+     "Severity": "UNKNOWN",
+     "PublishedDate": "2026-12-04T17:19:44.03Z",
+     "LastModifiedDate": "2026-12-09T07:22:11.213Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-145603",
+     "PkgID": "guzzlehttp/guzzle@6.5.2",
+     "PkgName": "guzzlehttp/guzzle",
+     "PkgIdentifier": {
+      "PURL": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+      "UID": "6211f24dd34d90ef"
+     },
+     "InstalledVersion": "6.5.2",
+     "FixedVersion": "8.5.4, 7.16.5",
+     "Status": "fixed",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-145603",
+     "DataSource": {
+      "ID": "php-security-advisories",
+      "Name": "PHP Security Advisories Database",
+      "URL": "https://github.com/FriendsOfPHP/security-advisories"
+     },
+     "Fingerprint": "sha256:7fae8475058e0eb1f67cdb8048623bc84c008f844a3367253f4c96d5320b2498",
+     "Title": "Guzzle before 7.16.5 and 8.5.4 contains a proxy bypass vulnerability i ...",
+     "Severity": "UNKNOWN",
+     "PublishedDate": "2026-12-06T01:18:14.65Z",
+     "LastModifiedDate": "2026-12-09T23:17:14.593Z"
+    }
+   ]
+  },
+  {
+   "Target": "package-lock.json",
+   "Class": "lang-pkgs",
+   "Type": "npm",
+   "Packages": [
+    {
+     "ID": "lodash@4.17.15",
+     "Name": "lodash",
+     "Identifier": {
+      "PURL": "pkg:npm/lodash@4.17.15",
+      "UID": "1d78d64bbc151a94"
+     },
+     "Version": "4.17.15",
+     "Relationship": "direct",
+     "Locations": [
+      {
+       "StartLine": 8,
+       "EndLine": 11
+      }
+     ],
+     "AnalyzedBy": "npm"
+    }
+   ],
+   "Vulnerabilities": [
+    {
+     "VulnerabilityID": "CVE-2020-8203",
+     "VendorIDs": [
+      "GHSA-p6mc-m468-83gw"
+     ],
+     "PkgID": "lodash@4.17.15",
+     "PkgName": "lodash",
+     "PkgIdentifier": {
+      "PURL": "pkg:npm/lodash@4.17.15",
+      "UID": "1d78d64bbc151a94"
+     },
+     "InstalledVersion": "4.17.15",
+     "FixedVersion": "4.17.19",
+     "Status": "fixed",
+     "SeveritySource": "ghsa",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2020-8203",
+     "DataSource": {
+      "ID": "ghsa",
+      "Name": "GitHub Security Advisory npm",
+      "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
+     },
+     "Fingerprint": "sha256:03711e0c466b260cd55911dc8a435d99cd895459400538b586ddb31056c205e7",
+     "Title": "nodejs-lodash: prototype pollution in zipObjectDeep function",
+     "Severity": "HIGH",
+     "VendorSeverity": {
+      "ghsa": 3,
+      "nvd": 3,
+      "redhat": 2,
+      "ruby-advisory-db": 3,
+      "ubuntu": 2
+     },
+     "PublishedDate": "2020-07-15T17:15:11.797Z",
+     "LastModifiedDate": "2026-11-02T18:18:29.9Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2021-23337",
+     "VendorIDs": [
+      "GHSA-35jh-r3h4-6jhm"
+     ],
+     "PkgID": "lodash@4.17.15",
+     "PkgName": "lodash",
+     "PkgIdentifier": {
+      "PURL": "pkg:npm/lodash@4.17.15",
+      "UID": "1d78d64bbc151a94"
+     },
+     "InstalledVersion": "4.17.15",
+     "FixedVersion": "4.17.21",
+     "Status": "fixed",
+     "SeveritySource": "ghsa",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2021-23337",
+     "DataSource": {
+      "ID": "ghsa",
+      "Name": "GitHub Security Advisory npm",
+      "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
+     },
+     "Fingerprint": "sha256:9d4ffe9613502b3854efcf2fe22ba8cc38374c50048171f4ac17d96b2f0cf8e7",
+     "Title": "nodejs-lodash: command injection via template",
+     "Severity": "HIGH",
+     "VendorSeverity": {
+      "ghsa": 3,
+      "nvd": 3,
+      "redhat": 2,
+      "ruby-advisory-db": 3,
+      "ubuntu": 2
+     },
+     "PublishedDate": "2021-02-15T13:15:12.56Z",
+     "LastModifiedDate": "2026-10-08T22:17:07.363Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-4800",
+     "VendorIDs": [
+      "GHSA-r5fr-rjxr-66jc"
+     ],
+     "PkgID": "lodash@4.17.15",
+     "PkgName": "lodash",
+     "PkgIdentifier": {
+      "PURL": "pkg:npm/lodash@4.17.15",
+      "UID": "1d78d64bbc151a94"
+     },
+     "InstalledVersion": "4.17.15",
+     "FixedVersion": "4.18.0",
+     "Status": "fixed",
+     "SeveritySource": "ghsa",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-4800",
+     "DataSource": {
+      "ID": "ghsa",
+      "Name": "GitHub Security Advisory npm",
+      "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
+     },
+     "Fingerprint": "sha256:9abbeff6bf224fc2997addfb3f7d48bfdce46b0de25ebc2c1850618330f4411a",
+     "Title": "lodash: lodash: Arbitrary code execution via untrusted input in template imports",
+     "Severity": "HIGH",
+     "VendorSeverity": {
+      "alma": 3,
+      "ghsa": 3,
+      "nvd": 4,
+      "oracle-oval": 3,
+      "redhat": 3,
+      "rocky": 3,
+      "ubuntu": 2
+     },
+     "PublishedDate": "2026-03-31T20:16:29.66Z",
+     "LastModifiedDate": "2026-10-15T07:18:00.61Z"
+    },
+    {
+     "VulnerabilityID": "NSWG-ECO-516",
+     "PkgID": "lodash@4.17.15",
+     "PkgName": "lodash",
+     "PkgIdentifier": {
+      "PURL": "pkg:npm/lodash@4.17.15",
+      "UID": "1d78d64bbc151a94"
+     },
+     "InstalledVersion": "4.17.15",
+     "FixedVersion": ">=4.17.19",
+     "Status": "fixed",
+     "SeveritySource": "nodejs-security-wg",
+     "PrimaryURL": "https://www.npmjs.com/advisories/1523",
+     "DataSource": {
+      "ID": "nodejs-security-wg",
+      "Name": "Node.js Ecosystem Security Working Group",
+      "URL": "https://github.com/nodejs/security-wg"
+     },
+     "Fingerprint": "sha256:e598a33ada2dcd801c6214c310a9430d296e925d52da1aadfc970d9a1a85ce57",
+     "Title": "Allocation of Resources Without Limits or Throttling",
+     "Severity": "HIGH",
+     "VendorSeverity": {
+      "nodejs-security-wg": 3
+     }
+    },
+    {
+     "VulnerabilityID": "CVE-2020-28500",
+     "VendorIDs": [
+      "GHSA-29mw-wpgm-hmr9"
+     ],
+     "PkgID": "lodash@4.17.15",
+     "PkgName": "lodash",
+     "PkgIdentifier": {
+      "PURL": "pkg:npm/lodash@4.17.15",
+      "UID": "1d78d64bbc151a94"
+     },
+     "InstalledVersion": "4.17.15",
+     "FixedVersion": "4.17.21",
+     "Status": "fixed",
+     "SeveritySource": "ghsa",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2020-28500",
+     "DataSource": {
+      "ID": "ghsa",
+      "Name": "GitHub Security Advisory npm",
+      "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
+     },
+     "Fingerprint": "sha256:72a9e3cccaa2b7b2e2c06be96a9660d18244bb708f1ebf18cff388e9ac40a216",
+     "Title": "nodejs-lodash: ReDoS via the toNumber, trim and trimEnd functions",
+     "Severity": "MEDIUM",
+     "VendorSeverity": {
+      "ghsa": 2,
+      "nvd": 2,
+      "redhat": 2,
+      "ruby-advisory-db": 2,
+      "ubuntu": 2
+     },
+     "PublishedDate": "2021-02-15T11:15:12.397Z",
+     "LastModifiedDate": "2026-10-08T22:16:59.333Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2025-13465",
+     "VendorIDs": [
+      "GHSA-xxjr-mmjv-4gpg"
+     ],
+     "PkgID": "lodash@4.17.15",
+     "PkgName": "lodash",
+     "PkgIdentifier": {
+      "PURL": "pkg:npm/lodash@4.17.15",
+      "UID": "1d78d64bbc151a94"
+     },
+     "InstalledVersion": "4.17.15",
+     "FixedVersion": "4.17.23",
+     "Status": "fixed",
+     "SeveritySource": "ghsa",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-13465",
+     "DataSource": {
+      "ID": "ghsa",
+      "Name": "GitHub Security Advisory npm",
+      "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Anpm"
+     },
+     "Fingerprint": "sha256:689a831c318bb23904f2e5c5efd17315081db181dccc1642b253f98efa030b96",
+     "Title": "lodash: prototype pollution in _.unset and _.omit functions",
+     "Severity": "MEDIUM",
+     "VendorSeverity": {
+      "alma": 3,
+      "ghsa": 2,
+      "nvd": 2,
+      "oracle-oval": 3,
+      "redhat": 3,
+      "rocky": 3,
+      "ubuntu": 2
+     },
+     "PublishedDate": "2026-01-21T20:16:05.25Z",
+     "LastModifiedDate": "2026-10-15T07:17:53.62Z"
+    }
+   ]
+  }
+ ]
+}

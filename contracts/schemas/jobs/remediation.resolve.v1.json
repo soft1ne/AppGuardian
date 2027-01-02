@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.pereniq.invalid/jobs/remediation.resolve.v1.json",
+  "title": "remediation.resolve v1",
+  "description": "Prépare un changement de version d'un seul paquet. L'agent trouve lui-même les fichiers concernés : aucun chemin, aucune commande, aucune adresse.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "resource_id",
+    "connection_id",
+    "locator",
+    "remediation_id",
+    "revision",
+    "ecosystem",
+    "package",
+    "from",
+    "to",
+    "allow_recent"
+  ],
+  "properties": {
+    "resource_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "connection_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "locator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_key",
+        "commit",
+        "ref"
+      ],
+      "properties": {
+        "project_key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._/-]{1,255}$"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "ref": {
+          "type": "string",
+          "pattern": "^refs/heads/[A-Za-z0-9._/-]{1,200}$"
+        }
+      }
+    },
+    "remediation_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "ecosystem": {
+      "enum": [
+        "npm",
+        "composer"
+      ]
+    },
+    "package": {
+      "type": "string",
+      "pattern": "^(@[A-Za-z0-9~_-][A-Za-z0-9._~-]{0,99}/)?[A-Za-z0-9~_-][A-Za-z0-9._~-]{0,127}(/[A-Za-z0-9][A-Za-z0-9._-]{0,127})?$"
+    },
+    "from": {
+      "type": "array",
+      "maxItems": 20,
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^v?[0-9][0-9A-Za-z.+-]{0,63}$"
+      }
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^v?[0-9][0-9A-Za-z.+-]{0,63}$"
+    },
+    "allow_recent": {
+      "type": "boolean",
+      "description": "Exception approuvée au délai de prudence. Le relais de la zone peut encore la refuser."
+    }
+  }
+}

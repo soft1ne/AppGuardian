@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.pereniq.invalid/jobs/change.observe.v1.json",
+  "title": "change.observe v1",
+  "description": "Lit ce que l'hôte Git montre d'une correction publiée. Lecture seule.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "connection_id",
+    "locator",
+    "remediation_id",
+    "revision",
+    "package",
+    "to"
+  ],
+  "properties": {
+    "connection_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "locator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_key",
+        "ref"
+      ],
+      "properties": {
+        "project_key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._/-]{1,255}$"
+        },
+        "ref": {
+          "type": "string",
+          "pattern": "^refs/heads/[A-Za-z0-9._/-]{1,200}$"
+        }
+      }
+    },
+    "remediation_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "package": {
+      "type": "string",
+      "pattern": "^(@[A-Za-z0-9~_-][A-Za-z0-9._~-]{0,99}/)?[A-Za-z0-9~_-][A-Za-z0-9._~-]{0,127}(/[A-Za-z0-9][A-Za-z0-9._-]{0,127})?$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^v?[0-9][0-9A-Za-z.+-]{0,63}$"
+    }
+  }
+}

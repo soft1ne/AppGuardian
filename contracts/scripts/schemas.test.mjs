@@ -1,0 +1,11 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import Ajv from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
+const base = 'https://schemas.pereniq.invalid/';
+const dir = new URL('../schemas/', import.meta.url);
+const ajv = addFormats(new Ajv({ strict: true, strictRequired: false, strictTypes: false, allErrors: true }));
+for (const f of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.json'))) ajv.addSchema(JSON.parse(readFileSync(new URL(f, dir))));
+const { cases } = JSON.parse(readFileSync(new URL('../fixtures/schema-cases.json', import.meta.url)));
+for (const c of cases) test(`${c.schema} — ${c.name}`, () => assert.equal(ajv.validate(base + c.schema, c.document), c.valid, ajv.errorsText()));

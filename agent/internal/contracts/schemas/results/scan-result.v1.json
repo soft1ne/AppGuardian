@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.pereniq.invalid/results/scan-result.v1.json",
+  "title": "ScanResult",
+  "description": "Résultat normalisé des analyses. Le serveur recalcule la couverture ; overall_status n'est qu'une déclaration. Une valeur secrète n'a aucun champ où figurer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "snapshot",
+    "scanners",
+    "findings",
+    "overall_status",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "snapshot": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope",
+            "immutable_ref",
+            "captured_at"
+          ],
+          "properties": {
+            "scope": {
+              "const": "source"
+            },
+            "immutable_ref": {
+              "type": "string",
+              "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+            },
+            "captured_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope",
+            "immutable_ref",
+            "platform",
+            "captured_at"
+          ],
+          "properties": {
+            "scope": {
+              "enum": [
+                "build",
+                "runtime"
+              ]
+            },
+            "immutable_ref": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "platform": {
+              "type": "string",
+              "enum": [
+                "linux/amd64",
+                "linux/arm64"
+              ]
+            },
+            "captured_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      ]
+    },
+    "scanners": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "version",
+          "status",
+          "coverage",
+          "artifact_ids"
+        ],
+        "properties": {
+          "name": {
+            "enum": [
+              "trivy",
+              "syft",
+              "gitleaks",
+              "eol"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "partial",
+              "error",
+              "unsupported"
+            ]
+          },
+          "bundle_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+          },
+          "coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ecosystems",
+              "unsupported"
+            ],
+            "properties": {
+              "ecosystems": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "maxItems": 64
+              },
+              "unsupported": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "maxItems": 64
+              }
+            }
+          },
+          "error_code": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "artifact_ids": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            }
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "class",
+          "rule_id",
+          "severity",
+          "confidence",
+          "evidence"
+        ],
+        "properties": {
+          "class": {
+            "enum": [
+              "cve",
+              "secret",
+              "eol"
+            ]
+          },
+          "rule_id": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "aliases": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          "component": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "version"
+            ],
+            "properties": {
+              "purl": {
+                "type": "string",
+                "maxLength": 1024
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 512
+              },
+              "version": {
+                "type": "string",
+                "maxLength": 256
+              }
+            }
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info",
+              "unknown"
+            ]
+          },
+          "fixed_versions": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          "confidence": {
+            "enum": [
+              "scanner_reported",
+              "declared",
+              "inferred"
+            ]
+          },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "scope"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "scope": {
+                "enum": [
+                  "source",
+                  "build",
+                  "runtime"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "overall_status": {
+      "enum": [
+        "complete",
+        "partial",
+        "error"
+      ]
+    },
+    "warnings": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]{1,64}$"
+      }
+    }
+  }
+}

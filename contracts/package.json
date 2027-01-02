@@ -1,0 +1,17 @@
+{
+  "name": "@pereniq/contracts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "REDOCLY_TELEMETRY=off redocly lint openapi.yaml",
+    "build": "REDOCLY_TELEMETRY=off redocly bundle openapi.yaml -o dist/openapi.raw.json --ext json && node scripts/finalize.mjs && openapi-typescript dist/openapi.json -o ../frontend/src/services/api-types.ts",
+    "test": "node --test scripts/schemas.test.mjs"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.99.0",
+    "ajv": "8.21.0",
+    "ajv-formats": "3.0.1",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

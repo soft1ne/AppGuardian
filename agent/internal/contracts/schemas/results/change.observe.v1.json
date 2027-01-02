@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.pereniq.invalid/results/change.observe.v1.json",
+  "title": "ChangeObservation",
+  "description": "État de la branche et de la demande de modification, lu chez l'hôte Git.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "branch",
+    "branch_commit",
+    "request"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "branch": {
+      "type": "string",
+      "pattern": "^(pereniq|appguardian)/[a-z0-9][a-z0-9-]{0,99}$"
+    },
+    "branch_commit": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "request": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "number",
+            "state",
+            "draft",
+            "commit",
+            "merge_commit",
+            "merged_at"
+          ],
+          "properties": {
+            "number": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "state": {
+              "enum": [
+                "open",
+                "merged",
+                "closed"
+              ]
+            },
+            "draft": {
+              "type": "boolean"
+            },
+            "commit": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{40}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "merge_commit": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{40}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "merged_at": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}

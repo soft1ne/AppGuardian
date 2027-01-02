@@ -1,0 +1,8 @@
+{
+  "_readme": ["SYNTHETIC"],
+  "content-hash": "00000000000000000000000000000000",
+  "packages": [
+    { "name": "guzzlehttp/guzzle", "version": "6.5.2", "type": "library", "license": ["MIT"] }
+  ],
+  "packages-dev": []
+}

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.pereniq.invalid/change-set.v1.json",
+  "title": "ChangeSet",
+  "description": "Contenu exact d'une correction. Son empreinte est celle qui est vérifiée, approuvée puis publiée.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "remediation_id",
+    "revision",
+    "base_commit",
+    "ecosystem",
+    "package",
+    "to",
+    "files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "remediation_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "base_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "ecosystem": {
+      "enum": [
+        "npm",
+        "composer"
+      ]
+    },
+    "package": {
+      "type": "string",
+      "pattern": "^(@[A-Za-z0-9~_-][A-Za-z0-9._~-]{0,99}/)?[A-Za-z0-9~_-][A-Za-z0-9._~-]{0,127}(/[A-Za-z0-9][A-Za-z0-9._-]{0,127})?$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^v?[0-9][0-9A-Za-z.+-]{0,63}$"
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 10,
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256_before",
+          "sha256_after",
+          "content"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^([A-Za-z0-9_-][A-Za-z0-9._-]*/){0,8}(package\\.json|package-lock\\.json|composer\\.json|composer\\.lock)$"
+          },
+          "sha256_before": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "sha256_after": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 16777216
+          }
+        }
+      }
+    }
+  }
+}

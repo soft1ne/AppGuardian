@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.pereniq.invalid/jobs/diagnostic.ping.v1.json",
+  "title": "diagnostic.ping",
+  "description": "DÉVELOPPEMENT UNIQUEMENT. Retourne un nonce. Absent des binaires et images de production (ADR-020).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "nonce"
+  ],
+  "properties": {
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,128}$"
+    },
+    "work_seconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600,
+      "description": "Durée de travail simulée."
+    }
+  }
+}

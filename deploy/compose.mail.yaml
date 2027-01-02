@@ -1,0 +1,14 @@
+# Alertes par e-mail, facultatif : -f compose.yaml -f compose.mail.yaml. Voir docs/runbooks/installation.md.
+# Le réseau est créé par l'exploitant et ne contient que son relais SMTP : le serveur n'obtient aucune autre sortie.
+services:
+  api: {environment: {PERENIQ_MAIL_DSN_FILE: /run/secrets/mail_dsn}, secrets: [mail_dsn]}
+  scheduler:
+    environment:
+      PERENIQ_MAIL_DSN_FILE: /run/secrets/mail_dsn # smtp://utilisateur:motdepasse@relais:587
+      PERENIQ_MAIL_FROM: ${PERENIQ_MAIL_FROM:?adresse d'expédition requise (anciennement GUARDIAN_MAIL_FROM)}
+    secrets: [mail_dsn]
+    networks: [mail]
+networks:
+  mail: {external: true, name: "${PERENIQ_MAIL_NETWORK:?réseau Docker du relais requis (anciennement GUARDIAN_MAIL_NETWORK)}"}
+secrets:
+  mail_dsn: {file: "${PERENIQ_SECRETS_DIR:-${GUARDIAN_SECRETS_DIR:-./secrets}}/mail_dsn"}

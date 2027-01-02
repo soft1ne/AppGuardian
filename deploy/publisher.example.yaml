@@ -1,0 +1,25 @@
+# Copier en deploy/publisher.yaml. Rien n'est publié hors de publish_targets, même si le serveur le demande ou est compromis.
+server_url: https://pereniq.internal.example
+agent_name: publicateur-01
+token_file: /var/lib/pereniq-agent/token
+tls:
+  ca_file: /etc/pereniq/ca.pem
+concurrency: 1
+security:
+  allowed_job_types: [change.publish] # aucun autre type n'est accepté
+  allow_repository_write: true # accord écrit de votre main
+  allowed_connections: [github]
+  allowed_git_hosts: [github.com]
+connections:
+  github:
+    id: 00000000-0000-7000-8000-000000000000 # identifiant affiché dans l'interface, page Connexions
+    kind: git
+    provider: github # ou gitlab
+    host: github.com
+    github_app: {app_id: 1, installation_id: 1} # préférable à un jeton : docs/exploitation/github-app.md
+    publish_targets:
+      - {project: organisation/depot, branch: main} # un par un, sans motif
+      # Branche non protégée (GitHub gratuit, dépôt privé) : accord explicite, et refus quand même si un workflow emploie des secrets.
+      # - {project: organisation/depot-prive, branch: main, allow_unprotected_branch: true}
+credentials:
+  github: /run/secrets/git_write

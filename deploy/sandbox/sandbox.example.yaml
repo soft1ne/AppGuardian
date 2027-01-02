@@ -1,0 +1,15 @@
+# Copier en /etc/pereniq/sandbox.yaml, root:root 0600.
+# Chacun de ces chemins, dossiers parents compris, doit appartenir à root et n'être modifiable que par lui : sinon, refus de démarrer.
+socket: /run/pereniq-sandbox/scan.sock
+agent_uid: 10001 # utilisateur de l'image de l'agent ; aucun autre n'est servi
+runsc: /usr/local/bin/runsc # lisible par tous : la sandbox s'exécute en « nobody »
+tools_dir: /opt/pereniq-scanners
+trivy_db_dir: /var/lib/pereniq-trivy # contient db/trivy.db et db/metadata.json
+state_dir: /var/lib/pereniq-sandbox
+max_input_bytes: 536870912
+max_files: 200000 # fichiers et dossiers
+memory_bytes: 3221225472
+upload_timeout: 5m
+tool_timeout: 5m
+max_db_age: 168h
+concurrency: 1

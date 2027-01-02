@@ -1,0 +1,182 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "serialNumber": "urn:uuid:59256c1b-f72f-48d4-a31d-2b483ce7fe3b",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2027-01-01T10:19:29Z",
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "author": "anchore",
+     "name": "syft",
+     "version": "1.58.0"
+    }
+   ]
+  },
+  "component": {
+   "bom-ref": "0850e70c03e301dc",
+   "type": "file",
+   "name": "/input"
+  }
+ },
+ "components": [
+  {
+   "bom-ref": "pkg:composer/guzzlehttp/guzzle@6.5.2?package-id=359e6367797b49a7",
+   "type": "library",
+   "name": "guzzlehttp/guzzle",
+   "version": "6.5.2",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "cpe": "cpe:2.3:a:guzzlehttp\\/guzzle:guzzlehttp\\/guzzle:6.5.2:*:*:*:*:*:*:*",
+   "purl": "pkg:composer/guzzlehttp/guzzle@6.5.2",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "php-composer-lock-cataloger"
+    },
+    {
+     "name": "syft:package:language",
+     "value": "php"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "php-composer"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "php-composer-lock-entry"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/composer.lock"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:npm/lodash@4.17.15?package-id=e507afa030182cb5",
+   "type": "library",
+   "name": "lodash",
+   "version": "4.17.15",
+   "cpe": "cpe:2.3:a:lodash:lodash:4.17.15:*:*:*:*:node.js:*:*",
+   "purl": "pkg:npm/lodash@4.17.15",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "javascript-lock-cataloger"
+    },
+    {
+     "name": "syft:package:language",
+     "value": "javascript"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "npm"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "javascript-npm-package-lock-entry"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/package-lock.json"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:npm/synthetic-fixture@1.0.0?package-id=8dc7c0e1f62541bb",
+   "type": "library",
+   "name": "synthetic-fixture",
+   "version": "1.0.0",
+   "cpe": "cpe:2.3:a:synthetic-fixture:synthetic-fixture:1.0.0:*:*:*:*:*:*:*",
+   "purl": "pkg:npm/synthetic-fixture@1.0.0",
+   "properties": [
+    {
+     "name": "syft:package:foundBy",
+     "value": "javascript-lock-cataloger"
+    },
+    {
+     "name": "syft:package:language",
+     "value": "javascript"
+    },
+    {
+     "name": "syft:package:type",
+     "value": "npm"
+    },
+    {
+     "name": "syft:package:metadataType",
+     "value": "javascript-npm-package-lock-entry"
+    },
+    {
+     "name": "syft:cpe23",
+     "value": "cpe:2.3:a:synthetic-fixture:synthetic_fixture:1.0.0:*:*:*:*:*:*:*"
+    },
+    {
+     "name": "syft:cpe23",
+     "value": "cpe:2.3:a:synthetic_fixture:synthetic-fixture:1.0.0:*:*:*:*:*:*:*"
+    },
+    {
+     "name": "syft:cpe23",
+     "value": "cpe:2.3:a:synthetic_fixture:synthetic_fixture:1.0.0:*:*:*:*:*:*:*"
+    },
+    {
+     "name": "syft:cpe23",
+     "value": "cpe:2.3:a:synthetic:synthetic-fixture:1.0.0:*:*:*:*:*:*:*"
+    },
+    {
+     "name": "syft:cpe23",
+     "value": "cpe:2.3:a:synthetic:synthetic_fixture:1.0.0:*:*:*:*:*:*:*"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/package-lock.json"
+    }
+   ]
+  },
+  {
+   "bom-ref": "c8bb62e6bded633e",
+   "type": "file",
+   "name": "/composer.lock",
+   "hashes": [
+    {
+     "alg": "SHA-1",
+     "content": "8d50625b574a2f093eeb43d1b220d528a4e50046"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "3bf4271890dde23a117730827c563db3a704a70fd4f7cf81e943ad36a84f776b"
+    }
+   ]
+  },
+  {
+   "bom-ref": "fd71c2238fc07657",
+   "type": "file",
+   "name": "/package-lock.json",
+   "hashes": [
+    {
+     "alg": "SHA-1",
+     "content": "84b1b764fe0c856ff458f11b57c539e37e868333"
+    },
+    {
+     "alg": "SHA-256",
+     "content": "9ef48332701da347bd9a265e0d7d0872df14653e98eb059bc838bb0ba681d7dd"
+    }
+   ]
+  }
+ ],
+ "dependencies": [
+  {
+   "ref": "pkg:npm/synthetic-fixture@1.0.0?package-id=8dc7c0e1f62541bb",
+   "dependsOn": [
+    "pkg:npm/lodash@4.17.15?package-id=e507afa030182cb5"
+   ]
+  }
+ ]
+}

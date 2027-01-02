@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.pereniq.invalid/jobs/remediation.verify.v1.json",
+  "title": "remediation.verify v1",
+  "description": "Contrôle et réanalyse une correction préparée, à partir du commit relu. Ne fait pas confiance à la mission qui l'a produite.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "resource_id",
+    "connection_id",
+    "locator",
+    "remediation_id",
+    "revision",
+    "ecosystem",
+    "package",
+    "from",
+    "to",
+    "change_set_artifact_id",
+    "change_set_sha256",
+    "change_set_size_bytes",
+    "content_digest",
+    "knowledge_bundle_id"
+  ],
+  "properties": {
+    "resource_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "connection_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "locator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_key",
+        "commit",
+        "ref"
+      ],
+      "properties": {
+        "project_key": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._/-]{1,255}$"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "ref": {
+          "type": "string",
+          "pattern": "^refs/heads/[A-Za-z0-9._/-]{1,200}$"
+        }
+      }
+    },
+    "remediation_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "ecosystem": {
+      "enum": [
+        "npm",
+        "composer"
+      ]
+    },
+    "package": {
+      "type": "string",
+      "pattern": "^(@[A-Za-z0-9~_-][A-Za-z0-9._~-]{0,99}/)?[A-Za-z0-9~_-][A-Za-z0-9._~-]{0,127}(/[A-Za-z0-9][A-Za-z0-9._-]{0,127})?$"
+    },
+    "from": {
+      "type": "array",
+      "maxItems": 20,
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^v?[0-9][0-9A-Za-z.+-]{0,63}$"
+      }
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^v?[0-9][0-9A-Za-z.+-]{0,63}$"
+    },
+    "change_set_artifact_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "change_set_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "change_set_size_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20971520
+    },
+    "content_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "knowledge_bundle_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    }
+  }
+}

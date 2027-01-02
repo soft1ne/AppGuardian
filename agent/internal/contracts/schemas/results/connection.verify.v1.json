@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.pereniq.invalid/results/connection.verify.v1.json",
+  "title": "ConnectionVerification",
+  "description": "Constat en lecture seule sur une connexion GitLab ou GitHub. Le jeton lui-même n'a aucun champ où figurer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "provider",
+    "host",
+    "provider_version",
+    "token",
+    "projects",
+    "patterns",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "provider": {
+      "enum": [
+        "gitlab",
+        "github"
+      ]
+    },
+    "host": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:[0-9]{1,5})?$"
+    },
+    "provider_version": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "token": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scopes",
+        "expires_at",
+        "write_access"
+      ],
+      "properties": {
+        "scopes": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9_:]{1,64}$"
+          }
+        },
+        "expires_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "write_access": {
+          "enum": [
+            "none",
+            "present",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "project_key",
+          "path",
+          "default_branch"
+        ],
+        "properties": {
+          "project_key": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._/-]{1,255}$"
+          },
+          "default_branch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "patterns": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._/-]{1,250}/\\*\\*$"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]{1,64}$"
+      }
+    }
+  }
+}

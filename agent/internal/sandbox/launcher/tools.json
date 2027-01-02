@@ -1,0 +1,23 @@
+{
+  "syft": {
+    "version": "1.58.0",
+    "sha256": {
+      "amd64": "13015b73402eaea5fb8eb3d681b8f7e687a1eb430d9a29e98cdb53c5d47affbc",
+      "arm64": "de4c5f625db5a4f4a0a097aab15cedcafa8924a3fdeff8594411d6f31f304161"
+    }
+  },
+  "trivy": {
+    "version": "0.77.0",
+    "sha256": {
+      "amd64": "ced1c210b96d6c27142c6d08b2abcd5a818cc3248c9d98deb23e8f93ed39ac37",
+      "arm64": "e6534bc9ee81c177b0c780eb555fa738e76f5d3206a359ae3493f2c1b3721c2c"
+    }
+  },
+  "gitleaks": {
+    "version": "8.30.1",
+    "sha256": {
+      "amd64": "09d435057df51b800201bc3bbe0820554b1cac3cd98162e9e02b20c8b441b5bd",
+      "arm64": "db4d43dd4ab54f047a2d18d210a8d2294e2e5cc26d1e26a299a9675916f5647d"
+    }
+  }
+}

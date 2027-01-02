@@ -1,0 +1,4 @@
+#!/bin/sh
+# Réglages écrits avant le changement de nom (ADR-045).
+export PERENIQ_HTTP_THREADS="${PERENIQ_HTTP_THREADS:-${GUARDIAN_HTTP_THREADS:-16}}" PERENIQ_HTTP_MAX_THREADS="${PERENIQ_HTTP_MAX_THREADS:-${GUARDIAN_HTTP_MAX_THREADS:-64}}"
+exec frankenphp run --config /etc/caddy/Caddyfile --adapter caddyfile

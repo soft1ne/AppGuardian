@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.pereniq.invalid/results/scan-result.v2.json",
+  "title": "ScanResult v2",
+  "description": "Résultat de repository.scan. Composants et constats voyagent dans l'artefact « inventory » (inventory-line.v1). Aucun état global n'est déclaré : le serveur le calcule. Une valeur secrète n'a aucun champ où figurer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "profile",
+    "snapshot",
+    "scanners",
+    "artifacts",
+    "counts",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "profile": {
+      "const": "source-standard-v1"
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "immutable_ref",
+        "requested_ref",
+        "captured_at"
+      ],
+      "properties": {
+        "scope": {
+          "const": "source"
+        },
+        "immutable_ref": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+        },
+        "requested_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^refs/(heads|tags)/[A-Za-z0-9._/-]{1,200}$"
+        },
+        "captured_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "scanners": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "version",
+          "status",
+          "coverage"
+        ],
+        "properties": {
+          "name": {
+            "enum": [
+              "trivy",
+              "syft",
+              "gitleaks",
+              "eol"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "status": {
+            "enum": [
+              "complete",
+              "partial",
+              "error",
+              "unsupported"
+            ]
+          },
+          "error_code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9_]{1,64}$"
+          },
+          "coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ecosystems",
+              "unsupported"
+            ],
+            "properties": {
+              "ecosystems": {
+                "type": "array",
+                "maxItems": 64,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9.+-]{0,31}$"
+                }
+              },
+              "unsupported": {
+                "type": "array",
+                "maxItems": 64,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9.+-]{0,31}$"
+                }
+              }
+            }
+          },
+          "knowledge": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "bundle_id",
+              "updated_at",
+              "stale"
+            ],
+            "properties": {
+              "bundle_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "stale": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inventory",
+        "sbom"
+      ],
+      "properties": {
+        "inventory": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "sbom": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "components",
+        "findings"
+      ],
+      "properties": {
+        "components": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "findings": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]{1,64}$"
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# Complément de compose.agent.yaml pour analyser des dépôts : -f compose.agent.yaml -f compose.agent-scan.yaml
+services:
+  agent:
+    mem_limit: 2g # concurrency × sandbox.helper_memory_bytes, plus 256 Mio
+    pids_limit: 256
+    volumes:
+      - /run/pereniq-sandbox:/run/pereniq-sandbox:ro
+      - ${PERENIQ_GITLAB_CA:-${GUARDIAN_GITLAB_CA:-./gitlab-ca.pem}}:/etc/pereniq/gitlab-ca.pem:ro
+    secrets: [gitlab_read_token]
+secrets:
+  gitlab_read_token: {file: "${PERENIQ_GITLAB_TOKEN_FILE:-${GUARDIAN_GITLAB_TOKEN_FILE:-./secrets/gitlab_read_token}}"}

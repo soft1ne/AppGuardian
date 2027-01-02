@@ -1,0 +1,42 @@
+# Copier en deploy/agent.yaml. Cette configuration locale prime toujours sur les demandes du serveur.
+server_url: https://pereniq.internal.example
+agent_name: zone-int-01
+# Doit être dans un répertoire modifiable par l'agent : le jeton est renouvelé automatiquement.
+token_file: /var/lib/pereniq-agent/token
+tls:
+  ca_file: /etc/pereniq/ca.pem
+  # client_cert_file et client_key_file pour mTLS
+concurrency: 2
+shutdown_grace: 30s
+security:
+  # Pour préparer des corrections, ajouter : remediation.resolve, remediation.verify, change.observe (docs/runbooks/corrections.md)
+  allowed_job_types: [connection.verify, repository.scan, sbom.rescan]
+  allowed_connections: []
+  allowed_git_hosts: []
+  allowed_registry_hosts: []
+  allow_code_execution: false
+  allow_repository_write: false
+  allow_production_deploy: false
+  upload_raw_reports: false
+  max_input_bytes: 536870912
+  max_artifact_bytes: 20971520
+network:
+  offline: true
+# connections:
+#   gitlab-int:
+#     id: <identifiant serveur>
+#     kind: git
+#     provider: gitlab # ou github
+#     host: gitlab.internal.example
+#     projects: [groupe/projet, equipe/**] # rien d'autre ne sera lu, même si le serveur le demande
+#     ca_file: /etc/pereniq/gitlab-ca.pem
+# credentials:
+#   gitlab-int: /run/secrets/gitlab_read_token # jeton en lecture seule
+# sandbox:
+#   socket: /run/pereniq-sandbox/scan.sock # sans lanceur, aucune analyse
+#   helper_memory_bytes: 805306368 # par processus de lecture ; prévoir concurrency fois cette valeur, plus 256 Mio
+# resolver:
+#   socket: /run/pereniq-resolver/resolve.sock # sans résolveur, aucune correction
+# registries: # adresses admises dans les fichiers de verrouillage ; par défaut, les registres publics. À accorder avec relay.yaml
+#   npm: ["https://miroir.internal.example/npm/"]
+#   composer: ["https://miroir.internal.example/composer/"]

@@ -1,0 +1,141 @@
+# Pereniq sur un hôte unique (phases 1 à 3). Lancer avec : make up
+# Les images de base et leurs digests viennent de versions.lock.
+name: pereniq
+
+x-hardening: &hardening
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging: {driver: json-file, options: {max-size: 10m, max-file: "5"}}
+
+x-server: &server
+  <<: *hardening
+  image: ${PERENIQ_SERVER_IMAGE:-${GUARDIAN_SERVER_IMAGE:-pereniq/server:local}}
+  tmpfs: ["/tmp:mode=1777,size=128m", "/app/storage/framework:uid=10001,gid=10001,mode=0700,size=64m"]
+  networks: [data]
+  mem_limit: 1g
+  pids_limit: 256
+
+x-environment: &environment
+  APP_ENV: production
+  APP_URL: ${PERENIQ_URL:-${GUARDIAN_URL:-https://pereniq.invalid}}
+  APP_KEY_FILE: /run/secrets/app_key
+  DB_HOST: db
+  DB_PASSWORD_FILE: /run/secrets/db_app_password
+  REDIS_HOST: redis
+  REDIS_PASSWORD_FILE: /run/secrets/redis_password
+  PERENIQ_INSTALLATION: ${PERENIQ_INSTALLATION:-${GUARDIAN_INSTALLATION:-default}}
+  PERENIQ_SCAN_INTERVAL_HOURS: ${PERENIQ_SCAN_INTERVAL_HOURS:-${GUARDIAN_SCAN_INTERVAL_HOURS:-24}}
+  PERENIQ_OBSERVE_MINUTES: ${PERENIQ_OBSERVE_MINUTES:-${GUARDIAN_OBSERVE_MINUTES:-15}}
+
+services:
+  db:
+    <<: *hardening
+    image: ${POSTGRES_IMAGE:?utiliser make up}
+    user: "70:70"
+    # Les détails d'erreur de PostgreSQL recopient des valeurs de lignes : jamais dans les journaux.
+    command: [postgres, -c, log_error_verbosity=terse, -c, log_min_error_statement=panic, -c, log_parameter_max_length_on_error=0]
+    environment:
+      POSTGRES_USER: guardian_bootstrap
+      POSTGRES_DB: guardian
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_bootstrap_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --data-checksums
+    volumes:
+      - db:/var/lib/postgresql
+      - ./scripts/bootstrap-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    tmpfs: ["/tmp:mode=1777,size=64m", "/var/run/postgresql:uid=70,gid=70,mode=0775"]
+    secrets: [db_bootstrap_password, db_migrator_password, db_app_password]
+    networks: [data]
+    shm_size: 256m
+    healthcheck:
+      test: [CMD, pg_isready, -q, -h, 127.0.0.1, -U, guardian_bootstrap, -d, pereniq]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # File Laravel et cache uniquement : aucune persistance, PostgreSQL reste la source de vérité (invariant 4).
+  redis:
+    <<: *hardening
+    image: ${VALKEY_IMAGE:?utiliser make up}
+    user: "999:1000"
+    init: false # l'image fournit déjà le sien
+    # Le mot de passe passe par un fichier de configuration, jamais par les arguments du processus.
+    command: [sh, -c, 'umask 077; printf "save \"\"\nappendonly no\nmaxmemory 256mb\nmaxmemory-policy noeviction\nrequirepass %s\n" "$$(cat /run/secrets/redis_password)" > /tmp/valkey.conf; exec valkey-server /tmp/valkey.conf']
+    tmpfs: ["/tmp:mode=1777,size=16m", /data]
+    secrets: [redis_password]
+    networks: [data]
+    mem_limit: 384m
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" valkey-cli ping | grep -q PONG']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *server
+    restart: "no"
+    command: [pereniq-migrate]
+    environment: {<<: *environment, DB_USERNAME: guardian_migrator, DB_PASSWORD_FILE: /run/secrets/db_migrator_password, CACHE_STORE: array}
+    secrets: [app_key, db_migrator_password, redis_password]
+    depends_on: {db: {condition: service_healthy}}
+
+  api:
+    <<: *server
+    environment: {<<: *environment, PERENIQ_TRUSTED_PROXIES: REMOTE_ADDR}
+    secrets: [app_key, db_app_password, redis_password]
+    volumes: [artifacts:/var/lib/pereniq/artifacts]
+    networks: [data, front]
+    depends_on: {migrate: {condition: service_completed_successfully}, redis: {condition: service_healthy}}
+    healthcheck: {test: [CMD, pereniq-api-health], interval: 5s, timeout: 5s, retries: 12}
+
+  horizon:
+    <<: *server
+    command: [php, artisan, horizon]
+    # Un arrêt plus court interromprait l'enregistrement d'un gros inventaire : rien ne serait perdu, mais tout serait refait.
+    stop_grace_period: 310s
+    environment: *environment
+    secrets: [app_key, db_app_password, redis_password]
+    volumes: [artifacts:/var/lib/pereniq/artifacts:ro]
+    depends_on: {migrate: {condition: service_completed_successfully}, redis: {condition: service_healthy}}
+    healthcheck: {test: [CMD-SHELL, "php artisan horizon:status | grep -q running"], interval: 30s, timeout: 10s, retries: 3, start_period: 20s}
+
+  # CACHE_STORE=array : le balayage des baux doit continuer même sans Redis (ADR-023).
+  scheduler:
+    <<: *server
+    command: [php, artisan, schedule:work]
+    healthcheck: {test: [CMD, pereniq-scheduler-health], interval: 10s, timeout: 5s, retries: 6, start_period: 20s}
+    environment: {<<: *environment, CACHE_STORE: array}
+    secrets: [app_key, db_app_password, redis_password]
+    volumes: [artifacts:/var/lib/pereniq/artifacts]
+    depends_on: {migrate: {condition: service_completed_successfully}}
+
+  web:
+    <<: *hardening
+    image: ${PERENIQ_WEB_IMAGE:-${GUARDIAN_WEB_IMAGE:-pereniq/web:local}}
+    tmpfs: ["/tmp:mode=1777,size=64m"]
+    volumes: ["${PERENIQ_TRUSTED_PROXY_CONF:-${GUARDIAN_TRUSTED_PROXY_CONF:-./images/web/no-trusted-proxy.conf}}:/etc/nginx/trusted/proxy.conf:ro"]
+    # Boucle locale par défaut : un reverse proxy TLS de l'exploitant est obligatoire devant (docs/runbooks/installation.md).
+    ports: ["${PERENIQ_BIND:-${GUARDIAN_BIND:-127.0.0.1:8080}}:8080"]
+    networks: [front, edge]
+    depends_on: {api: {condition: service_healthy}}
+    mem_limit: 128m
+    healthcheck: {test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/healthz], interval: 10s, timeout: 3s, retries: 5}
+
+networks:
+  # Réseaux internes : ni PostgreSQL, ni Redis, ni les conteneurs PHP n'ont de sortie.
+  data: {internal: true}
+  front: {internal: true}
+  edge: {}
+
+volumes:
+  db: {}
+  artifacts: {}
+
+secrets:
+  app_key: {file: "${PERENIQ_SECRETS_DIR:-${GUARDIAN_SECRETS_DIR:-./secrets}}/app_key"}
+  db_bootstrap_password: {file: "${PERENIQ_SECRETS_DIR:-${GUARDIAN_SECRETS_DIR:-./secrets}}/db_bootstrap_password"}
+  db_migrator_password: {file: "${PERENIQ_SECRETS_DIR:-${GUARDIAN_SECRETS_DIR:-./secrets}}/db_migrator_password"}
+  db_app_password: {file: "${PERENIQ_SECRETS_DIR:-${GUARDIAN_SECRETS_DIR:-./secrets}}/db_app_password"}
+  redis_password: {file: "${PERENIQ_SECRETS_DIR:-${GUARDIAN_SECRETS_DIR:-./secrets}}/redis_password"}

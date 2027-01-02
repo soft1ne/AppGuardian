@@ -1,0 +1,3 @@
+#!/bin/sh
+# --isolated exige un verrou de cache ; le verrou advisory PostgreSQL de la commande le remplace.
+exec php /app/artisan pereniq:migrate

@@ -1,0 +1,41 @@
+# Résolveur de dépendances (ADR-035) : npm et Composer sous gVisor, sans script, sans dépôt client, sans autre réseau que le relais. Service distinct des scanners.
+[Unit]
+Description=Pereniq : résolveur de dépendances sous gVisor
+After=local-fs.target pereniq-relay.service
+Requires=pereniq-relay.service
+
+[Service]
+ExecStart=/usr/local/bin/pereniq-sandbox resolve-serve --config /etc/pereniq/resolver.yaml
+Restart=on-failure
+RestartSec=10
+RuntimeDirectory=pereniq-resolver
+RuntimeDirectoryMode=0755
+StateDirectory=pereniq-resolver
+StateDirectoryMode=0700
+UMask=0077
+# Aucun réseau : ce service ne parle qu'à des sockets Unix.
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/pereniq-resolver /run/pereniq-resolver /sys/fs/cgroup
+PrivateTmp=true
+ProtectClock=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+NoNewPrivileges=true
+LockPersonality=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+# gVisor : espaces de noms, montages, changement d'identité, suivi de processus.
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_CHROOT CAP_SYS_PTRACE CAP_SETUID CAP_SETGID CAP_SETPCAP CAP_CHOWN CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_FOWNER CAP_KILL CAP_NET_ADMIN CAP_MKNOD
+# Le service lui-même ; chaque sandbox a en plus son propre cgroup (memory_bytes).
+Environment=GOMEMLIMIT=192MiB
+MemoryMax=3G
+TasksMax=2048
+LimitNOFILE=8192
+LimitCORE=0
+Delegate=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,7 @@
+{
+  "name": "synthetic-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "postinstall": "touch /output/CLIENT_CODE_EXECUTED /tmp/CLIENT_CODE_EXECUTED" },
+  "dependencies": { "lodash": "4.17.15" }
+}

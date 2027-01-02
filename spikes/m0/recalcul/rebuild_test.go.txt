@@ -1,0 +1,27 @@
+package scan
+
+// Ajouté à la compilation par « go test -overlay » : la SBOM comparée est celle que produit le vrai code de l'agent.
+import (
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/soft1ne/appguardian/agent/internal/sandbox"
+)
+
+func TestM0Rebuild(t *testing.T) {
+	w := os.Getenv("M0_DIR")
+	read := func(n string) []byte { raw, err := os.ReadFile(filepath.Join(w, n)); if err != nil { t.Fatal(err) }; return raw }
+	locks, _ := filepath.Glob(filepath.Join(w, "src/*/*"))
+	var paths []string
+	for _, l := range locks { r, _ := filepath.Rel(filepath.Join(w, "src"), l); paths = append(paths, r) }
+	covered, unsupported := ecosystems(paths)
+	found, _ := lockfiles(paths)
+	r, sbom, err := Normalize(Fetched{Commit: "0123456789abcdef0123456789abcdef01234567", CapturedAt: time.Now(), Covered: covered, Unsupported: unsupported, Locks: found},
+		sandbox.Result{Profile: sandbox.SourceStandard, Database: &sandbox.Database{ID: "m0", UpdatedAt: time.Now()}, Tools: []sandbox.Tool{
+			{Name: "syft", Version: "1.58.0", Status: sandbox.OK, Report: read("syft.json")}, {Name: "trivy", Version: "0.77.0", Status: sandbox.OK, Report: read("fs.json")},
+			{Name: "gitleaks", Version: "8.30.1", Status: sandbox.OK, Report: []byte("[]")}}}, w, 20<<20)
+	t.Log(r.Counts, r.Warnings, sbom, err)
+	if err != nil || !sbom { t.Fail() }
+}

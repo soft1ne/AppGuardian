@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Le juge et le collecteur face à des preuves absentes, altérées ou empruntées. Le témoin intact doit être accepté.
+set -u; here=$(cd "$(dirname "$0")" && pwd); D=$W/d-lodash-4-18-1 X=$(mktemp -d)
+j() { cp "$D"/*.json "$X/"; node -e 'const f=require("fs"),[d,code]=process.argv.slice(1);const r=n=>JSON.parse(f.readFileSync(d+"/"+n)),w=(n,v)=>v===null?f.rmSync(d+"/"+n):f.writeFileSync(d+"/"+n,JSON.stringify(v));let b=r("base.json"),c=r("candidat.json");eval(code);w("base.json",b);w("candidat.json",c)' "$X" "$2"; printf '%-58s %s\n' "$1" "$(node "$here/juge.mjs" "$X/demande.json" "$X/base.json" "$X/candidat.json" | node -pe 'const v=JSON.parse(require("fs").readFileSync(0));v.verdict+" — "+v.motif.slice(0,90)')"; }
+j "témoin intact" ""; j "preuve du candidat absente" "c=null"; j "preuve d'un autre commit" "c.sujet.commit='1'.repeat(40)"; j "verrou différent" "c.sujet.verrou='0'"
+j "parcours modifiés" "c.suite='sha256:0'"; j "preuve d'une autre demande" "c.demande='autre'"; j "un parcours manque après" "c.parcours.pop()"; j "aucun parcours critique" "b.parcours.forEach(p=>p.critique=false)"
+j "aucun parcours du tout" "b.parcours=[];c.parcours=[]"; j "déjà cassé avant" "b.parcours[0].statut='échec'"; j "construction du candidat impossible" "c.construction='échec'"; j "construction de la base impossible" "b.construction='échec'"
+ID=$(node -pe "require('$W/projet.json').id"); A=$(node -pe "require('$D/demande.json').candidat.commit") B=$(node -pe "require('$W/d-marked-4-3-0/demande.json').candidat.commit")
+curl -fsSL --noproxy '*' --cacert "$GITLAB_CA" -H "PRIVATE-TOKEN: $(cat "$W/lecture.token")" -o "$X/z.zip" "$GITLAB_URL/api/v4/projects/$ID/jobs/$(node -pe "require('$W/d-marked-4-3-0/candidat.json').executeur.job")/artifacts"; unzip -p "$X/z.zip" preuves/identite.jwt > "$X/autre.jwt"
+node -e 'const f=require("fs");let [h,p,s]=f.readFileSync(process.argv[1]).toString().split(".");const c=JSON.parse(Buffer.from(p,"base64url"));c.sha=process.argv[2];f.writeFileSync(process.argv[3],[h,Buffer.from(JSON.stringify(c)).toString("base64url"),s].join("."))' "$X/autre.jwt" "$A" "$X/faux.jwt"
+printf '%-58s %s\n' "identité signée d'un autre job" "$(JWT=$X/autre.jwt node "$here/collecter.mjs" "$ID" "$A" "$D/demande.json" "$X/o")" "identité réécrite pour ce commit" "$(JWT=$X/faux.jwt node "$here/collecter.mjs" "$ID" "$A" "$D/demande.json" "$X/o")" "commit sans pipeline" "$(node "$here/collecter.mjs" "$ID" "$(printf '2%.0s' {1..40})" "$D/demande.json" "$X/o")"
+rm -rf "$X"

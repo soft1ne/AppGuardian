@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.pereniq.invalid/jobs/repository.scan.v1.json",
+  "title": "repository.scan",
+  "description": "Analyse d'un dépôt à un commit exact ou une ref à résoudre par l'agent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "resource_id",
+    "connection_id",
+    "locator",
+    "profile",
+    "knowledge_bundle_id"
+  ],
+  "properties": {
+    "resource_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "connection_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "locator": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "project_key",
+            "commit"
+          ],
+          "properties": {
+            "project_key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._/-]{1,255}$"
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "project_key",
+            "ref"
+          ],
+          "properties": {
+            "project_key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._/-]{1,255}$"
+            },
+            "ref": {
+              "type": "string",
+              "pattern": "^refs/(heads|tags)/[A-Za-z0-9._/-]{1,200}$"
+            }
+          }
+        }
+      ]
+    },
+    "profile": {
+      "const": "source-standard-v1"
+    },
+    "knowledge_bundle_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    }
+  }
+}

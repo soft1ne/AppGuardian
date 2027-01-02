@@ -1,0 +1,40 @@
+# Relais vers les registres de paquets (ADR-035). Seul service du résolveur qui a le réseau ; aucun privilège, aucun code client.
+[Unit]
+Description=Pereniq : relais des registres de paquets
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pereniq-relay
+Group=pereniq-relay
+ExecStart=/usr/local/bin/pereniq-relay --config /etc/pereniq/relay.yaml
+Restart=on-failure
+RestartSec=10
+RuntimeDirectory=pereniq-relay
+# Ses sockets ne sont accessibles qu'au résolveur, lancé en root.
+RuntimeDirectoryMode=0700
+UMask=0077
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ProtectHome=true
+ProtectSystem=strict
+PrivateTmp=true
+PrivateDevices=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+Environment=GOMEMLIMIT=192MiB
+MemoryMax=512M
+TasksMax=128
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

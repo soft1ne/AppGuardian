@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.pereniq.invalid/support-catalogue.v1.json",
+  "title": "SupportCatalogue",
+  "description": "Fins de support, dans payload/catalog/eol.json d'un bundle signé. Une date absente signifie « inconnue », jamais « sans fin ».",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source",
+    "updated_at",
+    "products"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^https://[A-Za-z0-9./_-]{1,500}$"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "products": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "product",
+          "label",
+          "cycles"
+        ],
+        "properties": {
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "cycles": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "cycle",
+                "eol_at",
+                "estimated"
+              ],
+              "properties": {
+                "cycle": {
+                  "type": "string",
+                  "pattern": "^[0-9][0-9A-Za-z._-]{0,31}$"
+                },
+                "released_at": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "eol_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "estimated": {
+                  "type": "boolean"
+                },
+                "latest": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Za-z][0-9A-Za-z._+-]{0,63}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

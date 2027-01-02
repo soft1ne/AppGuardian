@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.pereniq.invalid/results/change.publish.v1.json",
+  "title": "PublicationReceipt",
+  "description": "Ce que le publicateur a fait. « Publié » n'est affirmé qu'après l'observation indépendante.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "outcome",
+    "branch",
+    "commit",
+    "number",
+    "target_moved"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "outcome": {
+      "enum": [
+        "created",
+        "already_present"
+      ]
+    },
+    "branch": {
+      "type": "string",
+      "pattern": "^(pereniq|appguardian)/[a-z0-9][a-z0-9-]{0,99}$"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "number": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "target_moved": {
+      "type": "boolean"
+    }
+  }
+}

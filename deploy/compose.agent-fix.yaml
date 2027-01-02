@@ -1,0 +1,5 @@
+# Complément pour préparer des corrections : -f compose.agent.yaml -f compose.agent-scan.yaml -f compose.agent-fix.yaml
+services:
+  agent:
+    volumes:
+      - /run/pereniq-resolver:/run/pereniq-resolver:ro

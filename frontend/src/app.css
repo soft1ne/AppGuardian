@@ -1,0 +1,26 @@
+body { background: #f4f6f7; color: #1b2529; }
+.page { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+.page h1 { font-size: 1.5rem; line-height: 2rem; font-weight: 600; margin: 0 0 16px; }
+.page h2 { font-size: 1.1rem; line-height: 1.6rem; font-weight: 600; margin: 24px 0 8px; }
+.mono { font-family: ui-monospace, monospace; font-size: 0.85em; overflow-wrap: anywhere; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0; }
+.facts dt { color: #55656c; }
+.facts dd { margin: 0; }
+@media (max-width: 600px) { .facts { grid-template-columns: 1fr; gap: 0; } .facts dd { margin-bottom: 10px; } }
+.severity { border-left: 4px solid #6b7a80; padding-left: 8px; white-space: nowrap; }
+.severity[data-severity=critical] { border-color: #7d0f14; font-weight: 600; }
+.severity[data-severity=high] { border-color: #a4262c; font-weight: 600; }
+.severity[data-severity=medium] { border-color: #8a5a00; }
+.severity[data-severity=low] { border-color: #1f4e5f; }
+.severity[data-severity=unknown] { border-left-style: dashed; }
+.page .q-markup-table td { white-space: normal; }
+.config { background: #f4f6f7; padding: 12px; margin: 0; overflow-x: auto; white-space: pre; }
+main a:not(.q-btn):not(.q-item) { color: var(--q-primary); }
+.count { display: block; height: 100%; padding: 12px 16px; background: #fff; border: 1px solid #0000001f; border-radius: 4px; text-decoration: none; }
+.count span { display: block; font-size: 1.75rem; line-height: 2.25rem; font-weight: 600; color: #1b2529; }
+.page .headline { white-space: normal !important; }
+.steps { display: flex; flex-wrap: wrap; gap: 4px 20px; list-style: none; padding: 0; margin: 0 0 12px; }
+.steps li { color: #55646b; border-top: 4px solid #cfd8dc; padding-top: 4px; flex: 1 1 110px; }
+.steps li[data-step='Done'] { color: #1b2529; border-color: #1f5f7a; }
+.steps li[data-step='Current'] { color: #1b2529; font-weight: 600; border-color: #c77700; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

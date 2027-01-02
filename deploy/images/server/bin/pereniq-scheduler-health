@@ -1,0 +1,4 @@
+#!/bin/sh
+# Sans balayage récent, aucun bail perdu n'est repris.
+last=$(stat -c %Y /tmp/pereniq-last-sweep 2>/dev/null) || exit 1
+[ $(($(date +%s) - last)) -lt 45 ]
