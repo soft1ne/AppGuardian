@@ -184,3 +184,62 @@ func TestUploadStreamsAFileAndRetries(t *testing.T) {
 		t.Error("quota rejoué", err, calls)
 	}
 }
+
+func TestDownloadChecksWhatTheMissionAnnounced(t *testing.T) {
+	content := "SYNTHETIC"
+	sum := sha256.Sum256([]byte(content))
+	sha := hex.EncodeToString(sum[:])
+	calls, status := 0, 200
+	_, conf := server(t, false, func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if r.Method != http.MethodGet || r.URL.Path != "/api/v1/agents/jobs/j/attempts/a/inputs/x" || r.Header.Get("X-Lease-Generation") != "3" || r.Header.Get("X-Lease-Token") != "bail" || r.Header.Get("Authorization") != "Bearer jeton" {
+			t.Error("preuve de bail absente", r.Method, r.URL.Path)
+		}
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, content)
+	})
+	c, err := New(conf, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetToken("jeton")
+	ref := contracts.Ref{JobID: "j", AttemptID: "a", Generation: 3, LeaseToken: "bail"}
+	path := filepath.Join(t.TempDir(), "f")
+	if err := c.Download(context.Background(), ref, "x", path, sha, int64(len(content))); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := os.ReadFile(path); string(raw) != content {
+		t.Error(string(raw))
+	}
+	calls = 0
+	for name, err := range map[string]error{"empreinte": c.Download(context.Background(), ref, "x", path, strings.Repeat("0", 64), int64(len(content))), "plus long": c.Download(context.Background(), ref, "x", path, sha, 3), "plus court": c.Download(context.Background(), ref, "x", path, sha, 99)} {
+		if err != ErrContent {
+			t.Error(name, err)
+		}
+	}
+	status = 409
+	if err := c.Download(context.Background(), ref, "x", path, sha, int64(len(content))); Transient(err) || err == nil || calls != 4 {
+		t.Error("bail perdu réessayé", err, calls)
+	}
+}
+
+func TestHeartbeatAnnouncesTheInstalledDatabaseOnlyWhenThereIsOne(t *testing.T) {
+	var bodies []string
+	_, conf := server(t, false, func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		bodies = append(bodies, string(raw))
+		_, _ = io.WriteString(w, `{}`)
+	})
+	c, err := New(conf, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []Database{{}, {ID: "db-1", UpdatedAt: time.Date(2026, 12, 31, 7, 8, 14, 5, time.UTC)}} {
+		if _, err := c.Heartbeat(context.Background(), "1", nil, 1, nil, d); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if strings.Contains(bodies[0], "bundle") || strings.Contains(bodies[0], "knowledge") || !strings.Contains(bodies[1], `"bundle_version":"db-1"`) || !strings.Contains(bodies[1], `"knowledge_updated_at":"2026-12-31T07:08:14Z"`) {
+		t.Error(bodies)
+	}
+}

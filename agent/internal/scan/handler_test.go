@@ -168,6 +168,7 @@ type launcher struct {
 	status  int
 	cut     int // octets retirés en fin de réponse
 	result  sandbox.Result
+	second  *sandbox.Result // réponse au profil sbom-rescan-v1, si elle diffère
 }
 
 func newLauncher(t *testing.T) *launcher {
@@ -199,7 +200,12 @@ func newLauncher(t *testing.T) *launcher {
 		}
 		_, _ = io.Copy(io.Discard, r.Body)
 		w.WriteHeader(l.status)
+		first := l.result
+		if l.second != nil && strings.HasSuffix(r.URL.Path, sandbox.SBOMRescan) {
+			l.result = *l.second
+		}
 		_, _ = w.Write(l.answer())
+		l.result = first
 	})}
 	go func() { _ = s.Serve(listener) }()
 	t.Cleanup(func() { _ = s.Close() })

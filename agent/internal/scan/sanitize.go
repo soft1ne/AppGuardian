@@ -18,6 +18,7 @@ var (
 	tokens   = regexp.MustCompile(`(?i:\b(?:access_|private_|auth_|oauth_)?(?:token|password|passwd|secret|api_?key)=)[^&\s#]+|` +
 		`\b(?:gl[a-z]{2,8}-[A-Za-z0-9_-]{16,}|gh[a-z]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|npm_[A-Za-z0-9]{16,}|xox[a-z]-[A-Za-z0-9-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{16}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*)`)
 	ecosystemFormat = regexp.MustCompile(`^[a-z0-9][a-z0-9.+-]{0,31}$`)
+	separators      = regexp.MustCompile(`[-_.]+`)
 	purlFormat      = regexp.MustCompile(`^pkg:[a-z0-9.+-]+/[A-Za-z0-9._~%@:+/-]+$`)
 )
 
@@ -52,6 +53,11 @@ func identity(purl string) (ecosystem, name, version, canonical string, ok bool)
 	version, versionErr := url.PathUnescape(rawVersion)
 	if nameErr != nil || versionErr != nil || name == "" {
 		return "", "", "", "", false
+	}
+	if kind == "pypi" {
+		// PyPI tient « zope.interface », « zope_interface » et « zope-interface » pour le même paquet.
+		name = strings.ToLower(separators.ReplaceAllString(name, "-"))
+		full = name
 	}
 	canonical = "pkg:" + kind + "/" + full
 	if rawVersion != "" {

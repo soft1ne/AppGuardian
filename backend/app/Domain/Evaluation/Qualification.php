@@ -17,11 +17,14 @@ final class Qualification
 
     /** SBOM d'images importées : générateur, version, format, système, puis écosystèmes prouvés. */
     private const array IMPORTS = [
-        ['syft', '1.58.0', '1.6', 'debian', ['deb']],
-        ['syft', '1.58.0', '1.6', 'alpine', ['apk']],
-        ['trivy', '0.77.0', '1.6', 'debian', ['deb']],
-        ['trivy', '0.77.0', '1.6', 'alpine', ['apk']],
+        ['syft', '1.58.0', '1.6', 'debian', ['deb', ...self::INSTALLED]],
+        ['syft', '1.58.0', '1.6', 'alpine', ['apk', ...self::INSTALLED]],
+        ['trivy', '0.77.0', '1.7', 'debian', ['deb', ...self::INSTALLED]],
+        ['trivy', '0.77.0', '1.7', 'alpine', ['apk', ...self::INSTALLED]],
     ];
+
+    /** Bibliothèques installées dans une image. Rust et Java ne sont pas qualifiés, ni les exécutables hors paquets (« generic »). */
+    private const array INSTALLED = ['npm', 'composer', 'pypi', 'gem', 'nuget', 'golang'];
 
     /** @return list<string> écosystèmes que cette provenance sait lister en entier */
     public static function import(?string $generator, ?string $version, ?string $spec, ?string $system): array

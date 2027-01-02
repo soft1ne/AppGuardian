@@ -80,7 +80,7 @@ func (f *fake) lease(cancel bool) api.LeaseState {
 }
 func (f *fake) SetToken(t contracts.Secret)                      { f.mu.Lock(); f.token = t; f.mu.Unlock() }
 func (f *fake) Rotate(context.Context) (contracts.Secret, error) { f.log("rotate"); return f.rotate() }
-func (f *fake) Heartbeat(_ context.Context, _ string, _ []string, _ int, active []string) (api.AgentState, error) {
+func (f *fake) Heartbeat(_ context.Context, _ string, _ []string, _ int, active []string, _ api.Database) (api.AgentState, error) {
 	f.log("beat %d", len(active))
 	if f.heartbeat != nil {
 		return f.heartbeat()

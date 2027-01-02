@@ -17,7 +17,7 @@ import (
 
 // Roles liste les traitements exécutés hors du processus de l'agent.
 func Roles() map[string]isolate.Role {
-	return map[string]isolate.Role{"fetch": fetchRole, "normalize": normalizeRole, "verify": verifyRole}
+	return map[string]isolate.Role{"fetch": fetchRole, "normalize": normalizeRole, "verify": verifyRole, "prepare": prepareRole, "evaluate": evaluateRole, "complement": complementRole}
 }
 
 type fetchRequest struct {
@@ -87,6 +87,8 @@ type normalizeRequest struct {
 type normalized struct {
 	Result Result `json:"result"`
 	SBOM   bool   `json:"sbom"`
+	// Python : des noms de paquets ont plusieurs formes, à compléter par une seconde lecture.
+	Python bool `json:"python"`
 }
 
 // normalizeRole lit les rapports du lanceur : ils dérivent d'un dépôt hostile et n'entrent jamais dans l'agent.
@@ -95,12 +97,70 @@ func normalizeRole(_ context.Context, raw json.RawMessage, in io.Reader, _ io.Wr
 	if err := json.Unmarshal(raw, &q); err != nil {
 		return nil, err
 	}
-	native, err := sandbox.ReadResult(in, q.Profile)
+	native, err := readNative(in, q.Profile, q.BundleID)
 	if err != nil {
-		return nil, &policy.Error{Code: "TRANSIENT_STORAGE", Detail: "réponse incomplète du lanceur de scanners", Retryable: true}
+		return nil, err
 	}
-	if db := native.Database; db != nil && q.BundleID != InstalledBundle && q.BundleID != db.ID {
-		// Une autre base que celle demandée ne répond pas à la question posée.
+	r, sbom, python, err := Normalize(q.Fetched, native, q.Dir, q.MaxArtifact)
+	return normalized{r, sbom, python}, err
+}
+
+type prepareRequest struct {
+	Dir        string `json:"dir"`
+	OnlyPython bool   `json:"only_python"`
+}
+
+// prepareRole est le seul à lire une SBOM importée.
+func prepareRole(_ context.Context, raw json.RawMessage, in io.Reader, out io.Writer) (any, error) {
+	var q prepareRequest
+	if err := json.Unmarshal(raw, &q); err != nil {
+		return nil, err
+	}
+	document, err := io.ReadAll(in)
+	if err != nil {
+		return nil, err
+	}
+	return Prepare(document, q.Dir, q.OnlyPython, out)
+}
+
+type evaluateRequest struct {
+	Prepared    Prepared `json:"prepared"`
+	BundleID    string   `json:"bundle_id"`
+	Dir         string   `json:"dir"`
+	MaxArtifact int64    `json:"max_artifact"`
+}
+
+func evaluateRole(_ context.Context, raw json.RawMessage, in io.Reader, _ io.Writer) (any, error) {
+	var q evaluateRequest
+	if err := json.Unmarshal(raw, &q); err != nil {
+		return nil, err
+	}
+	native, err := readNative(in, sandbox.SBOMRescan, q.BundleID)
+	if err != nil {
+		return nil, err
+	}
+	return Evaluate(q.Prepared, native, q.Dir, q.MaxArtifact)
+}
+
+func complementRole(_ context.Context, raw json.RawMessage, in io.Reader, _ io.Writer) (any, error) {
+	var q evaluateRequest
+	if err := json.Unmarshal(raw, &q); err != nil {
+		return nil, err
+	}
+	native, err := readNative(in, sandbox.SBOMRescan, q.BundleID)
+	if err != nil {
+		return nil, err
+	}
+	return Complement(native, q.BundleID, q.Dir, q.MaxArtifact)
+}
+
+// readNative lit les rapports du lanceur. Une autre base que celle demandée ne répond pas à la question posée.
+func readNative(in io.Reader, profile, bundle string) (sandbox.Result, error) {
+	native, err := sandbox.ReadResult(in, profile)
+	if err != nil {
+		return native, &policy.Error{Code: "TRANSIENT_STORAGE", Detail: "réponse incomplète du lanceur de scanners", Retryable: true}
+	}
+	if db := native.Database; db != nil && bundle != InstalledBundle && bundle != db.ID {
 		for i := range native.Tools {
 			if native.Tools[i].Name == "trivy" {
 				native.Tools[i].Status, native.Tools[i].Report = sandbox.NoDatabase, nil
@@ -108,8 +168,7 @@ func normalizeRole(_ context.Context, raw json.RawMessage, in io.Reader, _ io.Wr
 		}
 		native.Database = nil
 	}
-	r, sbom, err := Normalize(q.Fetched, native, q.Dir, q.MaxArtifact)
-	return normalized{r, sbom}, err
+	return native, nil
 }
 
 // readOnly : droits GitLab sans effet. Tout autre droit est considéré comme une écriture possible.

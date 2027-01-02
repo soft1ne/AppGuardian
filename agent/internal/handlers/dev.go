@@ -17,8 +17,8 @@ import (
 // Development distingue le binaire de développement (ADR-020).
 const Development = true
 
-func All(c config.Config, up scan.Uploader) []executor.Handler {
-	return append([]executor.Handler{ping{}}, product(c, up)...)
+func All(c config.Config, store scan.Storage) []executor.Handler {
+	return append([]executor.Handler{ping{}}, product(c, store)...)
 }
 
 type ping struct{}

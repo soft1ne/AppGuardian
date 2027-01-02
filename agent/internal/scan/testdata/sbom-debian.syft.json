@@ -1,0 +1,156 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "serialNumber": "urn:uuid:335e2d49-8e9f-4533-a044-3512cbb1012f",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2027-01-02T07:18:11Z",
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "author": "anchore",
+     "name": "syft",
+     "version": "1.58.0"
+    }
+   ]
+  },
+  "component": {
+   "bom-ref": "4601e8683eec167e",
+   "type": "container",
+   "name": "php",
+   "version": "8.4-cli",
+   "properties": []
+  }
+ },
+ "components": [
+  {
+   "bom-ref": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=f5152615a12aeb3d&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+   "type": "library",
+   "name": "bsdutils",
+   "version": "1:2.41.5-0+deb13u1",
+   "purl": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+   "properties": [
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:005465848e40ca01f19951cdc7be5da4f1fd3a9d434486f55ac60d744a379c6c"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/dpkg/status"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8&package-id=947455160a225e2f&upstream=openssl",
+   "type": "library",
+   "name": "libssl3t64",
+   "version": "3.5.10-1~deb13u1",
+   "purl": "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8&upstream=openssl",
+   "properties": [
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:005465848e40ca01f19951cdc7be5da4f1fd3a9d434486f55ac60d744a379c6c"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/dpkg/status"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/linux-libc-dev@6.12.122-1?arch=all&distro=debian-13.8&package-id=cde23d26debf05ea&upstream=linux",
+   "type": "library",
+   "name": "linux-libc-dev",
+   "version": "6.12.122-1",
+   "purl": "pkg:deb/debian/linux-libc-dev@6.12.122-1?arch=all&distro=debian-13.8&upstream=linux",
+   "properties": [
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:005465848e40ca01f19951cdc7be5da4f1fd3a9d434486f55ac60d744a379c6c"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/dpkg/status"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/login.defs@1%3A4.17.5-0%2Bdeb13u1?arch=all&distro=debian-13.8&package-id=e845271621ea53a5&upstream=shadow",
+   "type": "library",
+   "name": "login.defs",
+   "version": "1:4.17.5-0+deb13u1",
+   "purl": "pkg:deb/debian/login.defs@1%3A4.17.5-0%2Bdeb13u1?arch=all&distro=debian-13.8&upstream=shadow",
+   "properties": [
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:005465848e40ca01f19951cdc7be5da4f1fd3a9d434486f55ac60d744a379c6c"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/dpkg/status"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/openssl@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8&package-id=99c6a0ac9d52563e",
+   "type": "library",
+   "name": "openssl",
+   "version": "3.5.10-1~deb13u1",
+   "purl": "pkg:deb/debian/openssl@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
+   "properties": [
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:005465848e40ca01f19951cdc7be5da4f1fd3a9d434486f55ac60d744a379c6c"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/dpkg/status"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/passwd@1%3A4.17.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=554f44daadedf713&upstream=shadow",
+   "type": "library",
+   "name": "passwd",
+   "version": "1:4.17.5-0+deb13u1",
+   "purl": "pkg:deb/debian/passwd@1%3A4.17.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=shadow",
+   "properties": [
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:005465848e40ca01f19951cdc7be5da4f1fd3a9d434486f55ac60d744a379c6c"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/var/lib/dpkg/status"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:generic/php-cli@8.4.29?package-id=de1bd21434ed1cbd",
+   "type": "application",
+   "name": "php-cli",
+   "version": "8.4.29",
+   "purl": "pkg:generic/php-cli@8.4.29",
+   "properties": [
+    {
+     "name": "syft:location:0:layerID",
+     "value": "sha256:005465848e40ca01f19951cdc7be5da4f1fd3a9d434486f55ac60d744a379c6c"
+    },
+    {
+     "name": "syft:location:0:path",
+     "value": "/usr/local/bin/php"
+    }
+   ]
+  },
+  {
+   "bom-ref": "os:debian@13.8",
+   "type": "operating-system",
+   "name": "debian",
+   "version": "13.8",
+   "description": "Debian GNU/Linux 13 (trixie)",
+   "properties": []
+  }
+ ]
+}

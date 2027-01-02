@@ -120,11 +120,21 @@ func ParseJob(raw []byte) (job Job, ref *Ref, err error) {
 	if err = json.Unmarshal(raw, &job); err != nil {
 		return Job{}, ref, err
 	}
-	if job.SchemaVersion != 1 {
+	if version := versions[job.Type]; job.SchemaVersion != max(version, 1) {
 		return Job{}, ref, fmt.Errorf("version de schéma %d inconnue", job.SchemaVersion)
+	} else if version > 1 {
+		if err = Validate(fmt.Sprintf("jobs/%s.v%d.json", job.Type, version), job.Parameters); err != nil {
+			return Job{}, ref, fmt.Errorf("paramètres non conformes : %w", err)
+		}
 	}
 	return job, ref, nil
 }
+
+// versions donne la seule version comprise de chaque type, quand ce n'est pas la première.
+var versions = map[string]int{"sbom.rescan": 2}
+
+// SchemaVersions est annoncé au serveur à chaque demande de mission.
+func SchemaVersions() []int { return []int{1, 2} }
 
 // uniqueKeys parcourt une valeur JSON et refuse tout objet contenant deux fois la même clé.
 func uniqueKeys(d *json.Decoder) error {

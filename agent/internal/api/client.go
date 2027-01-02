@@ -204,17 +204,25 @@ func (c *Client) Rotate(ctx context.Context) (contracts.Secret, error) {
 	return out.Token, err
 }
 
-func (c *Client) Heartbeat(ctx context.Context, version string, capabilities []string, capacity int, active []string) (out AgentState, err error) {
-	err = c.post(ctx, "heartbeat", requestTimeout, map[string]any{
-		"version": version, "capabilities": list(capabilities), "capacity": capacity, "active_attempts": list(active),
-	}, &out)
+// Database est la base de vulnérabilités de la zone ; vide si aucune n'est installée ou si elle est illisible.
+type Database struct {
+	ID        string
+	UpdatedAt time.Time
+}
+
+func (c *Client) Heartbeat(ctx context.Context, version string, capabilities []string, capacity int, active []string, database Database) (out AgentState, err error) {
+	body := map[string]any{"version": version, "capabilities": list(capabilities), "capacity": capacity, "active_attempts": list(active)}
+	if database.ID != "" {
+		body["bundle_version"], body["knowledge_updated_at"] = database.ID, database.UpdatedAt.UTC().Format(time.RFC3339)
+	}
+	err = c.post(ctx, "heartbeat", requestTimeout, body, &out)
 	return out, err
 }
 
 // Claim retourne l'enveloppe brute, ou nil si aucune mission n'est disponible.
 func (c *Client) Claim(ctx context.Context, jobTypes, capabilities []string, wait time.Duration) (raw []byte, err error) {
 	err = c.post(ctx, "jobs/claim", wait+requestTimeout, map[string]any{
-		"capacity": 1, "job_types": jobTypes, "capabilities": list(capabilities), "supported_schema_versions": []int{1}, "wait_seconds": int(wait.Seconds()),
+		"capacity": 1, "job_types": jobTypes, "capabilities": list(capabilities), "supported_schema_versions": contracts.SchemaVersions(), "wait_seconds": int(wait.Seconds()),
 	}, &raw)
 	return raw, err
 }
@@ -235,6 +243,60 @@ func (c *Client) Renew(ctx context.Context, ref contracts.Ref, phase string) (ou
 
 func (c *Client) Complete(ctx context.Context, ref contracts.Ref, result any, artifactIDs []string) error {
 	return c.attempt(ctx, ref, "complete", map[string]any{"result": result, "artifact_ids": list(artifactIDs)}, nil)
+}
+
+// Download écrit dans path un artefact d'entrée de la tentative. La taille et l'empreinte annoncées par la mission font foi.
+func (c *Client) Download(ctx context.Context, ref contracts.Ref, artifactID, path, sum string, size int64) error {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	var err error
+	for attempt := range 4 {
+		if err = c.download(ctx, ref, artifactID, path, sum, size); !Transient(err) || errors.Is(err, ErrContent) || attempt == 3 {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return context.Cause(ctx)
+		case <-time.After(time.Second << attempt):
+		}
+	}
+	return err
+}
+
+// ErrContent : le fichier reçu n'est pas celui que la mission désigne.
+var ErrContent = errors.New("contenu différent de celui annoncé")
+
+func (c *Client) download(ctx context.Context, ref contracts.Ref, artifactID, path, sum string, size int64) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"jobs/"+ref.JobID+"/attempts/"+ref.AttemptID+"/inputs/"+artifactID, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("X-Lease-Generation", strconv.Itoa(ref.Generation))
+	req.Header.Set("X-Lease-Token", ref.LeaseToken.Reveal())
+	if t, ok := c.token.Load().(contracts.Secret); ok {
+		req.Header.Set("Authorization", "Bearer "+t.Reveal())
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return &Problem{Status: resp.StatusCode}
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	h := sha256.New()
+	n, err := io.Copy(io.MultiWriter(f, h), io.LimitReader(resp.Body, size+1))
+	if err = errors.Join(err, f.Close()); err != nil {
+		return err
+	}
+	if n != size || hex.EncodeToString(h.Sum(nil)) != sum {
+		return ErrContent
+	}
+	return nil
 }
 
 // Upload publie un fichier sans le charger en mémoire. Rejouer le même contenu sous la même clé rend le même identifiant.

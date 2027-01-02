@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
 	"golang.org/x/sys/unix"
@@ -51,8 +53,31 @@ func (l *Launcher) room() error {
 	return nil
 }
 
+type step struct {
+	name   string
+	argv   []string
+	mounts []mount
+}
+
+var trivyOptions = []string{"--scanners", "vuln", "--cache-dir", "/cache", "--cache-backend", "memory", "--skip-db-update", "--skip-java-db-update",
+	"--offline-scan", "--skip-version-check", "--disable-telemetry", "--list-all-pkgs", "--format", "json", "--quiet"}
+
+// steps est la définition complète d'un profil : rien n'en vient de la demande.
+func (l *Launcher) steps(profile string, in mount) []step {
+	database := mount{l.conf.TrivyDBDir, "/cache"}
+	if profile == sandbox.SBOMRescan {
+		return []step{{"trivy", slices.Concat([]string{"sbom"}, trivyOptions, []string{"/input/" + sandbox.SBOMFile}), []mount{in, database}}}
+	}
+	return []step{
+		{"syft", []string{"-q", "dir:/input", "-o", "cyclonedx-json@1.6"}, []mount{in}},
+		{"trivy", slices.Concat([]string{"fs"}, trivyOptions, []string{"/input"}), []mount{in, database}},
+		{"gitleaks", []string{"dir", "/input", "--config", "/etc/gitleaks.toml", "--ignore-gitleaks-allow", "--redact=100", "--report-format", "json",
+			"--report-path", "-", "--exit-code", "0", "--no-banner", "--log-level", "error"}, []mount{in}},
+	}
+}
+
 // scan laisse les rapports dans dir/reports. Leur contenu, dérivé d'un dépôt hostile, n'est jamais interprété ici.
-func (l *Launcher) scan(ctx context.Context, archive io.Reader, dir string) (sandbox.Result, error) {
+func (l *Launcher) scan(ctx context.Context, profile string, archive io.Reader, dir string) (sandbox.Result, error) {
 	input, reports := filepath.Join(dir, "input"), filepath.Join(dir, "reports")
 	if err := errors.Join(l.room(), os.Mkdir(input, 0o755), os.Mkdir(reports, 0o700)); err != nil {
 		return sandbox.Result{}, err
@@ -60,26 +85,24 @@ func (l *Launcher) scan(ctx context.Context, archive io.Reader, dir string) (san
 	if err := os.Chmod(input, 0o755); err != nil { // umask du service
 		return sandbox.Result{}, err
 	}
-	ignored, err := extract(ctx, archive, input, Limits{Bytes: l.conf.MaxInputBytes, Files: l.conf.MaxFiles})
+	limits := Limits{Bytes: l.conf.MaxInputBytes, Files: l.conf.MaxFiles}
+	if profile == sandbox.SBOMRescan {
+		limits = Limits{Bytes: min(sandbox.MaxSBOM, limits.Bytes), Files: 1}
+	}
+	ignored, err := extract(ctx, archive, input, limits)
 	if err != nil {
 		return sandbox.Result{}, err
 	}
-	r := sandbox.Result{Profile: sandbox.SourceStandard, Database: l.database(), Warnings: []string{}}
+	if profile == sandbox.SBOMRescan {
+		if info, err := os.Lstat(filepath.Join(input, sandbox.SBOMFile)); err != nil || !info.Mode().IsRegular() {
+			return sandbox.Result{}, refuse("une seule SBOM est attendue")
+		}
+	}
+	r := sandbox.Result{Profile: profile, Database: l.database(), Warnings: []string{}}
 	if ignored {
 		r.Warnings = append(r.Warnings, "repository_scanner_config_ignored")
 	}
-	in := mount{input, "/input"}
-	for _, s := range []struct {
-		name   string
-		argv   []string
-		mounts []mount
-	}{
-		{"syft", []string{"-q", "dir:/input", "-o", "cyclonedx-json@1.6"}, []mount{in}},
-		{"trivy", []string{"fs", "--scanners", "vuln", "--cache-dir", "/cache", "--cache-backend", "memory", "--skip-db-update", "--skip-java-db-update",
-			"--offline-scan", "--skip-version-check", "--disable-telemetry", "--list-all-pkgs", "--format", "json", "--quiet", "/input"}, []mount{in, {l.conf.TrivyDBDir, "/cache"}}},
-		{"gitleaks", []string{"dir", "/input", "--config", "/etc/gitleaks.toml", "--ignore-gitleaks-allow", "--redact=100", "--report-format", "json",
-			"--report-path", "-", "--exit-code", "0", "--no-banner", "--log-level", "error"}, []mount{in}},
-	} {
+	for _, s := range l.steps(profile, mount{input, "/input"}) {
 		t := sandbox.Tool{Name: s.name, Version: l.tools[s.name].Version, Status: sandbox.NoDatabase}
 		if s.name != "trivy" || r.Database != nil {
 			start := time.Now()
@@ -142,7 +165,12 @@ func (u upload) Read(p []byte) (int, error) {
 }
 
 func (l *Launcher) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost || r.URL.Path != "/v1/scans/"+sandbox.SourceStandard || r.URL.RawQuery != "" {
+	if r.Method == http.MethodGet && r.URL.Path == "/v1/database" && r.URL.RawQuery == "" {
+		l.describe(w)
+		return
+	}
+	profile, known := strings.CutPrefix(r.URL.Path, "/v1/scans/")
+	if r.Method != http.MethodPost || !known || (profile != sandbox.SourceStandard && profile != sandbox.SBOMRescan) || r.URL.RawQuery != "" {
 		http.NotFound(w, r)
 		return
 	}
@@ -167,7 +195,7 @@ func (l *Launcher) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return sandbox.Result{}, context.Cause(r.Context())
 		}
-		return l.scan(r.Context(), upload{r.Body, control, time.Now().Add(l.conf.UploadTimeout)}, dir)
+		return l.scan(r.Context(), profile, upload{r.Body, control, time.Now().Add(l.conf.UploadTimeout)}, dir)
 	}()
 	_ = control.SetWriteDeadline(time.Now().Add(answerTimeout))
 	switch {
@@ -193,6 +221,17 @@ func (l *Launcher) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			panic(http.ErrAbortHandler) // le client doit voir une coupure, jamais une fin normale
 		}
 	}
+}
+
+// describe annonce la base installée, lue à chaque demande : un bundle peut être installé sans redémarrage.
+func (l *Launcher) describe(w http.ResponseWriter) {
+	d := l.database()
+	if d == nil {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(d)
 }
 
 // answer écrit les rapports puis result.json : son absence trahit une réponse tronquée.

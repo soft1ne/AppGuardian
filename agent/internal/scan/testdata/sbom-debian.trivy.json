@@ -1,0 +1,327 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.7",
+ "serialNumber": "urn:uuid:953b5674-85de-4e51-b58c-a935017fb008",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2027-01-02T07:18:19+00:00",
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "manufacturer": {
+      "name": "Aqua Security Software Ltd."
+     },
+     "group": "aquasecurity",
+     "name": "trivy",
+     "version": "0.77.0"
+    }
+   ]
+  },
+  "component": {
+   "bom-ref": "pkg:oci/php@sha256:d651ca5519da2540f5c7c90488f6e6296a8a768abe6d379a6f53b73d5c413b89?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fphp",
+   "type": "container",
+   "name": "php:8.4-cli",
+   "purl": "pkg:oci/php@sha256:d651ca5519da2540f5c7c90488f6e6296a8a768abe6d379a6f53b73d5c413b89?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fphp",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:ImageID",
+     "value": "sha256:d651ca5519da2540f5c7c90488f6e6296a8a768abe6d379a6f53b73d5c413b89"
+    },
+    {
+     "name": "aquasecurity:trivy:Reference",
+     "value": "php:8.4-cli"
+    },
+    {
+     "name": "aquasecurity:trivy:RepoDigest",
+     "value": "php@sha256:d651ca5519da2540f5c7c90488f6e6296a8a768abe6d379a6f53b73d5c413b89"
+    },
+    {
+     "name": "aquasecurity:trivy:RepoTag",
+     "value": "php:8.4-cli"
+    },
+    {
+     "name": "aquasecurity:trivy:SchemaVersion",
+     "value": "2"
+    },
+    {
+     "name": "aquasecurity:trivy:Size",
+     "value": "549262848"
+    }
+   ]
+  }
+ },
+ "components": [
+  {
+   "bom-ref": "8da15c71-caea-45d1-8ccc-2dbe12920469",
+   "type": "operating-system",
+   "name": "debian",
+   "version": "13.8",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:Class",
+     "value": "os-pkgs"
+    },
+    {
+     "name": "aquasecurity:trivy:Type",
+     "value": "debian"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+   "type": "library",
+   "name": "bsdutils",
+   "version": "1:2.41.5-0+deb13u1",
+   "purl": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:LayerDiffID",
+     "value": "sha256:5b11032656790007429937b1b817bd11c005fbae30d9dc7733e7fadbe47c8f92"
+    },
+    {
+     "name": "aquasecurity:trivy:LayerDigest",
+     "value": "sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgID",
+     "value": "bsdutils@1:2.41.5-0+deb13u1"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgType",
+     "value": "debian"
+    },
+    {
+     "name": "aquasecurity:trivy:RepositoryClass",
+     "value": "official"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcName",
+     "value": "util-linux"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcRelease",
+     "value": "0+deb13u1"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcVersion",
+     "value": "2.41.5"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
+   "type": "library",
+   "name": "libssl3t64",
+   "version": "3.5.10-1~deb13u1",
+   "purl": "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:LayerDiffID",
+     "value": "sha256:5b11032656790007429937b1b817bd11c005fbae30d9dc7733e7fadbe47c8f92"
+    },
+    {
+     "name": "aquasecurity:trivy:LayerDigest",
+     "value": "sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgID",
+     "value": "libssl3t64@3.5.10-1~deb13u1"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgType",
+     "value": "debian"
+    },
+    {
+     "name": "aquasecurity:trivy:RepositoryClass",
+     "value": "official"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcName",
+     "value": "openssl"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcRelease",
+     "value": "1~deb13u1"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcVersion",
+     "value": "3.5.10"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/linux-libc-dev@6.12.122-1?arch=all&distro=debian-13.8",
+   "type": "library",
+   "name": "linux-libc-dev",
+   "version": "6.12.122-1",
+   "purl": "pkg:deb/debian/linux-libc-dev@6.12.122-1?arch=all&distro=debian-13.8",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:LayerDiffID",
+     "value": "sha256:5ef5c9dd856245486120d6ef3202a33142763b5a5d50b1d58ed7a0c2f5fe1722"
+    },
+    {
+     "name": "aquasecurity:trivy:LayerDigest",
+     "value": "sha256:d207da90b237b39187e14dbd6c3162a6f33ada81b2f94c7bd83b175c0a466dc6"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgID",
+     "value": "linux-libc-dev@6.12.122-1"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgType",
+     "value": "debian"
+    },
+    {
+     "name": "aquasecurity:trivy:RepositoryClass",
+     "value": "official"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcName",
+     "value": "linux"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcRelease",
+     "value": "1"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcVersion",
+     "value": "6.12.122"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/login.defs@4.17.5-0%2Bdeb13u1?arch=all&distro=debian-13.8&epoch=1",
+   "type": "library",
+   "name": "login.defs",
+   "version": "1:4.17.5-0+deb13u1",
+   "purl": "pkg:deb/debian/login.defs@4.17.5-0%2Bdeb13u1?arch=all&distro=debian-13.8&epoch=1",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:LayerDiffID",
+     "value": "sha256:5b11032656790007429937b1b817bd11c005fbae30d9dc7733e7fadbe47c8f92"
+    },
+    {
+     "name": "aquasecurity:trivy:LayerDigest",
+     "value": "sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgID",
+     "value": "login.defs@1:4.17.5-0+deb13u1"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgType",
+     "value": "debian"
+    },
+    {
+     "name": "aquasecurity:trivy:RepositoryClass",
+     "value": "official"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcEpoch",
+     "value": "1"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcName",
+     "value": "shadow"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcRelease",
+     "value": "0+deb13u1"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcVersion",
+     "value": "4.17.5"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/openssl@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
+   "type": "library",
+   "name": "openssl",
+   "version": "3.5.10-1~deb13u1",
+   "purl": "pkg:deb/debian/openssl@3.5.10-1~deb13u1?arch=amd64&distro=debian-13.8",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:LayerDiffID",
+     "value": "sha256:5ef5c9dd856245486120d6ef3202a33142763b5a5d50b1d58ed7a0c2f5fe1722"
+    },
+    {
+     "name": "aquasecurity:trivy:LayerDigest",
+     "value": "sha256:d207da90b237b39187e14dbd6c3162a6f33ada81b2f94c7bd83b175c0a466dc6"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgID",
+     "value": "openssl@3.5.10-1~deb13u1"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgType",
+     "value": "debian"
+    },
+    {
+     "name": "aquasecurity:trivy:RepositoryClass",
+     "value": "official"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcName",
+     "value": "openssl"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcRelease",
+     "value": "1~deb13u1"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcVersion",
+     "value": "3.5.10"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/passwd@4.17.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+   "type": "library",
+   "name": "passwd",
+   "version": "1:4.17.5-0+deb13u1",
+   "purl": "pkg:deb/debian/passwd@4.17.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:LayerDiffID",
+     "value": "sha256:5b11032656790007429937b1b817bd11c005fbae30d9dc7733e7fadbe47c8f92"
+    },
+    {
+     "name": "aquasecurity:trivy:LayerDigest",
+     "value": "sha256:95e67d9a68c49a4851abf3fb57c4ce47e2062edebb16dd0a4bd711b40f37a13b"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgID",
+     "value": "passwd@1:4.17.5-0+deb13u1"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgType",
+     "value": "debian"
+    },
+    {
+     "name": "aquasecurity:trivy:RepositoryClass",
+     "value": "official"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcEpoch",
+     "value": "1"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcName",
+     "value": "shadow"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcRelease",
+     "value": "0+deb13u1"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcVersion",
+     "value": "4.17.5"
+    }
+   ]
+  }
+ ]
+}

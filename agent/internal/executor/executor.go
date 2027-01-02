@@ -39,7 +39,7 @@ type Outcome struct {
 type API interface {
 	SetToken(contracts.Secret)
 	Rotate(context.Context) (contracts.Secret, error)
-	Heartbeat(ctx context.Context, version string, capabilities []string, capacity int, active []string) (api.AgentState, error)
+	Heartbeat(ctx context.Context, version string, capabilities []string, capacity int, active []string, database api.Database) (api.AgentState, error)
 	Claim(ctx context.Context, jobTypes, capabilities []string, wait time.Duration) ([]byte, error)
 	Start(context.Context, contracts.Ref) (api.LeaseState, error)
 	Renew(ctx context.Context, ref contracts.Ref, phase string) (api.LeaseState, error)
@@ -73,6 +73,8 @@ type Agent struct {
 	Handlers []Handler
 	Version  string
 	Log      *slog.Logger
+	// Database décrit la base de la zone à chaque signal de présence ; nil sans lanceur.
+	Database func(context.Context) api.Database
 
 	paused atomic.Bool
 	mu     sync.Mutex
@@ -293,7 +295,11 @@ func (a *Agent) fail(ctx context.Context, ref contracts.Ref, deadline time.Time,
 func (a *Agent) heartbeats(ctx context.Context, caps []string, deny func()) {
 	failures := 0
 	for {
-		state, err := a.API.Heartbeat(ctx, a.Version, caps, a.Config.Concurrency, a.attempts())
+		var database api.Database
+		if a.Database != nil {
+			database = a.Database(ctx)
+		}
+		state, err := a.API.Heartbeat(ctx, a.Version, caps, a.Config.Concurrency, a.attempts(), database)
 		next := beatInterval - 2*time.Second + rand.N(4*time.Second)
 		switch {
 		case ctx.Err() != nil:

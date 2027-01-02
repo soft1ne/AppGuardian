@@ -12,4 +12,4 @@ import (
 // Development distingue le binaire de développement (ADR-020).
 const Development = false
 
-func All(c config.Config, up scan.Uploader) []executor.Handler { return product(c, up) }
+func All(c config.Config, store scan.Storage) []executor.Handler { return product(c, store) }

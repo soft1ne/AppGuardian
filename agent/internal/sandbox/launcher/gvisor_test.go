@@ -308,10 +308,25 @@ func TestScanWithRealToolsOverTheSocket(t *testing.T) {
 	t.Error("entrée client conservée après annulation")
 }
 
+// Le vrai Trivy, dans le vrai gVisor, relit une SBOM : mêmes options qu'en production.
+func TestSBOMRescanWithRealTrivy(t *testing.T) {
+	l := start(t, config(t))
+	sbom := `{"bomFormat":"CycloneDX","specVersion":"1.6","version":1,"components":[{"bom-ref":"c0","type":"library","name":"lodash","version":"4.17.15","purl":"pkg:npm/lodash@4.17.15"}]}`
+	dir := t.TempDir()
+	r, err := l.scan(context.Background(), sandbox.SBOMRescan, bytes.NewReader(archive(t, entry{name: sandbox.SBOMFile, body: sbom})), dir)
+	if err != nil || len(r.Tools) != 1 || r.Tools[0].Status != sandbox.OK {
+		t.Fatal(r, err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(dir, "reports", "trivy.json"))
+	if !bytes.Contains(raw, []byte("CVE-2020-8203")) || !bytes.Contains(raw, []byte(`"BOMRef": "c0"`)) {
+		t.Error("faille connue absente du rapport")
+	}
+}
+
 func TestScanWithoutDatabaseIsNotClean(t *testing.T) {
 	c := config(t)
 	c.TrivyDBDir = t.TempDir()
-	result, err := start(t, c).scan(context.Background(), bytes.NewReader(fixture(t)), t.TempDir())
+	result, err := start(t, c).scan(context.Background(), sandbox.SourceStandard, bytes.NewReader(fixture(t)), t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

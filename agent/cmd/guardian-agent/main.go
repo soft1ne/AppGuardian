@@ -90,7 +90,7 @@ func run(args []string) error {
 			log.Warn("binaire de DÉVELOPPEMENT : ne pas utiliser en production")
 		}
 		log.Info("agent démarré", "serveur", conf.ServerURL)
-		a := &executor.Agent{Config: conf, API: client, Store: store, Handlers: handlers.All(conf, client), Version: version, Log: log}
+		a := &executor.Agent{Config: conf, API: client, Store: store, Handlers: handlers.All(conf, client), Version: version, Log: log, Database: scan.InstalledDatabase(conf)}
 		return a.Run(ctx)
 	}
 	return errors.New(usage)

@@ -79,7 +79,7 @@ func normalize(t *testing.T, paths, warnings []string, in sandbox.Result) output
 	f := Fetched{Commit: "0123456789abcdef0123456789abcdef01234567", CapturedAt: time.Now(), Warnings: warnings}
 	f.Covered, f.Unsupported = ecosystems(paths)
 	f.Locks, _ = lockfiles(paths)
-	r, hasBOM, err := Normalize(f, in, dir, 20<<20)
+	r, hasBOM, _, err := Normalize(f, in, dir, 20<<20)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +178,7 @@ func TestPlatforms(t *testing.T) {
 func TestOversizedInventoryIsRefusedNotTruncated(t *testing.T) {
 	in := reports(t)
 	in.Profile = sandbox.SourceStandard
-	_, _, err := Normalize(Fetched{Commit: strings.Repeat("a", 40), Covered: []string{}, Unsupported: []string{}}, in, t.TempDir(), 2000)
+	_, _, _, err := Normalize(Fetched{Commit: strings.Repeat("a", 40), Covered: []string{}, Unsupported: []string{}}, in, t.TempDir(), 2000)
 	var e *policy.Error
 	if !errors.As(err, &e) || e.Code != "LIMIT_EXCEEDED" {
 		t.Error(err)

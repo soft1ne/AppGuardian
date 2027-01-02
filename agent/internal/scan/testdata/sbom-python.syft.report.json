@@ -1,0 +1,94 @@
+{
+ "SchemaVersion": 2,
+ "ArtifactType": "cyclonedx",
+ "Results": [
+  {
+   "Target": "Python",
+   "Type": "python-pkg",
+   "Packages": [
+    {
+     "Identifier": {
+      "BOMRef": "c0"
+     }
+    },
+    {
+     "Identifier": {
+      "BOMRef": "c0-1"
+     }
+    },
+    {
+     "Identifier": {
+      "BOMRef": "c1"
+     }
+    },
+    {
+     "Identifier": {
+      "BOMRef": "c1-1"
+     }
+    }
+   ],
+   "Vulnerabilities": [
+    {
+     "VulnerabilityID": "CVE-2026-35000",
+     "VendorIDs": [
+      "GHSA-x3f8-2w95-hw4m"
+     ],
+     "PkgName": "changedetection-io",
+     "PkgIdentifier": {
+      "PURL": "pkg:pypi/changedetection-io@0.45.1",
+      "BOMRef": "c0"
+     },
+     "InstalledVersion": "0.45.1",
+     "FixedVersion": "0.54.7",
+     "Severity": "HIGH",
+     "Title": "ChangeDetection.io contains a protection bypass vulnerability"
+    },
+    {
+     "VulnerabilityID": "CVE-2024-32651",
+     "VendorIDs": [
+      "GHSA-4r7v-whpg-8rx3"
+     ],
+     "PkgName": "changedetection.io",
+     "PkgIdentifier": {
+      "PURL": "pkg:pypi/changedetection.io@0.45.1",
+      "BOMRef": "c0-1"
+     },
+     "InstalledVersion": "0.45.1",
+     "FixedVersion": "0.45.21",
+     "Severity": "CRITICAL",
+     "Title": "changedetection.io has a Server Side Template Injection using Jinja2 which allows Remote Command Execution"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-35490",
+     "VendorIDs": [
+      "GHSA-jmrh-xmgh-x9j4"
+     ],
+     "PkgName": "changedetection.io",
+     "PkgIdentifier": {
+      "PURL": "pkg:pypi/changedetection.io@0.45.1",
+      "BOMRef": "c0-1"
+     },
+     "InstalledVersion": "0.45.1",
+     "FixedVersion": "0.54.8",
+     "Severity": "CRITICAL",
+     "Title": "changedetection.io Vulnerable to Authentication Bypass via Decorator Ordering"
+    },
+    {
+     "VulnerabilityID": "CVE-2024-51998",
+     "VendorIDs": [
+      "GHSA-6jrf-rcjf-245r"
+     ],
+     "PkgName": "changedetection.io",
+     "PkgIdentifier": {
+      "PURL": "pkg:pypi/changedetection.io@0.45.1",
+      "BOMRef": "c0-1"
+     },
+     "InstalledVersion": "0.45.1",
+     "FixedVersion": "0.47.6",
+     "Severity": "HIGH",
+     "Title": "changedetection.io path traversal using file URI scheme without supplying hostname"
+    }
+   ]
+  }
+ ]
+}

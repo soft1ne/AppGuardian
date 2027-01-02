@@ -63,3 +63,28 @@ func TestSecretsNeverPrint(t *testing.T) {
 		}
 	}
 }
+
+func TestRescanIsOnlyUnderstoodInItsSecondVersion(t *testing.T) {
+	id := "01800000-0000-7000-8000-000000000001"
+	document := func(version int, parameters string) []byte {
+		var doc map[string]any
+		_ = json.Unmarshal(loadCases(t)[0].Document, &doc)
+		doc["type"], doc["schema_version"], doc["parameters"], doc["required_capabilities"] = "sbom.rescan", version, json.RawMessage(parameters), []string{"trivy.sbom.v1"}
+		raw, _ := json.Marshal(doc)
+		return raw
+	}
+	good := `{"snapshot_id":"` + id + `","sbom_artifact_id":"` + id + `","sbom_sha256":"` + strings.Repeat("a", 64) + `","sbom_size_bytes":10,"profile":"sbom-rescan-v1","knowledge_bundle_id":"installed"}`
+	if _, _, err := ParseJob(document(2, good)); err != nil {
+		t.Error(err)
+	}
+	for name, raw := range map[string][]byte{
+		"première version": document(1, `{"sbom_artifact_id":"`+id+`","profile":"sbom-rescan-v1","knowledge_bundle_id":"installed"}`),
+		"version inconnue": document(3, good),
+		"champ ajouté":     document(2, strings.Replace(good, "{", `{"command":"id",`, 1)),
+		"champ manquant":   document(2, strings.Replace(good, `"sbom_size_bytes":10,`, "", 1)),
+	} {
+		if _, ref, err := ParseJob(raw); err == nil || ref == nil {
+			t.Error(name, "accepté ou non signalable", err)
+		}
+	}
+}

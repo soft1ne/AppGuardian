@@ -92,8 +92,8 @@ type Fetched struct {
 }
 
 // Normalize écrit l'inventaire et le SBOM dans dir et rend le résultat, sans identifiants d'artefact.
-func Normalize(f Fetched, in sandbox.Result, dir string, maxArtifact int64) (Result, bool, error) {
-	r := Result{SchemaVersion: 2, Profile: in.Profile, Snapshot: Snapshot{Scope: "source", ImmutableRef: f.Commit, CapturedAt: f.CapturedAt.UTC().Truncate(time.Second)}}
+func Normalize(f Fetched, in sandbox.Result, dir string, maxArtifact int64) (r Result, hasSBOM, python bool, err error) {
+	r = Result{SchemaVersion: 2, Profile: in.Profile, Snapshot: Snapshot{Scope: "source", ImmutableRef: f.Commit, CapturedAt: f.CapturedAt.UTC().Truncate(time.Second)}}
 	warnings := slices.Concat(f.Warnings, in.Warnings)
 	// Un contenu non transmis limite ce que chaque outil a pu voir.
 	hidden := slices.ContainsFunc(f.Warnings, func(w string) bool { return slices.Contains(incompletely, w) })
@@ -124,7 +124,7 @@ func Normalize(f Fetched, in sandbox.Result, dir string, maxArtifact int64) (Res
 				var limit *policy.Error
 				switch {
 				case errors.As(err, &limit):
-					return r, false, err
+					return r, false, false, err
 				case err != nil:
 					s.ErrorCode = ReportInvalid
 				default:
@@ -165,15 +165,16 @@ func Normalize(f Fetched, in sandbox.Result, dir string, maxArtifact int64) (Res
 	r.Warnings = append([]string{}, slices.Compact(warnings)...)
 	r.Counts = Counts{len(v.components), len(v.findings)}
 	if len(v.components) > maxLines || len(v.findings) > maxLines {
-		return r, false, tooMany()
+		return r, false, false, tooMany()
 	}
 	if err := v.write(filepath.Join(dir, inventoryFile), maxArtifact); err != nil {
-		return r, false, err
+		return r, false, false, err
 	}
 	if bom == nil {
-		return r, false, nil
+		return r, false, false, nil
 	}
-	return r, true, bom.write(filepath.Join(dir, sbomFile), r.Snapshot, r.Scanners[0].Version, maxArtifact)
+	python = slices.ContainsFunc(v.components, func(c Component) bool { return c.Ecosystem == "pypi" && strings.Contains(c.Name, "-") })
+	return r, true, python, bom.write(filepath.Join(dir, sbomFile), r.Snapshot, r.Scanners[0].Version, maxArtifact)
 }
 
 // capped refuse un fichier trop grand au lieu de le tronquer.
@@ -221,47 +222,69 @@ func (v *inventory) write(path string, limit int64) error {
 	})
 }
 
-func trivy(raw []byte, v *inventory) error {
-	var d struct {
-		SchemaVersion int
-		ArtifactType  string
-		Results       []struct {
-			Target, Type    string
-			Vulnerabilities []struct {
-				VulnerabilityID  string
-				VendorIDs        []string
-				PkgName          string
-				PkgIdentifier    struct{ PURL string }
-				InstalledVersion string
-				FixedVersion     string
-				Severity         string
-				Title            string
-			}
-		}
+type trivyVulnerability struct {
+	VulnerabilityID  string
+	VendorIDs        []string
+	PkgName          string
+	PkgIdentifier    struct{ PURL, BOMRef string }
+	InstalledVersion string
+	FixedVersion     string
+	Severity         string
+	Title            string
+}
+
+type trivyReport struct {
+	SchemaVersion int
+	ArtifactType  string
+	Results       []struct {
+		Target, Type    string
+		Packages        []struct{ Identifier struct{ BOMRef string } }
+		Vulnerabilities []trivyVulnerability
 	}
-	if json.Unmarshal(raw, &d) != nil || d.SchemaVersion != 2 || d.ArtifactType != "filesystem" {
-		return errReport
+}
+
+func parseTrivy(raw []byte, kind string) (d trivyReport, err error) {
+	if json.Unmarshal(raw, &d) != nil || d.SchemaVersion != 2 || d.ArtifactType != kind {
+		return d, errReport
+	}
+	return d, nil
+}
+
+// finding contrôle et réduit une vulnérabilité ; le composant et l'emplacement restent à fixer.
+func (x trivyVulnerability) finding(v *inventory) (Finding, error) {
+	severity := strings.ToLower(x.Severity)
+	if !slices.Contains([]string{"critical", "high", "medium", "low"}, severity) {
+		severity = "unknown"
+	}
+	fixed := strings.FieldsFunc(v.clean(x.FixedVersion), func(c rune) bool { return c == ',' })
+	for i := range fixed {
+		fixed[i] = strings.TrimSpace(fixed[i])
+	}
+	fixed = slices.DeleteFunc(fixed, func(s string) bool { return s == "" })
+	if x.PkgName == "" || x.InstalledVersion == "" || !ruleFormat.MatchString(x.VulnerabilityID) || len(fixed) > 64 || len(x.VendorIDs) > 64 ||
+		slices.ContainsFunc(x.VendorIDs, func(a string) bool { return !aliasFormat.MatchString(a) }) || slices.ContainsFunc(fixed, func(s string) bool { return !text(s, 256) }) {
+		return Finding{}, errReport
+	}
+	return Finding{Class: "cve", RuleID: x.VulnerabilityID, Aliases: x.VendorIDs, Severity: severity, FixedVersions: fixed, Title: title(v.clean(x.Title))}, nil
+}
+
+func trivy(raw []byte, v *inventory) error {
+	d, err := parseTrivy(raw, "filesystem")
+	if err != nil {
+		return err
 	}
 	var found []Finding
 	for _, r := range d.Results {
 		v.read[location(r.Target)] = true
 		target := v.clean(location(r.Target))
 		for _, x := range r.Vulnerabilities {
-			severity := strings.ToLower(x.Severity)
-			if !slices.Contains([]string{"critical", "high", "medium", "low"}, severity) {
-				severity = "unknown"
-			}
-			fixed := strings.FieldsFunc(v.clean(x.FixedVersion), func(c rune) bool { return c == ',' })
-			for i := range fixed {
-				fixed[i] = strings.TrimSpace(fixed[i])
-			}
-			fixed = slices.DeleteFunc(fixed, func(s string) bool { return s == "" })
+			one, err := x.finding(v)
 			p, ok := v.identify(x.PkgIdentifier.PURL, r.Type, x.PkgName, x.InstalledVersion)
-			if !ok || x.PkgName == "" || x.InstalledVersion == "" || !ruleFormat.MatchString(x.VulnerabilityID) || !text(target, 1024) || len(fixed) > 64 || len(x.VendorIDs) > 64 ||
-				slices.ContainsFunc(x.VendorIDs, func(a string) bool { return !aliasFormat.MatchString(a) }) || slices.ContainsFunc(fixed, func(s string) bool { return !text(s, 256) }) {
+			if err != nil || !ok || !text(target, 1024) {
 				return errReport
 			}
-			found = append(found, Finding{Class: "cve", RuleID: x.VulnerabilityID, Aliases: x.VendorIDs, Severity: severity, Component: &p, Location: target, FixedVersions: fixed, Title: title(v.clean(x.Title))})
+			one.Component, one.Location = &p, target
+			found = append(found, one)
 			if len(found) > maxLines {
 				return tooMany()
 			}

@@ -149,7 +149,7 @@ func TestNothingButTheKnownProfile(t *testing.T) {
 	serve(t, l)
 	client := http.Client{Transport: &http.Transport{DialContext: func(context.Context, string, string) (net.Conn, error) { return net.Dial("unix", l.conf.Socket) }}}
 	defer client.CloseIdleConnections()
-	for _, target := range []string{"GET /v1/scans/source-standard-v1", "POST /v1/scans/autre", "POST /v1/scans/source-standard-v1?image=x", "POST /v1/scans/source-standard-v1/../x", "POST /v1/run", "PUT /v1/scans/source-standard-v1"} {
+	for _, target := range []string{"GET /v1/scans/source-standard-v1", "POST /v1/scans/autre", "POST /v1/scans/source-standard-v1?image=x", "POST /v1/scans/source-standard-v1/../x", "POST /v1/run", "PUT /v1/scans/source-standard-v1", "POST /v1/scans/", "POST /v1/database", "GET /v1/database?x=1", "GET /v1/database/.."} {
 		method, path, _ := strings.Cut(target, " ")
 		req, _ := http.NewRequest(method, "http://sandbox"+path, strings.NewReader(`{"command":"id","image":"x","mounts":["/"]}`))
 		resp, err := client.Do(req)
@@ -166,6 +166,38 @@ func TestNothingButTheKnownProfile(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(l.conf.StateDir, "executed")); err == nil {
 		t.Error("exécution à partir d'une demande invalide")
+	}
+}
+
+func TestSBOMProfileAcceptsOneFileOnly(t *testing.T) {
+	l := fake(t, `printf '{}'; echo "$*" >> $W/executed`, nil)
+	serve(t, l)
+	_ = os.MkdirAll(filepath.Join(l.conf.TrivyDBDir, "db"), 0o755)
+	client := sandbox.NewClient(l.conf.Socket)
+	if d, err := client.Database(context.Background()); d != nil || err != nil {
+		t.Error("base annoncée alors qu'il n'y en a pas", d, err)
+	}
+	updated := time.Now().Add(-time.Minute).UTC().Truncate(time.Second)
+	_ = os.WriteFile(filepath.Join(l.conf.TrivyDBDir, "db", "metadata.json"), []byte(`{"UpdatedAt":"`+updated.Format(time.RFC3339)+`"}`), 0o644)
+	if d, err := client.Database(context.Background()); err != nil || d == nil || !d.UpdatedAt.Equal(updated) || d.Stale {
+		t.Error(d, err)
+	}
+	for name, entries := range map[string][]entry{"autre nom": {{name: "x.json", body: "{}"}}, "deux fichiers": {{name: sandbox.SBOMFile, body: "{}"}, {name: "trivy.yaml", body: "x"}}, "dossier": {{name: sandbox.SBOMFile + "/x", body: "{}"}}, "vide": {}} {
+		if _, err := client.Scan(context.Background(), sandbox.SBOMRescan, bytes.NewReader(archive(t, entries...))); !errors.Is(err, sandbox.ErrInput) {
+			t.Error(name, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(l.conf.StateDir, "executed")); err == nil {
+		t.Error("outil lancé sur une archive refusée")
+	}
+	body, err := client.Scan(context.Background(), sandbox.SBOMRescan, bytes.NewReader(archive(t, entry{name: sandbox.SBOMFile, body: "{}"})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer body.Close()
+	r, err := sandbox.ReadResult(body, sandbox.SBOMRescan)
+	if err != nil || len(r.Tools) != 1 || r.Tools[0].Name != "trivy" || r.Tools[0].Status != sandbox.OK {
+		t.Error(r, err)
 	}
 }
 

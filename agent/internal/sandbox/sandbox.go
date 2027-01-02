@@ -14,8 +14,15 @@ import (
 	"time"
 )
 
-// SourceStandard est le seul profil connu.
-const SourceStandard = "source-standard-v1"
+// Profils connus. Chacun fixe les outils, leurs options et ce que l'archive peut contenir.
+const (
+	SourceStandard = "source-standard-v1"
+	// SBOMRescan lit une seule SBOM, déjà réduite par l'agent, sous le nom SBOMFile.
+	SBOMRescan = "sbom-rescan-v1"
+	SBOMFile   = "sbom.cdx.json"
+	// MaxSBOM dépasse la taille admise à l'import : les formes de nom ajoutées agrandissent le document.
+	MaxSBOM = 64 << 20
+)
 
 // États d'un outil. Seul OK accompagne un rapport ; tout le reste est une absence de preuve.
 const (
@@ -92,6 +99,27 @@ func (c *Client) Scan(ctx context.Context, profile string, archive io.Reader) (i
 	}
 	_ = resp.Body.Close()
 	return nil, err
+}
+
+// Database rend la base installée, ou nil s'il n'y en a pas.
+func (c *Client) Database(ctx context.Context) (*Database, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://sandbox/v1/database", nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%w : %w", ErrUnavailable, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNoContent {
+		return nil, nil
+	}
+	var d Database
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&d) != nil || d.ID == "" {
+		return nil, errStream
+	}
+	return &d, nil
 }
 
 // Summary est la dernière entrée du flux ; sans elle, la réponse est tronquée.

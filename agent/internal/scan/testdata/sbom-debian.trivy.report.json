@@ -1,0 +1,280 @@
+{
+ "SchemaVersion": 2,
+ "ArtifactType": "cyclonedx",
+ "Results": [
+  {
+   "Target": "/tmp/TestSystemPackagesKeepTheirSourcePackageWhateverTheGenerator2915955658/004/sbom.cdx.json (debian 13.8)",
+   "Type": "debian",
+   "Packages": [
+    {
+     "Identifier": {
+      "BOMRef": "c1"
+     }
+    },
+    {
+     "Identifier": {
+      "BOMRef": "c2"
+     }
+    },
+    {
+     "Identifier": {
+      "BOMRef": "c3"
+     }
+    },
+    {
+     "Identifier": {
+      "BOMRef": "c4"
+     }
+    },
+    {
+     "Identifier": {
+      "BOMRef": "c5"
+     }
+    },
+    {
+     "Identifier": {
+      "BOMRef": "c6"
+     }
+    }
+   ],
+   "Vulnerabilities": [
+    {
+     "VulnerabilityID": "CVE-2026-76642",
+     "VendorIDs": null,
+     "PkgName": "bsdutils",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/bsdutils@1:2.41.5-0%2Bdeb13u1?arch=amd64\u0026distro=debian-13.8",
+      "BOMRef": "c1"
+     },
+     "InstalledVersion": "1:2.41.5-0+deb13u1",
+     "FixedVersion": "",
+     "Severity": "HIGH",
+     "Title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-78408",
+     "VendorIDs": null,
+     "PkgName": "bsdutils",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/bsdutils@1:2.41.5-0%2Bdeb13u1?arch=amd64\u0026distro=debian-13.8",
+      "BOMRef": "c1"
+     },
+     "InstalledVersion": "1:2.41.5-0+deb13u1",
+     "FixedVersion": "",
+     "Severity": "HIGH",
+     "Title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-78409",
+     "VendorIDs": null,
+     "PkgName": "bsdutils",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/bsdutils@1:2.41.5-0%2Bdeb13u1?arch=amd64\u0026distro=debian-13.8",
+      "BOMRef": "c1"
+     },
+     "InstalledVersion": "1:2.41.5-0+deb13u1",
+     "FixedVersion": "",
+     "Severity": "HIGH",
+     "Title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-107495",
+     "VendorIDs": null,
+     "PkgName": "libssl3t64",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64\u0026distro=debian-13.8",
+      "BOMRef": "c2"
+     },
+     "InstalledVersion": "3.5.10-1~deb13u1",
+     "FixedVersion": "",
+     "Severity": "MEDIUM",
+     "Title": "Issue summary: When associated data (AAD) for a CCM cipher is supplied ..."
+    },
+    {
+     "VulnerabilityID": "CVE-2026-133887",
+     "VendorIDs": null,
+     "PkgName": "libssl3t64",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64\u0026distro=debian-13.8",
+      "BOMRef": "c2"
+     },
+     "InstalledVersion": "3.5.10-1~deb13u1",
+     "FixedVersion": "",
+     "Severity": "MEDIUM",
+     "Title": "Issue summary: Verifying an RSA signature with X9.31 padding may deref ..."
+    },
+    {
+     "VulnerabilityID": "CVE-2026-136763",
+     "VendorIDs": null,
+     "PkgName": "libssl3t64",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/libssl3t64@3.5.10-1~deb13u1?arch=amd64\u0026distro=debian-13.8",
+      "BOMRef": "c2"
+     },
+     "InstalledVersion": "3.5.10-1~deb13u1",
+     "FixedVersion": "",
+     "Severity": "MEDIUM",
+     "Title": "Issue summary: A server that uses GOST key exchange cipher suites and  ..."
+    },
+    {
+     "VulnerabilityID": "CVE-2026-143060",
+     "VendorIDs": null,
+     "PkgName": "linux-libc-dev",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/linux-libc-dev@6.12.122-1?arch=all\u0026distro=debian-13.8",
+      "BOMRef": "c3"
+     },
+     "InstalledVersion": "6.12.122-1",
+     "FixedVersion": "",
+     "Severity": "CRITICAL",
+     "Title": "kernel: kernel: ksmbd: Unauthorized file access via improper access control evaluation"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-146371",
+     "VendorIDs": [
+      "DSA-6739-1"
+     ],
+     "PkgName": "linux-libc-dev",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/linux-libc-dev@6.12.122-1?arch=all\u0026distro=debian-13.8",
+      "BOMRef": "c3"
+     },
+     "InstalledVersion": "6.12.122-1",
+     "FixedVersion": "6.12.123-1",
+     "Severity": "CRITICAL",
+     "Title": "In the Linux kernel, the following vulnerability has been resolved:  n ..."
+    },
+    {
+     "VulnerabilityID": "CVE-2013-7445",
+     "VendorIDs": null,
+     "PkgName": "linux-libc-dev",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/linux-libc-dev@6.12.122-1?arch=all\u0026distro=debian-13.8",
+      "BOMRef": "c3"
+     },
+     "InstalledVersion": "6.12.122-1",
+     "FixedVersion": "",
+     "Severity": "HIGH",
+     "Title": "kernel: memory exhaustion via crafted Graphics Execution Manager (GEM) objects"
+    },
+    {
+     "VulnerabilityID": "CVE-2007-5686",
+     "VendorIDs": null,
+     "PkgName": "login.defs",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/login.defs@1:4.17.5-0%2Bdeb13u1?arch=all\u0026distro=debian-13.8",
+      "BOMRef": "c4"
+     },
+     "InstalledVersion": "1:4.17.5-0+deb13u1",
+     "FixedVersion": "",
+     "Severity": "LOW",
+     "Title": "initscripts in rPath Linux 1 sets insecure permissions for the /var/lo ..."
+    },
+    {
+     "VulnerabilityID": "CVE-2024-56433",
+     "VendorIDs": null,
+     "PkgName": "login.defs",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/login.defs@1:4.17.5-0%2Bdeb13u1?arch=all\u0026distro=debian-13.8",
+      "BOMRef": "c4"
+     },
+     "InstalledVersion": "1:4.17.5-0+deb13u1",
+     "FixedVersion": "",
+     "Severity": "LOW",
+     "Title": "shadow-utils: Default subordinate ID configuration in /etc/login.defs could lead to compromise"
+    },
+    {
+     "VulnerabilityID": "TEMP-0628843-DBAD28",
+     "VendorIDs": null,
+     "PkgName": "login.defs",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/login.defs@1:4.17.5-0%2Bdeb13u1?arch=all\u0026distro=debian-13.8",
+      "BOMRef": "c4"
+     },
+     "InstalledVersion": "1:4.17.5-0+deb13u1",
+     "FixedVersion": "",
+     "Severity": "LOW",
+     "Title": "[more related to CVE-2005-4890]"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-107495",
+     "VendorIDs": null,
+     "PkgName": "openssl",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/openssl@3.5.10-1~deb13u1?arch=amd64\u0026distro=debian-13.8",
+      "BOMRef": "c5"
+     },
+     "InstalledVersion": "3.5.10-1~deb13u1",
+     "FixedVersion": "",
+     "Severity": "MEDIUM",
+     "Title": "Issue summary: When associated data (AAD) for a CCM cipher is supplied ..."
+    },
+    {
+     "VulnerabilityID": "CVE-2026-133887",
+     "VendorIDs": null,
+     "PkgName": "openssl",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/openssl@3.5.10-1~deb13u1?arch=amd64\u0026distro=debian-13.8",
+      "BOMRef": "c5"
+     },
+     "InstalledVersion": "3.5.10-1~deb13u1",
+     "FixedVersion": "",
+     "Severity": "MEDIUM",
+     "Title": "Issue summary: Verifying an RSA signature with X9.31 padding may deref ..."
+    },
+    {
+     "VulnerabilityID": "CVE-2026-136763",
+     "VendorIDs": null,
+     "PkgName": "openssl",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/openssl@3.5.10-1~deb13u1?arch=amd64\u0026distro=debian-13.8",
+      "BOMRef": "c5"
+     },
+     "InstalledVersion": "3.5.10-1~deb13u1",
+     "FixedVersion": "",
+     "Severity": "MEDIUM",
+     "Title": "Issue summary: A server that uses GOST key exchange cipher suites and  ..."
+    },
+    {
+     "VulnerabilityID": "CVE-2007-5686",
+     "VendorIDs": null,
+     "PkgName": "passwd",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/passwd@1:4.17.5-0%2Bdeb13u1?arch=amd64\u0026distro=debian-13.8",
+      "BOMRef": "c6"
+     },
+     "InstalledVersion": "1:4.17.5-0+deb13u1",
+     "FixedVersion": "",
+     "Severity": "LOW",
+     "Title": "initscripts in rPath Linux 1 sets insecure permissions for the /var/lo ..."
+    },
+    {
+     "VulnerabilityID": "CVE-2024-56433",
+     "VendorIDs": null,
+     "PkgName": "passwd",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/passwd@1:4.17.5-0%2Bdeb13u1?arch=amd64\u0026distro=debian-13.8",
+      "BOMRef": "c6"
+     },
+     "InstalledVersion": "1:4.17.5-0+deb13u1",
+     "FixedVersion": "",
+     "Severity": "LOW",
+     "Title": "shadow-utils: Default subordinate ID configuration in /etc/login.defs could lead to compromise"
+    },
+    {
+     "VulnerabilityID": "TEMP-0628843-DBAD28",
+     "VendorIDs": null,
+     "PkgName": "passwd",
+     "PkgIdentifier": {
+      "PURL": "pkg:deb/debian/passwd@1:4.17.5-0%2Bdeb13u1?arch=amd64\u0026distro=debian-13.8",
+      "BOMRef": "c6"
+     },
+     "InstalledVersion": "1:4.17.5-0+deb13u1",
+     "FixedVersion": "",
+     "Severity": "LOW",
+     "Title": "[more related to CVE-2005-4890]"
+    }
+   ]
+  }
+ ]
+}
