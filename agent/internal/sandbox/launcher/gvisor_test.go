@@ -23,6 +23,12 @@ import (
 // Ces tests utilisent de vrais gVisor et scanners : « make test-sandbox » (root, GUARDIAN_TEST_SANDBOX).
 // Le binaire de test sert aussi de programme enfermé.
 func TestMain(m *testing.M) {
+	if len(os.Args) == 2 && os.Args[1] == "resolve" {
+		if err := RunResolution(os.Stdout); err != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
 		case "probe":

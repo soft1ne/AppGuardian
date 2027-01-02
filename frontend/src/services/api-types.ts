@@ -662,6 +662,296 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orgs/{org}/maintenance-actions/{action}/remediations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                action: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Prépare une correction pour un dépôt. Rien n'est écrit dans le dépôt. Une correction déjà en cours pour ce paquet et ce dépôt est un conflit. */
+        post: operations["prepareRemediation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/applications/{application}/remediations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        get: operations["listRemediations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/remediations/{remediation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                remediation: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get: operations["getRemediation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/remediations/{remediation}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                remediation: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Refait la correction sur l'état actuel du dépôt. L'approbation précédente ne vaut plus. */
+        post: operations["reviseRemediation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/remediations/{remediation}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                remediation: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Décision d'une personne sur une empreinte exacte. 409 si la correction a changé depuis l'affichage. */
+        post: operations["decideRemediation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/remediations/{remediation}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                remediation: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ouvre une demande de modification en brouillon, jamais fusionnée par AppGuardian. 409 si l'approbation ne correspond plus. */
+        post: operations["publishRemediation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/remediations/{remediation}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                remediation: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelRemediation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/remediations/{remediation}/patch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                remediation: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** @description Correctif vérifié, au format diff unifié. Disponible même sans droit d'écriture sur le dépôt. */
+        get: operations["downloadRemediationPatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/remediation-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        get: operations["getRemediationPolicy"];
+        /** @description Crée une nouvelle version. Les verdicts déjà rendus gardent la leur. */
+        put: operations["setRemediationPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/resources/{resource}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                resource: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get: operations["getPublicationSetting"];
+        /** @description Autorise, ou non, l'ouverture de demandes de modification sur ce dépôt. Désactivé par défaut. */
+        put: operations["setPublicationSetting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/policy-exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        get: operations["listPolicyExceptions"];
+        put?: never;
+        /** @description Demande. Elle n'a aucun effet avant l'accord d'une autre personne. */
+        post: operations["requestPolicyException"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/policy-exceptions/{exception}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                exception: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Le demandeur ne peut jamais décider de sa propre demande. « revoked » retire une exception accordée. */
+        post: operations["decidePolicyException"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/remediation-control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        get: operations["getRemediationControl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/remediation-control/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Arrêt d'urgence. Annule préparations et publications en cours et interdit les nouvelles. L'analyse continue. */
+        post: operations["stopRemediations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/remediation-control/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resumeRemediations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orgs/{org}/applications/{application}/deployments": {
         parameters: {
             query?: never;
@@ -1098,16 +1388,16 @@ export interface components {
         /** @enum {string} */
         TrustLevel: "low" | "standard" | "high";
         /**
-         * @description Les types P0 peuvent être autorisés sur un pool avant la livraison de leur handler ; aucune mission n'est alors créée. diagnostic.ping n'existe qu'en développement (422 ailleurs).
+         * @description Les types P0 peuvent être autorisés sur un pool avant la livraison de leur handler ; aucune mission n'est alors créée. diagnostic.ping n'existe qu'en développement (422 ailleurs). change.publish exige un pool qui ne fait rien d'autre.
          * @enum {string}
          */
-        JobType: "connection.verify" | "repository.discover" | "repository.scan" | "image.scan" | "sbom.rescan" | "eol.evaluate" | "diagnostic.ping";
+        JobType: "connection.verify" | "repository.discover" | "repository.scan" | "image.scan" | "sbom.rescan" | "eol.evaluate" | "remediation.resolve" | "remediation.verify" | "change.publish" | "change.observe" | "diagnostic.ping";
         /** @enum {string} */
         JobStatus: "pending" | "leased" | "running" | "retry_wait" | "succeeded" | "failed" | "cancelled";
         /** @enum {string} */
         AttemptStatus: "leased" | "running" | "succeeded" | "failed" | "expired" | "cancelled";
         /** @enum {string} */
-        AgentErrorCode: "NETWORK_TIMEOUT" | "UPSTREAM_429" | "UPSTREAM_5XX" | "WORKER_LOST" | "TRANSIENT_STORAGE" | "AUTH_INVALID" | "TARGET_FORBIDDEN" | "LOCAL_POLICY_DENIED" | "SCHEMA_UNSUPPORTED" | "SCANNER_INCOMPATIBLE" | "LIMIT_EXCEEDED" | "STORAGE_QUOTA_EXCEEDED" | "INVALID_INPUT" | "KNOWLEDGE_MISSING" | "CANCELLED";
+        AgentErrorCode: "NETWORK_TIMEOUT" | "UPSTREAM_429" | "UPSTREAM_5XX" | "WORKER_LOST" | "TRANSIENT_STORAGE" | "AUTH_INVALID" | "TARGET_FORBIDDEN" | "LOCAL_POLICY_DENIED" | "SCHEMA_UNSUPPORTED" | "SCANNER_INCOMPATIBLE" | "LIMIT_EXCEEDED" | "STORAGE_QUOTA_EXCEEDED" | "INVALID_INPUT" | "KNOWLEDGE_MISSING" | "SBOM_INVALID" | "SBOM_UNSUPPORTED" | "REVISION_CHANGED" | "BRANCH_CONFLICT" | "CANCELLED";
         /** @enum {string} */
         ResourceRole: "frontend" | "backend" | "worker" | "db" | "other";
         /** @enum {string} */
@@ -1625,6 +1915,237 @@ export interface components {
             application_name: string;
             problems: components["schemas"]["ActionProblem"][];
             problems_truncated: boolean;
+            /** @description Dépôts où ce paquet peut être corrigé, et la dernière correction demandée pour chacun. */
+            repositories: {
+                resource_id: components["schemas"]["Uuid"];
+                name: string;
+                remediation: components["schemas"]["RemediationSummary"] | null;
+            }[];
+        };
+        /** @enum {string} */
+        CorrectableEcosystem: "npm" | "composer";
+        /**
+         * @description « verified » porte sur les fichiers et les vulnérabilités connues, jamais sur le fonctionnement. « deployed » exige que la version ait été vue en production.
+         * @enum {string}
+         */
+        RemediationStatus: "preparing" | "verifying" | "verified" | "approved" | "publishing" | "published" | "merged" | "deployed" | "blocked" | "rejected" | "stale" | "closed" | "cancelled";
+        /** @enum {string} */
+        RemediationVerdict: "verified" | "refused" | "unknown";
+        /** @enum {string} */
+        PublicationMode: "download" | "draft";
+        /**
+         * @description Ce que déclenche l'ouverture d'une demande de modification sur ce dépôt. Inconnu interdit la publication.
+         * @enum {string}
+         */
+        OpeningEffect: "none" | "deploys" | "unknown";
+        /** @enum {string} */
+        ExceptionRule: "recent_version" | "introduced_vulnerability" | "install_script";
+        /** @enum {string} */
+        SecondPerson: "always" | "risky" | "never";
+        PackageMove: {
+            name: string;
+            from: string;
+            to: string;
+        };
+        PackageVersion: {
+            name: string;
+            version: string;
+        };
+        PackageChanges: {
+            changed: components["schemas"]["PackageMove"][];
+            added: components["schemas"]["PackageVersion"][];
+            removed: components["schemas"]["PackageVersion"][];
+            /** @description Nouveaux paquets qui demandent à exécuter un script à l'installation. */
+            install_scripts: components["schemas"]["PackageVersion"][];
+        };
+        CandidateVulnerability: {
+            id: string;
+            severity: components["schemas"]["Severity"];
+            package: string;
+            version: string;
+        };
+        RemediationCheck: {
+            /** @enum {string} */
+            code: "scope" | "coherence" | "target" | "base" | "analysis" | "resolved" | "introduced" | "install_scripts" | "release_age" | "functional";
+            /** @enum {string} */
+            state: "passed" | "failed" | "unknown" | "waived" | "not_performed";
+            details: string[];
+        };
+        RemediationProvenance: {
+            vulnerabilities: {
+                advisory: string;
+                severity: components["schemas"]["Severity"];
+                title: string | null;
+                finding_id: components["schemas"]["Uuid"];
+            }[];
+            rules: string[];
+            severity: components["schemas"]["Severity"];
+            commit: string;
+            /** Format: date-time */
+            first_seen_at: string | null;
+            knowledge_bundle_id: string | null;
+            /** Format: date-time */
+            knowledge_updated_at: string | null;
+        };
+        RemediationSummary: {
+            id: components["schemas"]["Uuid"];
+            application_id: components["schemas"]["Uuid"];
+            action_id: components["schemas"]["Uuid"];
+            resource_id: components["schemas"]["Uuid"];
+            repository: string;
+            ecosystem: components["schemas"]["CorrectableEcosystem"];
+            package: string;
+            /** @description Versions constatées avant toute correction. */
+            from: string[];
+            to: string;
+            major: boolean | null;
+            status: components["schemas"]["RemediationStatus"];
+            reason: string | null;
+            reason_subject: string | null;
+            revision: number;
+            review_url: string | null;
+            created_at: components["schemas"]["Timestamp"];
+            updated_at: components["schemas"]["Timestamp"];
+        };
+        Remediation: {
+            id: components["schemas"]["Uuid"];
+            application_id: components["schemas"]["Uuid"];
+            action_id: components["schemas"]["Uuid"];
+            resource_id: components["schemas"]["Uuid"];
+            repository: string;
+            ecosystem: components["schemas"]["CorrectableEcosystem"];
+            package: string;
+            /** @description Versions constatées avant toute correction. */
+            from: string[];
+            to: string;
+            major: boolean | null;
+            status: components["schemas"]["RemediationStatus"];
+            reason: string | null;
+            reason_subject: string | null;
+            revision: number;
+            review_url: string | null;
+            created_at: components["schemas"]["Timestamp"];
+            updated_at: components["schemas"]["Timestamp"];
+            application_name: string;
+            provenance: components["schemas"]["RemediationProvenance"];
+            base_commit: string;
+            target_ref: string;
+            verdict: components["schemas"]["RemediationVerdict"] | null;
+            checks: components["schemas"]["RemediationCheck"][];
+            changes: components["schemas"]["PackageChanges"] | null;
+            files: string[];
+            vulnerabilities: {
+                before: number;
+                after: number;
+                fixed: components["schemas"]["CandidateVulnerability"][];
+                remaining: components["schemas"]["CandidateVulnerability"][];
+                introduced: components["schemas"]["CandidateVulnerability"][];
+            } | null;
+            analysis: {
+                state: string;
+                scanner_version: string | null;
+                knowledge_bundle_id: string | null;
+                /** Format: date-time */
+                knowledge_updated_at: string | null;
+            } | null;
+            /** @description Empreinte que porte l'approbation. */
+            context_digest: string | null;
+            content_digest: string | null;
+            patch_available: boolean;
+            risks: ("major_change" | "install_script" | "exception_used")[];
+            policy_version: number | null;
+            /**
+             * @description Constante tant que la validation fonctionnelle (M3) n'existe pas.
+             * @constant
+             */
+            regression_risk: "not_evaluated";
+            approval: {
+                /** @enum {string} */
+                decision: "approved" | "rejected";
+                by: string;
+                role: components["schemas"]["Role"];
+                comment: string | null;
+                at: components["schemas"]["Timestamp"];
+                expires_at: components["schemas"]["Timestamp"];
+                valid: boolean;
+            } | null;
+            publication: {
+                possible: boolean;
+                /** @description Raisons pour lesquelles seul le téléchargement est proposé. */
+                obstacles: string[];
+                branch: string | null;
+                commit: string | null;
+                number: number | null;
+                /** @enum {string|null} */
+                state: "open" | "merged" | "closed" | null;
+                /** @description Vrai si une publication a été interrompue et que l'hôte Git n'a pas encore été relu. */
+                uncertain: boolean;
+            };
+            /** @enum {string} */
+            deployment: "not_merged" | "waiting" | "observed" | "unknown";
+            history: {
+                revision: number;
+                verdict: string | null;
+                base_commit: string;
+                created_at: components["schemas"]["Timestamp"];
+            }[];
+            /** @description Ce que la personne connectée peut faire maintenant. Le serveur recontrôle tout. */
+            allowed_actions: ("approve" | "reject" | "publish" | "revise" | "cancel" | "download")[];
+        };
+        RemediationRules: {
+            allow_major: boolean;
+            /**
+             * @description Gravité maximale tolérée pour une vulnérabilité apportée par la correction.
+             * @enum {string}
+             */
+            max_introduced_severity: "none" | "low" | "medium";
+            allow_install_scripts: boolean;
+            second_person: components["schemas"]["SecondPerson"];
+            approval_hours: number;
+        };
+        RemediationPolicy: {
+            version: number;
+            rules: components["schemas"]["RemediationRules"];
+            /** Format: date-time */
+            created_at: string | null;
+            author: string | null;
+        };
+        PublicationSetting: {
+            resource_id: components["schemas"]["Uuid"];
+            repository: string;
+            mode: components["schemas"]["PublicationMode"];
+            opening_effect: components["schemas"]["OpeningEffect"];
+            pool_id: components["schemas"]["Uuid"] | null;
+            /** Format: date-time */
+            unprotected_target_accepted_at: string | null;
+            unprotected_target_accepted_by: string | null;
+            /** @description Publicateurs en ligne qui déclarent pouvoir écrire sur cette connexion. */
+            publishers_ready: number;
+        };
+        PolicyException: {
+            id: components["schemas"]["Uuid"];
+            rule: components["schemas"]["ExceptionRule"];
+            ecosystem: components["schemas"]["CorrectableEcosystem"];
+            package: string;
+            version: string;
+            reason: string;
+            /** @enum {string} */
+            status: "requested" | "approved" | "rejected" | "revoked" | "expired";
+            requested_by: string;
+            decided_by: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            expires_at: components["schemas"]["Timestamp"];
+            created_at: components["schemas"]["Timestamp"];
+        };
+        RemediationControl: {
+            stopped: boolean;
+            /** @enum {string|null} */
+            scope: "organization" | "installation" | null;
+            reason: string | null;
+            changed_by: string | null;
+            /** Format: date-time */
+            changed_at: string | null;
         };
         ServiceVersion: {
             component: string;
@@ -1991,6 +2512,99 @@ export interface components {
             work_seconds?: number;
         };
         /**
+         * remediation.resolve v1
+         * @description Prépare un changement de version d'un seul paquet. L'agent trouve lui-même les fichiers concernés : aucun chemin, aucune commande, aucune adresse.
+         */
+        "remediation.resolve.v1": {
+            resource_id: string;
+            connection_id: string;
+            locator: {
+                project_key: string;
+                commit: string;
+                ref: string;
+            };
+            remediation_id: string;
+            revision: number;
+            /** @enum {unknown} */
+            ecosystem: "npm" | "composer";
+            package: string;
+            from: string[];
+            to: string;
+            /** @description Exception approuvée au délai de prudence. Le relais de la zone peut encore la refuser. */
+            allow_recent: boolean;
+        };
+        /**
+         * remediation.verify v1
+         * @description Contrôle et réanalyse une correction préparée, à partir du commit relu. Ne fait pas confiance à la mission qui l'a produite.
+         */
+        "remediation.verify.v1": {
+            resource_id: string;
+            connection_id: string;
+            locator: {
+                project_key: string;
+                commit: string;
+                ref: string;
+            };
+            remediation_id: string;
+            revision: number;
+            /** @enum {unknown} */
+            ecosystem: "npm" | "composer";
+            package: string;
+            from: string[];
+            to: string;
+            change_set_artifact_id: string;
+            change_set_sha256: string;
+            change_set_size_bytes: number;
+            content_digest: string;
+            knowledge_bundle_id: string;
+        };
+        /**
+         * change.publish v1
+         * @description Publie une correction approuvée sur une branche nouvelle et ouvre une demande de modification en brouillon. Ni titre, ni texte, ni nom de branche libres : le publicateur les compose.
+         */
+        "change.publish.v1": {
+            connection_id: string;
+            locator: {
+                project_key: string;
+                commit: string;
+                ref: string;
+            };
+            remediation_id: string;
+            revision: number;
+            /** @enum {unknown} */
+            ecosystem: "npm" | "composer";
+            package: string;
+            from: string[];
+            to: string;
+            change_set_artifact_id: string;
+            change_set_sha256: string;
+            change_set_size_bytes: number;
+            content_digest: string;
+            context_digest: string;
+            /** Format: date-time */
+            approved_at: string;
+            summary: {
+                fixed: number;
+                remaining: number;
+                changed: number;
+            };
+        };
+        /**
+         * change.observe v1
+         * @description Lit ce que l'hôte Git montre d'une correction publiée. Lecture seule.
+         */
+        "change.observe.v1": {
+            connection_id: string;
+            locator: {
+                project_key: string;
+                ref: string;
+            };
+            remediation_id: string;
+            revision: number;
+            package: string;
+            to: string;
+        };
+        /**
          * JobEnvelope
          * @description Mission typée délivrée avec un bail. Aucun champ ne peut porter une commande, un script, une URL de rappel, un chemin absolu ou un secret d'intégration.
          */
@@ -2002,7 +2616,7 @@ export interface components {
             attempt_id: string;
             generation: number;
             /** @enum {string} */
-            type: "connection.verify" | "repository.discover" | "repository.scan" | "image.scan" | "sbom.rescan" | "eol.evaluate" | "diagnostic.ping";
+            type: "connection.verify" | "repository.discover" | "repository.scan" | "image.scan" | "sbom.rescan" | "eol.evaluate" | "remediation.resolve" | "remediation.verify" | "change.publish" | "change.observe" | "diagnostic.ping";
             lease_token: string;
             /** Format: date-time */
             lease_expires_at: string;
@@ -2017,7 +2631,7 @@ export interface components {
                 max_artifact_bytes: number;
                 cpu_seconds: number;
             };
-        } & (unknown & unknown & unknown & unknown & unknown & unknown & unknown);
+        } & (unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown & unknown);
     };
     responses: {
         /** @description Erreur RFC 9457 */
@@ -3334,6 +3948,540 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["MaintenanceActionDetail"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    prepareRemediation: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                org: components["parameters"]["Org"];
+                action: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    resource_id: components["schemas"]["Uuid"];
+                };
+            };
+        };
+        responses: {
+            /** @description Préparation demandée */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Remediation"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRemediations: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RemediationSummary"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRemediation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                remediation: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Remediation"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    reviseRemediation: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                org: components["parameters"]["Org"];
+                remediation: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nouvelle révision demandée */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Remediation"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    decideRemediation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                remediation: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_revision: number;
+                    context_digest: string;
+                    /** @enum {string} */
+                    decision: "approved" | "rejected";
+                    comment?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Remediation"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    publishRemediation: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                org: components["parameters"]["Org"];
+                remediation: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_revision: number;
+                    context_digest: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Publication demandée */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Remediation"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    cancelRemediation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                remediation: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Reason"];
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Remediation"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    downloadRemediationPatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                remediation: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Correctif */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/x-diff": string;
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRemediationPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RemediationPolicy"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    setRemediationPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rules: components["schemas"]["RemediationRules"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RemediationPolicy"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getPublicationSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                resource: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublicationSetting"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    setPublicationSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                resource: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    mode: components["schemas"]["PublicationMode"];
+                    opening_effect: components["schemas"]["OpeningEffect"];
+                    pool_id?: components["schemas"]["Uuid"] | null;
+                    accept_unprotected_target: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PublicationSetting"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listPolicyExceptions: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PolicyException"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    requestPolicyException: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rule: components["schemas"]["ExceptionRule"];
+                    ecosystem: components["schemas"]["CorrectableEcosystem"];
+                    package: string;
+                    version: string;
+                    reason: string;
+                    expires_in_days: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Demandée */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PolicyException"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    decidePolicyException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                exception: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    decision: "approved" | "rejected" | "revoked";
+                    comment?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PolicyException"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRemediationControl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RemediationControl"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    stopRemediations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Reason"];
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RemediationControl"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    resumeRemediations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Reason"];
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RemediationControl"];
                     };
                 };
             };

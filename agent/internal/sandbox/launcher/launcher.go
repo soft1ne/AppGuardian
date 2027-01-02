@@ -187,27 +187,24 @@ func (l *Launcher) verify(ctx context.Context, targets []string) error {
 	}
 	var out bytes.Buffer
 	if err := l.runner.run(ctx, command{rootfs: l.rootfs("probe"), argv: append([]string{"/bin/probe", "probe"}, targets...),
-		mounts: []mount{{input, "/input"}, {input, "/cache"}}, limit: 1 << 20}, &out); err != nil {
+		mounts: []mount{{source: input, target: "/input"}, {source: input, target: "/cache"}}, limit: 1 << 20}, &out); err != nil {
 		return fmt.Errorf("sonde non exécutée : %w", err)
 	}
-	var p Probe
-	if err := json.Unmarshal(out.Bytes(), &p); err != nil {
-		return err
-	}
-	kernel, err := os.ReadFile("/proc/version")
-	if err != nil {
-		return err
-	}
-	return p.Check(string(bytes.TrimSpace(kernel)))
+	return checkProbe(out.Bytes())
 }
 
-// verifyMemory prouve que la limite mémoire du noyau s'applique : sans cgroup opérant, un scanner pourrait épuiser l'hôte.
 func (l *Launcher) verifyMemory(ctx context.Context) error {
-	r := l.runner
+	return checkMemory(ctx, l.runner, func(argv ...string) command {
+		return command{rootfs: l.rootfs("probe"), argv: append([]string{"/bin/probe"}, argv...), limit: 1024}
+	})
+}
+
+// checkMemory prouve que la limite mémoire du noyau s'applique : sans cgroup opérant, un scanner pourrait épuiser l'hôte.
+func checkMemory(ctx context.Context, r runner, probe func(argv ...string) command) error {
 	r.memory, r.timeout = 192<<20, time.Minute
 	allocate := func(size string) (string, error) {
 		var out bytes.Buffer
-		err := r.run(ctx, command{rootfs: l.rootfs("probe"), argv: []string{"/bin/probe", "probe", allocation + size}, limit: 1024}, &out)
+		err := r.run(ctx, probe("probe", allocation+size), &out)
 		return out.String(), err
 	}
 	// Témoin : une petite allocation aboutit, donc l'échec suivant vient bien de la limite.

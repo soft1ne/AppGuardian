@@ -18,7 +18,10 @@ import (
 )
 
 // mount est une source de l'hôte montée en lecture seule. Il n'existe pas de variante inscriptible.
-type mount struct{ source, target string }
+type mount struct {
+	source, target string
+	exec           bool // réservé au programme du lanceur lui-même
+}
 
 // command est construite uniquement par ce paquet, jamais à partir d'une demande.
 type command struct {
@@ -40,12 +43,20 @@ type runner struct {
 	state   string // états runsc et bundles, 0700
 	memory  int64
 	timeout time.Duration
+	// relay autorise la sandbox à joindre les sockets Unix montés, et rien d'autre. Faux pour les scanners.
+	relay bool
 }
+
+var scannerEnvironment = []string{"HOME=/tmp", "TMPDIR=/tmp", "SYFT_CHECK_FOR_APP_UPDATE=false"}
 
 // base : sans directfs, le processus qui exécute la sandbox tourne en « nobody », sans capacité. Avec directfs (défaut de gVisor),
 // il garderait l'UID 0 de l'hôte ; une évasion y serait directement root.
 func (r runner) base(args ...string) []string {
-	return append([]string{"--root", filepath.Join(r.state, "runsc"), "--platform=systrap", "--network=none", "--overlay2=none", "--directfs=false", "--host-uds=none"}, args...)
+	sockets := "--host-uds=none"
+	if r.relay {
+		sockets = "--host-uds=open"
+	}
+	return append([]string{"--root", filepath.Join(r.state, "runsc"), "--platform=systrap", "--network=none", "--overlay2=none", "--directfs=false", sockets}, args...)
 }
 
 // clean détruit ce qu'un arrêt brutal aurait laissé.
@@ -140,7 +151,11 @@ func (r runner) spec(id string, c command) object {
 		{"destination": "/tmp", "type": "tmpfs", "source": "tmpfs", "options": []string{"nosuid", "noexec", "nodev", "mode=1777", "size=268435456"}},
 	}
 	for _, m := range c.mounts {
-		mounts = append(mounts, object{"destination": m.target, "type": "bind", "source": m.source, "options": []string{"bind", "ro", "nosuid", "nodev", "noexec"}})
+		options := []string{"bind", "ro", "nosuid", "nodev", "noexec"}
+		if m.exec {
+			options = options[:4]
+		}
+		mounts = append(mounts, object{"destination": m.target, "type": "bind", "source": m.source, "options": options})
 	}
 	none := []string{}
 	return object{
@@ -148,7 +163,7 @@ func (r runner) spec(id string, c command) object {
 		"hostname":   "sandbox",
 		"process": object{
 			"user": object{"uid": 65532, "gid": 65532}, "args": c.argv, "cwd": "/",
-			"env":             []string{"HOME=/tmp", "TMPDIR=/tmp", "SYFT_CHECK_FOR_APP_UPDATE=false"},
+			"env":             scannerEnvironment,
 			"noNewPrivileges": true,
 			"capabilities":    object{"bounding": none, "effective": none, "permitted": none, "inheritable": none, "ambient": none},
 			"rlimits":         []object{{"type": "RLIMIT_NOFILE", "hard": 4096, "soft": 4096}, {"type": "RLIMIT_CORE", "hard": 0, "soft": 0}},

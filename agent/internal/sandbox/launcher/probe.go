@@ -116,8 +116,8 @@ func RunProbe(w io.Writer, targets []string) error {
 	return json.NewEncoder(w).Encode(p)
 }
 
-// Check énumère les défauts de confinement. hostKernel est la version lue par le lanceur.
-func (p Probe) Check(hostKernel string) error {
+// Check énumère les défauts de confinement. hostKernel est la version lue par le lanceur ; extra, les montages propres à un usage.
+func (p Probe) Check(hostKernel string, extra ...string) error {
 	var errs []error
 	expect := func(ok bool, format string, args ...any) {
 		if !ok {
@@ -131,7 +131,7 @@ func (p Probe) Check(hostKernel string) error {
 	expect(len(p.Reachable) == 0, "réseau joignable : %v", p.Reachable)
 	expect(within(p.Interfaces, "lo"), "interfaces réseau : %v", p.Interfaces)
 	expect(within(p.Environment, "HOME", "TMPDIR", "SYFT_CHECK_FOR_APP_UPDATE"), "environnement inattendu : %v", p.Environment)
-	expect(len(p.Mounts) > 0 && within(p.Mounts, "/", "/proc", "/tmp", "/dev", "/dev/pts", "/dev/shm", "/sys", "/input", "/cache"), "montages inattendus : %v", p.Mounts)
+	expect(len(p.Mounts) > 0 && within(p.Mounts, append([]string{"/", "/proc", "/tmp", "/dev", "/dev/pts", "/dev/shm", "/sys", "/input", "/cache"}, extra...)...), "montages inattendus : %v", p.Mounts)
 	expect(p.UID == 65532, "utilisateur %d", p.UID)
 	expect(p.Capabilities == "0000000000000000", "capacités %q", p.Capabilities)
 	expect(p.Kernel != "" && p.Kernel != hostKernel, "noyau de l'hôte visible")

@@ -20,6 +20,8 @@ var version = "0.0.0-dev"
 const usage = `usage :
   guardian-sandbox serve --config FICHIER
   guardian-sandbox check --config FICHIER   (vérifie les outils et le confinement, puis sort)
+  guardian-sandbox resolve-serve|resolve-check --config FICHIER   (résolveur de dépendances, service distinct)
+  guardian-sandbox runtime-sum DOSSIER   (empreinte d'un environnement du résolveur)
   guardian-sandbox install-bundle --config FICHIER --keys FICHIER --archive FICHIER   (remplace la base de vulnérabilités)
   guardian-sandbox version`
 
@@ -40,7 +42,16 @@ func run(args []string) error {
 		return nil
 	case "probe": // interne : exécuté dans la sandbox
 		return launcher.RunProbe(os.Stdout, args[1:])
-	case "serve", "check", "install-bundle":
+	case "resolve": // interne : exécuté dans la sandbox de résolution
+		return launcher.RunResolution(os.Stdout)
+	case "runtime-sum":
+		if len(args) != 2 {
+			return errors.New(usage)
+		}
+		sum, err := launcher.TreeSum(args[1])
+		fmt.Println(sum)
+		return err
+	case "serve", "check", "install-bundle", "resolve-serve", "resolve-check":
 	default:
 		return errors.New(usage)
 	}
@@ -50,6 +61,9 @@ func run(args []string) error {
 	archive := flags.String("archive", "", "bundle signé (install-bundle)")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
+	}
+	if args[0] == "resolve-serve" || args[0] == "resolve-check" {
+		return resolver(*path, args[0] == "resolve-check")
 	}
 	conf, err := launcher.LoadConfig(*path)
 	if err != nil {
@@ -75,4 +89,23 @@ func run(args []string) error {
 		return nil
 	}
 	return l.Serve(ctx)
+}
+
+func resolver(path string, check bool) error {
+	conf, err := launcher.LoadResolverConfig(path)
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	log := slog.New(slog.NewJSONHandler(os.Stderr, nil)).With("version", version)
+	r, err := launcher.NewResolver(ctx, conf, log)
+	if err != nil {
+		return err
+	}
+	log.Info("environnements et confinement vérifiés", "exceptions", conf.RelayExceptionSocket != "")
+	if check {
+		return nil
+	}
+	return r.Serve(ctx)
 }

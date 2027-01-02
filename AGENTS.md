@@ -9,7 +9,7 @@ Référentiel : `AppGuardian_Dossier_Conception_Technique.md`. Décisions : `doc
 3. Le serveur orchestre, l'agent applique des types connus. Jamais de shell distant.
 4. PostgreSQL est la source de vérité ; Redis ne détient jamais un bail agent.
 5. Chaque tentative est protégée par identité + jeton de bail + génération ; artefacts et effets sont idempotents.
-6. Aucune exécution de dépôt ou d'image cliente dans le MVP ; aucun socket Docker privilégié.
+6. Aucune exécution de dépôt ou d'image cliente hors des environnements explicitement dédiés et autorisés ; **aucun n'existe avant M3** (ADR-040). Aucun socket Docker privilégié.
 7. Les scanners sont isolés, sans réseau ni secret ; refus si l'environnement de sécurité est insuffisant.
 8. Offline réel, sans IA et sans service cloud obligatoire.
 9. Une base périmée, une erreur ou une absence de preuve ne deviennent jamais un PASS.

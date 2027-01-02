@@ -49,6 +49,10 @@
         "image.scan",
         "sbom.rescan",
         "eol.evaluate",
+        "remediation.resolve",
+        "remediation.verify",
+        "change.publish",
+        "change.observe",
         "diagnostic.ping"
       ]
     },
@@ -237,6 +241,82 @@
         "properties": {
           "parameters": {
             "$ref": "jobs/diagnostic.ping.v1.json"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "remediation.resolve"
+          },
+          "schema_version": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "parameters": {
+            "$ref": "jobs/remediation.resolve.v1.json"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "remediation.verify"
+          },
+          "schema_version": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "parameters": {
+            "$ref": "jobs/remediation.verify.v1.json"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "change.publish"
+          },
+          "schema_version": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "parameters": {
+            "$ref": "jobs/change.publish.v1.json"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "change.observe"
+          },
+          "schema_version": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "parameters": {
+            "$ref": "jobs/change.observe.v1.json"
           }
         }
       }

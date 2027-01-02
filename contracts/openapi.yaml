@@ -1,17 +1,17 @@
 openapi: 3.1.0
 info:
   title: AppGuardian API
-  version: 1.1.0-m1
+  version: 1.2.0-m2
   license: {name: Propriétaire, identifier: LicenseRef-Proprietary}
   description: |
-    Contrat de l'API v1. Il couvre uniquement les routes implémentées (phases 1 à 3, lot M1).
+    Contrat de l'API v1. Il couvre uniquement les routes implémentées (phases 1 à 3, lots M1 et M2).
     Les routes des phases suivantes sont ajoutées ici **avant** leur implémentation.
 
     - Dates UTC ISO 8601, identifiants UUID, tailles en octets, durées en secondes.
     - Erreurs au format RFC 9457. Un objet d'un autre tenant est indiscernable d'un objet inexistant (404).
     - `X-Request-ID` est retourné sur toutes les réponses.
 servers: [{url: /api/v1}]
-tags: [{name: auth}, {name: organisation}, {name: inventaire}, {name: maintenance}, {name: ci}, {name: agents-admin}, {name: agent-protocol}]
+tags: [{name: auth}, {name: organisation}, {name: inventaire}, {name: maintenance}, {name: correction}, {name: ci}, {name: agents-admin}, {name: agent-protocol}]
 security: [{session: []}]
 
 paths:
@@ -779,6 +779,326 @@ paths:
             application/json:
               schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/MaintenanceActionDetail'}}}
         default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/maintenance-actions/{action}/remediations:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: action, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    post:
+      operationId: prepareRemediation
+      tags: [correction]
+      description: Prépare une correction pour un dépôt. Rien n'est écrit dans le dépôt. Une correction déjà en cours pour ce paquet et ce dépôt est un conflit.
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [resource_id]
+              properties:
+                resource_id: {$ref: '#/components/schemas/Uuid'}
+      responses:
+        '202':
+          description: Préparation demandée
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Remediation'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/applications/{application}/remediations:
+    parameters: [{$ref: '#/components/parameters/Org'}, {$ref: '#/components/parameters/Application'}]
+    get:
+      operationId: listRemediations
+      tags: [correction]
+      parameters:
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/RemediationSummary'}}, meta: {$ref: '#/components/schemas/PageMeta'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/remediations/{remediation}:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: remediation, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    get:
+      operationId: getRemediation
+      tags: [correction]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Remediation'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/remediations/{remediation}/revisions:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: remediation, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    post:
+      operationId: reviseRemediation
+      tags: [correction]
+      description: Refait la correction sur l'état actuel du dépôt. L'approbation précédente ne vaut plus.
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      responses:
+        '202':
+          description: Nouvelle révision demandée
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Remediation'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/remediations/{remediation}/approve:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: remediation, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    post:
+      operationId: decideRemediation
+      tags: [correction]
+      description: Décision d'une personne sur une empreinte exacte. 409 si la correction a changé depuis l'affichage.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_revision, context_digest, decision]
+              properties:
+                expected_revision: {type: integer, minimum: 1}
+                context_digest: {type: string, pattern: '^[0-9a-f]{64}$'}
+                decision: {type: string, enum: [approved, rejected]}
+                comment: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Remediation'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/remediations/{remediation}/publish:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: remediation, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    post:
+      operationId: publishRemediation
+      tags: [correction]
+      description: Ouvre une demande de modification en brouillon, jamais fusionnée par AppGuardian. 409 si l'approbation ne correspond plus.
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_revision, context_digest]
+              properties:
+                expected_revision: {type: integer, minimum: 1}
+                context_digest: {type: string, pattern: '^[0-9a-f]{64}$'}
+      responses:
+        '202':
+          description: Publication demandée
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Remediation'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/remediations/{remediation}/cancel:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: remediation, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    post:
+      operationId: cancelRemediation
+      tags: [correction]
+      requestBody: {$ref: '#/components/requestBodies/Reason'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Remediation'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/remediations/{remediation}/patch:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: remediation, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    get:
+      operationId: downloadRemediationPatch
+      tags: [correction]
+      description: Correctif vérifié, au format diff unifié. Disponible même sans droit d'écriture sur le dépôt.
+      responses:
+        '200':
+          description: Correctif
+          content: {text/x-diff: {schema: {type: string, format: binary}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/remediation-policy:
+    parameters: [{$ref: '#/components/parameters/Org'}]
+    get:
+      operationId: getRemediationPolicy
+      tags: [correction]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/RemediationPolicy'}}}
+        default: {$ref: '#/components/responses/Problem'}
+    put:
+      operationId: setRemediationPolicy
+      tags: [correction]
+      description: Crée une nouvelle version. Les verdicts déjà rendus gardent la leur.
+      parameters:
+        - {$ref: '#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [rules]
+              properties:
+                rules: {$ref: '#/components/schemas/RemediationRules'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/RemediationPolicy'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/resources/{resource}/publication:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: resource, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    get:
+      operationId: getPublicationSetting
+      tags: [correction]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/PublicationSetting'}}}
+        default: {$ref: '#/components/responses/Problem'}
+    put:
+      operationId: setPublicationSetting
+      tags: [correction]
+      description: Autorise, ou non, l'ouverture de demandes de modification sur ce dépôt. Désactivé par défaut.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [mode, opening_effect, accept_unprotected_target]
+              properties:
+                mode: {$ref: '#/components/schemas/PublicationMode'}
+                opening_effect: {$ref: '#/components/schemas/OpeningEffect'}
+                pool_id: {oneOf: [{$ref: '#/components/schemas/Uuid'}, {type: 'null'}]}
+                accept_unprotected_target: {type: boolean}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/PublicationSetting'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/policy-exceptions:
+    parameters: [{$ref: '#/components/parameters/Org'}]
+    get:
+      operationId: listPolicyExceptions
+      tags: [correction]
+      parameters:
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data, meta], properties: {data: {type: array, items: {$ref: '#/components/schemas/PolicyException'}}, meta: {$ref: '#/components/schemas/PageMeta'}}}
+        default: {$ref: '#/components/responses/Problem'}
+    post:
+      operationId: requestPolicyException
+      tags: [correction]
+      description: Demande. Elle n'a aucun effet avant l'accord d'une autre personne.
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [rule, ecosystem, package, version, reason, expires_in_days]
+              properties:
+                rule: {$ref: '#/components/schemas/ExceptionRule'}
+                ecosystem: {$ref: '#/components/schemas/CorrectableEcosystem'}
+                package: {type: string, pattern: '^[A-Za-z0-9@][A-Za-z0-9@._~/-]{0,255}$'}
+                version: {type: string, pattern: '^v?[0-9][0-9A-Za-z.+-]{0,63}$'}
+                reason: {type: string, minLength: 10, maxLength: 500}
+                expires_in_days: {type: integer, minimum: 1, maximum: 30}
+      responses:
+        '201':
+          description: Demandée
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/PolicyException'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/policy-exceptions/{exception}/decide:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: exception, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    post:
+      operationId: decidePolicyException
+      tags: [correction]
+      description: Le demandeur ne peut jamais décider de sa propre demande. « revoked » retire une exception accordée.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision]
+              properties:
+                decision: {type: string, enum: [approved, rejected, revoked]}
+                comment: {type: string, minLength: 1, maxLength: 500}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/PolicyException'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/remediation-control:
+    parameters: [{$ref: '#/components/parameters/Org'}]
+    get:
+      operationId: getRemediationControl
+      tags: [correction]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/RemediationControl'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/remediation-control/stop:
+    parameters: [{$ref: '#/components/parameters/Org'}]
+    post:
+      operationId: stopRemediations
+      tags: [correction]
+      description: Arrêt d'urgence. Annule préparations et publications en cours et interdit les nouvelles. L'analyse continue.
+      requestBody: {$ref: '#/components/requestBodies/Reason'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/RemediationControl'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/remediation-control/resume:
+    parameters: [{$ref: '#/components/parameters/Org'}]
+    post:
+      operationId: resumeRemediations
+      tags: [correction]
+      requestBody: {$ref: '#/components/requestBodies/Reason'}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/RemediationControl'}}}
+        default: {$ref: '#/components/responses/Problem'}
   /orgs/{org}/applications/{application}/deployments:
     parameters: [{$ref: '#/components/parameters/Org'}, {$ref: '#/components/parameters/Application'}]
     get:
@@ -1396,13 +1716,13 @@ components:
     TrustLevel: {type: string, enum: [low, standard, high]}
     JobType:
       type: string
-      enum: [connection.verify, repository.discover, repository.scan, image.scan, sbom.rescan, eol.evaluate, diagnostic.ping]
-      description: Les types P0 peuvent être autorisés sur un pool avant la livraison de leur handler ; aucune mission n'est alors créée. diagnostic.ping n'existe qu'en développement (422 ailleurs).
+      enum: [connection.verify, repository.discover, repository.scan, image.scan, sbom.rescan, eol.evaluate, remediation.resolve, remediation.verify, change.publish, change.observe, diagnostic.ping]
+      description: Les types P0 peuvent être autorisés sur un pool avant la livraison de leur handler ; aucune mission n'est alors créée. diagnostic.ping n'existe qu'en développement (422 ailleurs). change.publish exige un pool qui ne fait rien d'autre.
     JobStatus: {type: string, enum: [pending, leased, running, retry_wait, succeeded, failed, cancelled]}
     AttemptStatus: {type: string, enum: [leased, running, succeeded, failed, expired, cancelled]}
     AgentErrorCode:
       type: string
-      enum: [NETWORK_TIMEOUT, UPSTREAM_429, UPSTREAM_5XX, WORKER_LOST, TRANSIENT_STORAGE, AUTH_INVALID, TARGET_FORBIDDEN, LOCAL_POLICY_DENIED, SCHEMA_UNSUPPORTED, SCANNER_INCOMPATIBLE, LIMIT_EXCEEDED, STORAGE_QUOTA_EXCEEDED, INVALID_INPUT, KNOWLEDGE_MISSING, CANCELLED]
+      enum: [NETWORK_TIMEOUT, UPSTREAM_429, UPSTREAM_5XX, WORKER_LOST, TRANSIENT_STORAGE, AUTH_INVALID, TARGET_FORBIDDEN, LOCAL_POLICY_DENIED, SCHEMA_UNSUPPORTED, SCANNER_INCOMPATIBLE, LIMIT_EXCEEDED, STORAGE_QUOTA_EXCEEDED, INVALID_INPUT, KNOWLEDGE_MISSING, SBOM_INVALID, SBOM_UNSUPPORTED, REVISION_CHANGED, BRANCH_CONFLICT, CANCELLED]
     ResourceRole: {type: string, enum: [frontend, backend, worker, db, other]}
     Severity: {type: string, enum: [critical, high, medium, low, unknown]}
     FindingClass: {type: string, enum: [cve, secret]}
@@ -1904,7 +2224,7 @@ components:
     MaintenanceActionDetail:
       type: object
       additionalProperties: false
-      required: [id, kind, horizon, priority, severity, rules, target, places, vulnerabilities, due_at, limits, eligibility, status, first_seen_at, completed_at, application_id, application_name, problems, problems_truncated]
+      required: [id, kind, horizon, priority, severity, rules, target, places, vulnerabilities, due_at, limits, eligibility, status, first_seen_at, completed_at, application_id, application_name, problems, problems_truncated, repositories]
       properties:
         id: {$ref: '#/components/schemas/Uuid'}
         kind: {$ref: '#/components/schemas/ActionKind'}
@@ -1925,6 +2245,201 @@ components:
         application_name: {type: string}
         problems: {type: array, items: {$ref: '#/components/schemas/ActionProblem'}}
         problems_truncated: {type: boolean}
+        repositories:
+          type: array
+          description: Dépôts où ce paquet peut être corrigé, et la dernière correction demandée pour chacun.
+          items:
+            type: object
+            additionalProperties: false
+            required: [resource_id, name, remediation]
+            properties: {resource_id: {$ref: '#/components/schemas/Uuid'}, name: {type: string}, remediation: {oneOf: [{$ref: '#/components/schemas/RemediationSummary'}, {type: 'null'}]}}
+    CorrectableEcosystem: {type: string, enum: [npm, composer]}
+    RemediationStatus:
+      type: string
+      enum: [preparing, verifying, verified, approved, publishing, published, merged, deployed, blocked, rejected, stale, closed, cancelled]
+      description: "« verified » porte sur les fichiers et les vulnérabilités connues, jamais sur le fonctionnement. « deployed » exige que la version ait été vue en production."
+    RemediationVerdict: {type: string, enum: [verified, refused, unknown]}
+    PublicationMode: {type: string, enum: [download, draft]}
+    OpeningEffect: {type: string, enum: [none, deploys, unknown], description: Ce que déclenche l'ouverture d'une demande de modification sur ce dépôt. Inconnu interdit la publication.}
+    ExceptionRule: {type: string, enum: [recent_version, introduced_vulnerability, install_script]}
+    SecondPerson: {type: string, enum: [always, risky, never]}
+    PackageMove:
+      type: object
+      additionalProperties: false
+      required: [name, from, to]
+      properties: {name: {type: string}, from: {type: string}, to: {type: string}}
+    PackageVersion:
+      type: object
+      additionalProperties: false
+      required: [name, version]
+      properties: {name: {type: string}, version: {type: string}}
+    PackageChanges:
+      type: object
+      additionalProperties: false
+      required: [changed, added, removed, install_scripts]
+      properties:
+        changed: {type: array, items: {$ref: '#/components/schemas/PackageMove'}}
+        added: {type: array, items: {$ref: '#/components/schemas/PackageVersion'}}
+        removed: {type: array, items: {$ref: '#/components/schemas/PackageVersion'}}
+        install_scripts: {type: array, items: {$ref: '#/components/schemas/PackageVersion'}, description: Nouveaux paquets qui demandent à exécuter un script à l'installation.}
+    CandidateVulnerability:
+      type: object
+      additionalProperties: false
+      required: [id, severity, package, version]
+      properties: {id: {type: string}, severity: {$ref: '#/components/schemas/Severity'}, package: {type: string}, version: {type: string}}
+    RemediationCheck:
+      type: object
+      additionalProperties: false
+      required: [code, state, details]
+      properties:
+        code: {type: string, enum: [scope, coherence, target, base, analysis, resolved, introduced, install_scripts, release_age, functional]}
+        state: {type: string, enum: [passed, failed, unknown, waived, not_performed]}
+        details: {type: array, items: {type: string}}
+    RemediationProvenance:
+      type: object
+      additionalProperties: false
+      required: [vulnerabilities, rules, severity, commit, first_seen_at, knowledge_bundle_id, knowledge_updated_at]
+      properties:
+        vulnerabilities: {type: array, items: {type: object, additionalProperties: false, required: [advisory, severity, title, finding_id], properties: {advisory: {type: string}, severity: {$ref: '#/components/schemas/Severity'}, title: {type: [string, 'null']}, finding_id: {$ref: '#/components/schemas/Uuid'}}}}
+        rules: {type: array, items: {type: string}}
+        severity: {$ref: '#/components/schemas/Severity'}
+        commit: {type: string}
+        first_seen_at: {type: [string, 'null'], format: date-time}
+        knowledge_bundle_id: {type: [string, 'null']}
+        knowledge_updated_at: {type: [string, 'null'], format: date-time}
+    RemediationSummary:
+      type: object
+      additionalProperties: false
+      required: &remreq [id, application_id, action_id, resource_id, repository, ecosystem, package, from, to, major, status, reason, reason_subject, revision, review_url, created_at, updated_at]
+      properties: &remprops
+        id: {$ref: '#/components/schemas/Uuid'}
+        application_id: {$ref: '#/components/schemas/Uuid'}
+        action_id: {$ref: '#/components/schemas/Uuid'}
+        resource_id: {$ref: '#/components/schemas/Uuid'}
+        repository: {type: string}
+        ecosystem: {$ref: '#/components/schemas/CorrectableEcosystem'}
+        package: {type: string}
+        from: {type: array, items: {type: string}, description: Versions constatées avant toute correction.}
+        to: {type: string}
+        major: {type: [boolean, 'null']}
+        status: {$ref: '#/components/schemas/RemediationStatus'}
+        reason: {type: [string, 'null']}
+        reason_subject: {type: [string, 'null']}
+        revision: {type: integer}
+        review_url: {type: [string, 'null']}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+        updated_at: {$ref: '#/components/schemas/Timestamp'}
+    Remediation:
+      type: object
+      additionalProperties: false
+      required: [id, application_id, action_id, resource_id, repository, ecosystem, package, from, to, major, status, reason, reason_subject, revision, review_url, created_at, updated_at, application_name, provenance, base_commit, target_ref, verdict, checks, changes, files, vulnerabilities, analysis, context_digest, content_digest, patch_available, risks, policy_version, regression_risk, approval, publication, deployment, history, allowed_actions]
+      properties:
+        <<: *remprops
+        application_name: {type: string}
+        provenance: {$ref: '#/components/schemas/RemediationProvenance'}
+        base_commit: {type: string}
+        target_ref: {type: string}
+        verdict: {oneOf: [{$ref: '#/components/schemas/RemediationVerdict'}, {type: 'null'}]}
+        checks: {type: array, items: {$ref: '#/components/schemas/RemediationCheck'}}
+        changes: {oneOf: [{$ref: '#/components/schemas/PackageChanges'}, {type: 'null'}]}
+        files: {type: array, items: {type: string}}
+        vulnerabilities:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [before, after, fixed, remaining, introduced]
+              properties:
+                before: {type: integer}
+                after: {type: integer}
+                fixed: {type: array, items: {$ref: '#/components/schemas/CandidateVulnerability'}}
+                remaining: {type: array, items: {$ref: '#/components/schemas/CandidateVulnerability'}}
+                introduced: {type: array, items: {$ref: '#/components/schemas/CandidateVulnerability'}}
+            - {type: 'null'}
+        analysis:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [state, scanner_version, knowledge_bundle_id, knowledge_updated_at]
+              properties: {state: {type: string}, scanner_version: {type: [string, 'null']}, knowledge_bundle_id: {type: [string, 'null']}, knowledge_updated_at: {type: [string, 'null'], format: date-time}}
+            - {type: 'null'}
+        context_digest: {type: [string, 'null'], description: Empreinte que porte l'approbation.}
+        content_digest: {type: [string, 'null']}
+        patch_available: {type: boolean}
+        risks: {type: array, items: {type: string, enum: [major_change, install_script, exception_used]}}
+        policy_version: {type: [integer, 'null']}
+        regression_risk: {type: string, const: not_evaluated, description: "Constante tant que la validation fonctionnelle (M3) n'existe pas."}
+        approval:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [decision, by, role, comment, at, expires_at, valid]
+              properties: {decision: {type: string, enum: [approved, rejected]}, by: {type: string}, role: {$ref: '#/components/schemas/Role'}, comment: {type: [string, 'null']}, at: {$ref: '#/components/schemas/Timestamp'}, expires_at: {$ref: '#/components/schemas/Timestamp'}, valid: {type: boolean}}
+            - {type: 'null'}
+        publication:
+          type: object
+          additionalProperties: false
+          required: [possible, obstacles, branch, commit, number, state, uncertain]
+          properties:
+            possible: {type: boolean}
+            obstacles: {type: array, items: {type: string}, description: Raisons pour lesquelles seul le téléchargement est proposé.}
+            branch: {type: [string, 'null']}
+            commit: {type: [string, 'null']}
+            number: {type: [integer, 'null']}
+            state: {type: [string, 'null'], enum: [open, merged, closed, null]}
+            uncertain: {type: boolean, description: "Vrai si une publication a été interrompue et que l'hôte Git n'a pas encore été relu."}
+        deployment: {type: string, enum: [not_merged, waiting, observed, unknown]}
+        history: {type: array, items: {type: object, additionalProperties: false, required: [revision, verdict, base_commit, created_at], properties: {revision: {type: integer}, verdict: {type: [string, 'null']}, base_commit: {type: string}, created_at: {$ref: '#/components/schemas/Timestamp'}}}}
+        allowed_actions: {type: array, items: {type: string, enum: [approve, reject, publish, revise, cancel, download]}, description: Ce que la personne connectée peut faire maintenant. Le serveur recontrôle tout.}
+    RemediationRules:
+      type: object
+      additionalProperties: false
+      required: [allow_major, max_introduced_severity, allow_install_scripts, second_person, approval_hours]
+      properties:
+        allow_major: {type: boolean}
+        max_introduced_severity: {type: string, enum: [none, low, medium], description: Gravité maximale tolérée pour une vulnérabilité apportée par la correction.}
+        allow_install_scripts: {type: boolean}
+        second_person: {$ref: '#/components/schemas/SecondPerson'}
+        approval_hours: {type: integer, minimum: 1, maximum: 720}
+    RemediationPolicy:
+      type: object
+      additionalProperties: false
+      required: [version, rules, created_at, author]
+      properties: {version: {type: integer}, rules: {$ref: '#/components/schemas/RemediationRules'}, created_at: {type: [string, 'null'], format: date-time}, author: {type: [string, 'null']}}
+    PublicationSetting:
+      type: object
+      additionalProperties: false
+      required: [resource_id, repository, mode, opening_effect, pool_id, unprotected_target_accepted_at, unprotected_target_accepted_by, publishers_ready]
+      properties:
+        resource_id: {$ref: '#/components/schemas/Uuid'}
+        repository: {type: string}
+        mode: {$ref: '#/components/schemas/PublicationMode'}
+        opening_effect: {$ref: '#/components/schemas/OpeningEffect'}
+        pool_id: {oneOf: [{$ref: '#/components/schemas/Uuid'}, {type: 'null'}]}
+        unprotected_target_accepted_at: {type: [string, 'null'], format: date-time}
+        unprotected_target_accepted_by: {type: [string, 'null']}
+        publishers_ready: {type: integer, description: Publicateurs en ligne qui déclarent pouvoir écrire sur cette connexion.}
+    PolicyException:
+      type: object
+      additionalProperties: false
+      required: [id, rule, ecosystem, package, version, reason, status, requested_by, decided_by, decided_at, expires_at, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        rule: {$ref: '#/components/schemas/ExceptionRule'}
+        ecosystem: {$ref: '#/components/schemas/CorrectableEcosystem'}
+        package: {type: string}
+        version: {type: string}
+        reason: {type: string}
+        status: {type: string, enum: [requested, approved, rejected, revoked, expired]}
+        requested_by: {type: string}
+        decided_by: {type: [string, 'null']}
+        decided_at: {type: [string, 'null'], format: date-time}
+        expires_at: {$ref: '#/components/schemas/Timestamp'}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+    RemediationControl:
+      type: object
+      additionalProperties: false
+      required: [stopped, scope, reason, changed_by, changed_at]
+      properties: {stopped: {type: boolean}, scope: {type: [string, 'null'], enum: [organization, installation, null]}, reason: {type: [string, 'null']}, changed_by: {type: [string, 'null']}, changed_at: {type: [string, 'null'], format: date-time}}
     ServiceVersion:
       type: object
       additionalProperties: false

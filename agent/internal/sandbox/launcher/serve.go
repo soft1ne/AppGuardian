@@ -64,7 +64,7 @@ var trivyOptions = []string{"--scanners", "vuln", "--cache-dir", "/cache", "--ca
 
 // steps est la définition complète d'un profil : rien n'en vient de la demande.
 func (l *Launcher) steps(profile string, in mount) []step {
-	database := mount{l.conf.TrivyDBDir, "/cache"}
+	database := mount{source: l.conf.TrivyDBDir, target: "/cache"}
 	if profile == sandbox.SBOMRescan {
 		return []step{{"trivy", slices.Concat([]string{"sbom"}, trivyOptions, []string{"/input/" + sandbox.SBOMFile}), []mount{in, database}}}
 	}
@@ -102,7 +102,7 @@ func (l *Launcher) scan(ctx context.Context, profile string, archive io.Reader, 
 	if ignored {
 		r.Warnings = append(r.Warnings, "repository_scanner_config_ignored")
 	}
-	for _, s := range l.steps(profile, mount{input, "/input"}) {
+	for _, s := range l.steps(profile, mount{source: input, target: "/input"}) {
 		t := sandbox.Tool{Name: s.name, Version: l.tools[s.name].Version, Status: sandbox.NoDatabase}
 		if s.name != "trivy" || r.Database != nil {
 			start := time.Now()

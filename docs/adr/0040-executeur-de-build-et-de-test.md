@@ -1,6 +1,11 @@
 # ADR-040 — Exécuteur de build et de test géré
 
-Statut : **SOUMIS, NON ACCEPTÉ**. Aucun code avant votre accord. `AGENTS.md`, invariant 6, reste inchangé d'ici là.
+Statut : **principes acceptés** le 2 janvier 2027 : séparation du moteur, des scanners, du plan de contrôle et des composants à droits Git. **Aucun code avant le lancement de M3.**
+
+Réserves, qui font partie de la décision :
+- Aucune mise en commun de charges non fiables de plusieurs clients SaaS sans qualification indépendante.
+- Le résolveur de M2 (ADR-035) n'est pas ce moteur : il n'exécute aucun code client.
+- Le code client n'est jamais exécuté hors des environnements explicitement dédiés et autorisés. En M2, il n'en existe aucun.
 
 ## Ce qui est déjà décidé
 gVisor est le moteur initial du développement et des prototypes. L'exception à l'invariant 6 est admise **dans son principe**, pour le seul environnement de build et de test.
@@ -40,5 +45,5 @@ Le résultat d'un exécuteur est une **entrée hostile** : schéma strict, taill
 4. Trois applications représentatives, dont une Laravel, avec durées et coûts **mesurés**. Les chiffres actuels sont des hypothèses.
 5. Avant tout SaaS : revue indépendante.
 
-## Votre décision
-Accepter, amender ou refuser. En cas d'accord, l'invariant 6 deviendrait : « Aucune exécution de dépôt ou d'image cliente, sauf dans l'exécuteur de build et de test défini par l'ADR-040 ; aucun socket Docker privilégié. »
+## Reste à décider avant M3
+Les preuves ci-dessus, puis la levée effective pour le seul exécuteur de build et de test.
