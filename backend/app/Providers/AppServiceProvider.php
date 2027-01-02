@@ -7,7 +7,9 @@ namespace App\Providers;
 use App\Domain\Identity\OrganizationAccess;
 use App\Domain\Identity\Permission;
 use App\Domain\Jobs\JobTypeRegistry;
+use App\Domain\Notifications\MailDispatcher;
 use App\Domain\Tenancy\TenantContext;
+use App\Domain\Tenancy\TenantDirectory;
 use App\Infrastructure\Contracts\Contracts;
 use App\Infrastructure\Storage\ArtifactStorage;
 use App\Infrastructure\Storage\PrivateFilesystem;
@@ -16,6 +18,8 @@ use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Symfony\Component\Mailer\Transport;
+use Symfony\Component\Mime\Email;
 
 final class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +30,16 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->singleton(Contracts::class, fn () => new Contracts((string) config('guardian.contracts_path')));
         $this->app->singleton(ArtifactStorage::class, fn () => new PrivateFilesystem((string) config('guardian.storage_path')));
         $this->app->singleton(JobTypeRegistry::class, fn () => new JobTypeRegistry((string) $this->app->environment(), (bool) config('guardian.development_job_types')));
+        $this->app->bind(MailDispatcher::class, function (): MailDispatcher {
+            $dsn = config('guardian.mail.dsn');
+            $transport = is_string($dsn) && $dsn !== '' ? Transport::fromDsn($dsn) : null;
+
+            return new MailDispatcher(
+                $this->app->make(TenantContext::class), $this->app->make(TenantDirectory::class), $transport === null ? null : function (Email $email) use ($transport): void {
+                    $transport->send($email);
+                }, (string) config('guardian.mail.from'), rtrim((string) config('app.url'), '/'),
+            );
+        });
     }
 
     public function boot(): void

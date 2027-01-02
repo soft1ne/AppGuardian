@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Inventory;
 
 use App\Domain\Audit\Audit;
+use App\Domain\Evaluation\EvaluationIngestion;
 use App\Domain\Storage\Retention;
 use App\Domain\Tenancy\TenantContext;
 use App\Infrastructure\Storage\ArtifactStorage;
@@ -16,19 +17,15 @@ use Illuminate\Support\Str;
  * Enregistre le résultat d'une analyse. Tout se passe dans la transaction de l'événement outbox qui la déclenche :
  * l'inventaire apparaît en entier ou pas du tout, et un événement rejoué ne trouve plus d'analyse en attente.
  *
- * @phpstan-import-type Package from InventoryReader
- * @phpstan-import-type ComponentLine from InventoryReader
- * @phpstan-import-type FindingLine from InventoryReader
  * @phpstan-import-type Run from Coverage
  */
 final class ScanIngestion
 {
-    private const int BATCH = 500;
-
     public function __construct(
         private readonly TenantContext $context,
         private readonly ArtifactStorage $storage,
-        private readonly InventoryReader $reader,
+        private readonly InventoryWriter $writer,
+        private readonly EvaluationIngestion $evaluations,
         private readonly FindingLifecycle $findings,
         private readonly Audit $audit,
         private readonly Retention $retention,
@@ -53,7 +50,7 @@ final class ScanIngestion
             $this->record($scan, $attempt ?? throw new InvalidInventory('ATTEMPT_INVALID'));
         } catch (InvalidInventory $e) {
             $this->close($scan->id, 'rejected', $e->errorCode);
-            $this->keep($attemptId, $this->retention->settings()['report_days']);
+            $this->writer->keep($attemptId, $this->retention->settings()['report_days']);
         }
 
         return true;
@@ -86,8 +83,8 @@ final class ScanIngestion
         }
         $finished = CarbonImmutable::parse($attempt->finished_at);
         $runs = Coverage::runs($scan->profile, $result, $finished);
-        $inventory = $this->artifact($attempt->id, $result->artifacts->inventory, 'inventory.ndjson');
-        $sbom = $result->artifacts->sbom === null ? null : $this->artifact($attempt->id, $result->artifacts->sbom, 'sbom.cdx.json');
+        $inventory = $this->writer->artifact($attempt->id, $result->artifacts->inventory, 'inventory.ndjson');
+        $sbom = $result->artifacts->sbom === null ? null : $this->writer->artifact($attempt->id, $result->artifacts->sbom, 'sbom.cdx.json');
         $specVersion = $sbom === null ? null : $this->sbomVersion($sbom);
         $counts = ['components' => $result->counts->components, 'findings' => $result->counts->findings];
 
@@ -112,45 +109,31 @@ final class ScanIngestion
         $new = 0;
         $components = [];
         $findings = [];
-        foreach ($this->lines($inventory, $counts) as $line) {
+        foreach ($this->writer->lines($inventory, $counts) as $line) {
             if ($line['kind'] === 'component') {
                 $components[] = $line;
             } else {
                 $findings[] = $line;
             }
-            if (count($components) === self::BATCH) {
-                $this->components($snapshotId, $components);
+            if (count($components) === InventoryWriter::BATCH) {
+                $this->writer->components($snapshotId, $components);
                 $components = [];
             }
-            if (count($findings) === self::BATCH) {
+            if (count($findings) === InventoryWriter::BATCH) {
                 $new += $this->findings->present($evidence, $findings);
                 $findings = [];
             }
         }
-        $this->components($snapshotId, $components);
+        $this->writer->components($snapshotId, $components);
         $new += $this->findings->present($evidence, $findings);
         $outcome = $this->findings->absent($evidence);
+        $this->evaluations->fromScan($scan, $attempt, $snapshotId, $runIds['trivy'], $this->find($runs, 'trivy'));
         DB::update('UPDATE scans SET counts = ?::jsonb WHERE id = ?', [json_encode($content['counts'] + ['new' => $new] + $outcome, JSON_THROW_ON_ERROR), $scan->id]);
-        $this->keep($attempt->id, $this->retention->settings()['report_days'], $inventory->id, 'inventory');
+        $this->writer->keep($attempt->id, $this->retention->settings()['report_days'], $inventory->id, 'inventory');
         if ($sbom !== null) {
-            $this->keep($attempt->id, $this->retention->settings()['evidence_days'], $sbom->id, 'sbom');
+            $this->writer->keep($attempt->id, $this->retention->settings()['evidence_days'], $sbom->id, 'sbom');
         }
         $this->audit->system('scans.ingested', 'scan', $scan->id, ['snapshot_id' => $snapshotId, 'completeness' => Coverage::completeness($runs)] + $outcome + ['new' => $new]);
-    }
-
-    /** Propriété : même organisation (RLS), même tentative, même clé, contenu déjà vérifié à la réception. */
-    private function artifact(string $attemptId, string $id, string $key): object
-    {
-        return DB::selectOne("SELECT id, object_key, sha256, size_bytes FROM artifacts WHERE id = ? AND job_attempt_id = ? AND artifact_key = ? AND state = 'ready'", [$id, $attemptId, $key])
-            ?? throw new InvalidInventory('ARTIFACT_MISSING');
-    }
-
-    private function keep(string $attemptId, int $days, ?string $id = null, ?string $kind = null): void
-    {
-        DB::update(
-            "UPDATE artifacts SET expires_at = clock_timestamp() + make_interval(days => ?), kind = COALESCE(?, kind) WHERE job_attempt_id = ? AND id = COALESCE(?::uuid, id) AND state = 'ready'",
-            [$days, $kind, $attemptId, $id],
-        );
     }
 
     private function sbomVersion(object $artifact): string
@@ -170,20 +153,6 @@ final class ScanIngestion
 
     /**
      * @param  array{components: int, findings: int}  $counts
-     * @return \Generator<int, ComponentLine|FindingLine>
-     */
-    private function lines(object $artifact, array $counts): \Generator
-    {
-        $stream = $this->storage->read($artifact->object_key);
-        try {
-            yield from $this->reader->read($stream, $counts, $artifact->sha256);
-        } finally {
-            fclose($stream);
-        }
-    }
-
-    /**
-     * @param  array{components: int, findings: int}  $counts
      * @param  list<Run>  $runs
      * @return array{hash: string, counts: array<string, int>}
      */
@@ -193,7 +162,7 @@ final class ScanIngestion
         $hash = hash_init('sha256');
         hash_update($hash, json_encode($this->inventoryCoverage($runs), JSON_THROW_ON_ERROR));
         $total = ['library' => 0, 'platform' => 0, 'cve' => 0, 'secret' => 0];
-        foreach ($this->lines($artifact, $counts) as $line) {
+        foreach ($this->writer->lines($artifact, $counts) as $line) {
             if ($line['kind'] === 'component') {
                 hash_update($hash, json_encode($line, JSON_THROW_ON_ERROR)."\n");
                 $total[$line['type']]++;
@@ -264,22 +233,5 @@ final class ScanIngestion
         }
 
         return $ids;
-    }
-
-    /** @param list<ComponentLine> $lines */
-    private function components(string $snapshotId, array $lines): void
-    {
-        $rows = [];
-        foreach ($lines as $line) {
-            $rows[$hash = ComponentIdentity::hash($line['type'], $line)] = ['id' => (string) Str::uuid7(), 'identity_hash' => $hash] + $line;
-        }
-        $json = json_encode(array_values($rows), JSON_THROW_ON_ERROR);
-        ComponentIdentity::insert($this->context->id(), $json);
-        DB::insert(
-            'INSERT INTO snapshot_components (organization_id, snapshot_id, component_id, locations)
-             SELECT c.organization_id, ?, c.id, r.locations FROM jsonb_to_recordset(?::jsonb) AS r(identity_hash text, locations jsonb) CROSS JOIN LATERAL (SELECT organization_id, id FROM components WHERE organization_id = ? AND identity_hash = r.identity_hash OFFSET 0) c
-             ON CONFLICT (organization_id, snapshot_id, component_id) DO NOTHING',
-            [$snapshotId, $json, $this->context->id()],
-        );
     }
 }

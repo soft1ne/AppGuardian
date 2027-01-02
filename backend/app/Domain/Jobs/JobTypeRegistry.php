@@ -20,6 +20,7 @@ final class JobTypeRegistry
         $this->types = [
             'connection.verify' => new JobType('connection.verify', 1, [], 120, 'jobs/connection.verify.v1.json', 'results/connection.verify.v1.json'),
             'repository.scan' => new JobType('repository.scan', 1, ['git.fetch.v1', 'trivy.fs.v1', 'syft.dir.v1', 'gitleaks.dir.v1'], 1800, 'jobs/repository.scan.v1.json', 'results/scan-result.v2.json'),
+            'sbom.rescan' => new JobType('sbom.rescan', 2, ['trivy.sbom.v1'], 600, 'jobs/sbom.rescan.v2.json', 'results/sbom-evaluation.v1.json'),
         ];
         // Double verrou : environnement de développement ET option explicite. Le code est absent de l'image de production.
         if ($developmentTypes && in_array($environment, ['local', 'testing'], true) && class_exists(DiagnosticPing::class)) {

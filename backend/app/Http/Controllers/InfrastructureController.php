@@ -83,16 +83,34 @@ final class InfrastructureController
             if (! Zone::query()->whereKey($body->zone_id)->exists()) {
                 throw Problem::invalid(['zone_id' => ['zone inconnue']]);
             }
-            foreach ($body->allowed_job_types as $type) {
-                if (! $types->isAssignable($type)) {
-                    throw Problem::invalid(['allowed_job_types' => ["type non autorisé sur cette installation : {$type}"]]);
-                }
-            }
+            self::assertAssignable($body->allowed_job_types, $types);
             $pool = AgentPool::create((array) $body);
             $this->audit->user('pools.created', 'agent_pool', $pool->id, ['zone_id' => $body->zone_id]);
 
             return [$pool->id, Present::pool($pool->refresh())];
         }, fn (string $id) => Present::pool(AgentPool::query()->findOrFail($id)));
+    }
+
+    /** Seuls les types de mission se modifient : autoriser un nouveau traitement sur une zone est une décision explicite. */
+    public function updatePool(Request $request, JobTypeRegistry $types): JsonResponse
+    {
+        $pool = AgentPool::query()->lockForUpdate()->findOrFail($request->route('pool'));
+        $wanted = $request->attributes->get('contract.body')->allowed_job_types;
+        self::assertAssignable($wanted, $types);
+        $pool->update(['allowed_job_types' => $wanted]);
+        $this->audit->user('pools.updated', 'agent_pool', $pool->id, ['allowed_job_types' => implode(',', $wanted)]);
+
+        return new JsonResponse(['data' => Present::pool($pool->refresh())]);
+    }
+
+    /** @param list<string> $wanted */
+    private static function assertAssignable(array $wanted, JobTypeRegistry $types): void
+    {
+        foreach ($wanted as $type) {
+            if (! $types->isAssignable($type)) {
+                throw Problem::invalid(['allowed_job_types' => ["type non autorisé sur cette installation : {$type}"]]);
+            }
+        }
     }
 
     public function storeEnrollmentToken(Request $request): JsonResponse

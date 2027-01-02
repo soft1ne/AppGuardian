@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Domain\Applications\Application;
 use App\Domain\Applications\Environment;
 use App\Domain\Audit\Audit;
+use App\Domain\Deployment\RuntimeEvidence;
 use App\Domain\Inventory\Assessments;
 use App\Domain\Tenancy\Zone;
 use App\Http\Present;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 
 final class ApplicationController
 {
-    public function __construct(private readonly Audit $audit, private readonly Idempotency $idempotency, private readonly Assessments $assessments) {}
+    public function __construct(private readonly Audit $audit, private readonly Idempotency $idempotency, private readonly Assessments $assessments, private readonly RuntimeEvidence $evidence) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -34,8 +35,8 @@ final class ApplicationController
         }
 
         return CursorPage::respond(
-            $request, $query, fn (Application $a, array $sources) => Present::application($a, Assessments::combine($sources[$a->id])),
-            load: fn ($page) => $this->assessments->resources($page->pluck('id')->all()),
+            $request, $query, fn (Application $a, array $known) => Present::application($a, Assessments::combine($known[0][$a->id]), $known[1][$a->id]),
+            load: fn ($page) => [$this->assessments->resources($page->pluck('id')->all()), $this->evidence->of($page->pluck('id')->all())],
         );
     }
 
@@ -109,7 +110,7 @@ final class ApplicationController
     /** @return array<string, mixed> */
     private function present(Application $application): array
     {
-        return Present::application($application, Assessments::combine($this->assessments->resources([$application->id])[$application->id]));
+        return Present::application($application, Assessments::combine($this->assessments->resources([$application->id])[$application->id]), $this->evidence->of([$application->id])[$application->id]);
     }
 
     private function single(Application $application): JsonResponse

@@ -220,6 +220,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orgs/{org}/pools/{pool}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                pool: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updatePool"];
+        trace?: never;
+    };
     "/orgs/{org}/pools/{pool}/enrollment-tokens": {
         parameters: {
             query?: never;
@@ -604,6 +623,269 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orgs/{org}/applications/{application}/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        /** @description Plan calculé à partir des preuves enregistrées. Un élément non évalué y figure comme tel, jamais comme sain. */
+        get: operations["getMaintenancePlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/maintenance-actions/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                action: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get: operations["getMaintenanceAction"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/applications/{application}/deployments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        get: operations["listDeployments"];
+        put?: never;
+        /** @description Déclaration par une personne. Le niveau de preuve est toujours `declared`. */
+        post: operations["declareDeployment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/applications/{application}/exposures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        get: operations["listExposures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/applications/{application}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        get: operations["listImports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/machine-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        get: operations["listMachineTokens"];
+        put?: never;
+        /** @description Le jeton est affiché une seule fois. Un rejeu idempotent retourne `token = null`. */
+        post: operations["createMachineToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/machine-tokens/{machine_token}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                machine_token: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revokeMachineToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/notifications/{notification}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                notification: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Signale que l'alerte est lue. Ne change ni le constat, ni l'exposition, ni le plan. */
+        post: operations["acknowledgeNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/notification-preference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        get: operations["getNotificationPreference"];
+        /** @description Préférence du membre connecté, pour sa propre adresse. Aucune autre adresse ne peut être saisie. */
+        put: operations["setNotificationPreference"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org}/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        /** @description État de la veille. Une veille arrêtée ou périmée est un risque, pas un détail technique. */
+        get: operations["getWatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ci/sboms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Octets exacts d'un document CycloneDX JSON. Le serveur ne l'interprète pas ; un agent isolé le fait. */
+        post: operations["importSbom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ci/sboms/{import}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        get: operations["getImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ci/deployments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Déploiement annoncé par la CI. Le niveau de preuve est toujours `ci_attested`. */
+        post: operations["attestDeployment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agents/enroll": {
         parameters: {
             query?: never;
@@ -721,6 +1003,27 @@ export interface paths {
         get?: never;
         /** @description Le bail est vérifié avant réception et revérifié avant publication. */
         put: operations["uploadArtifact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agents/jobs/{job}/attempts/{attempt}/inputs/{artifact}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job: components["parameters"]["Job"];
+                attempt: components["parameters"]["Attempt"];
+                artifact: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        /** @description Seul l'artefact cité par les paramètres de la mission est lisible, sous bail actif. */
+        get: operations["readInput"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -973,8 +1276,8 @@ export interface components {
             id: components["schemas"]["Uuid"];
             resource_id: components["schemas"]["Uuid"];
             resource_name: string;
-            /** @constant */
-            scope: "source";
+            /** @enum {string} */
+            scope: "source" | "artifact";
             immutable_ref: string;
             captured_at: components["schemas"]["Timestamp"];
             components: number;
@@ -1029,7 +1332,13 @@ export interface components {
         };
         Observation: {
             id: components["schemas"]["Uuid"];
-            scan_id: components["schemas"]["Uuid"];
+            /** @description Nul pour un recalcul. */
+            scan_id: string | null;
+            /**
+             * @description recalculation relit l'inventaire d'un commit déjà analysé avec une base plus récente.
+             * @enum {string}
+             */
+            origin: "scan" | "recalculation";
             commit: string;
             scanner: components["schemas"]["ScannerName"];
             scanner_version: string;
@@ -1041,6 +1350,353 @@ export interface components {
             /** Format: date-time */
             knowledge_updated_at: string | null;
             observed_at: components["schemas"]["Timestamp"];
+        };
+        /** @enum {string} */
+        MachineAbility: "sbom.write" | "deployment.write";
+        Digest: string;
+        Commit: string;
+        /** @description Nom sans étiquette ni empreinte, par exemple registre.example/equipe/api. */
+        ImageName: string;
+        /**
+         * @description Déduit de l'appelant. Aucune observation directe n'existe en M1.
+         * @enum {string}
+         */
+        EvidenceLevel: "declared" | "ci_attested";
+        /** @enum {string} */
+        NotificationSeverity: "critical" | "high" | "medium" | "low";
+        /**
+         * @description now : à faire maintenant ; soon : à prévoir dans les semaines à venir ; later : à planifier.
+         * @enum {string}
+         */
+        Horizon: "now" | "soon" | "later";
+        /** @enum {string} */
+        ActionKind: "upgrade_package" | "upgrade_system" | "upgrade_runtime" | "redeploy" | "replace_secret" | "provide_evidence" | "restore_watch";
+        /**
+         * @description Indique si une demande de correction pourra être préparée plus tard (M2). Aucune correction n'existe en M1.
+         * @enum {string}
+         */
+        Eligibility: "eligible" | "no_fix_known" | "system_package" | "runtime_change" | "deployment_required" | "human_only" | "ecosystem_unsupported" | "source_unknown";
+        /** @enum {string} */
+        SupportState: "ended" | "ending" | "supported" | "unknown";
+        /**
+         * @description missing : aucune SBOM connue pour cette version.
+         * @enum {string}
+         */
+        EvaluationState: "complete" | "partial" | "stale" | "error" | "pending" | "missing";
+        /** @description Un composant déployé, désigné par une image, par un commit, ou retiré. */
+        DeployedSubject: components["schemas"]["DeployedImage"] | components["schemas"]["DeployedCommit"] | components["schemas"]["RemovedComponent"];
+        DeployedImage: {
+            component: components["schemas"]["Slug"];
+            image: components["schemas"]["ImageName"];
+            digest: components["schemas"]["Digest"];
+        };
+        DeployedCommit: {
+            component: components["schemas"]["Slug"];
+            commit: components["schemas"]["Commit"];
+        };
+        RemovedComponent: {
+            component: components["schemas"]["Slug"];
+            /** @constant */
+            removed: true;
+        };
+        DeploymentResource: {
+            component: string;
+            /** @enum {string} */
+            subject: "image" | "commit" | "removed";
+            image: string | null;
+            reference: string | null;
+            in_service: boolean;
+        };
+        Deployment: {
+            id: components["schemas"]["Uuid"];
+            application_id: components["schemas"]["Uuid"];
+            environment_id: components["schemas"]["Uuid"];
+            environment_slug: string;
+            evidence: components["schemas"]["EvidenceLevel"];
+            version: string | null;
+            author: string | null;
+            resources: components["schemas"]["DeploymentResource"][];
+            deployed_at: components["schemas"]["Timestamp"];
+            recorded_at: components["schemas"]["Timestamp"];
+        };
+        EnvironmentExposure: {
+            id: components["schemas"]["Uuid"];
+            environment_id: components["schemas"]["Uuid"];
+            environment_slug: string;
+            environment_kind: components["schemas"]["EnvironmentKind"];
+            component: string;
+            advisory: string;
+            title: string | null;
+            severity: components["schemas"]["Severity"];
+            ecosystem: string;
+            package: string;
+            versions: string[];
+            fixed_versions: string[];
+            /** @enum {string} */
+            status: "open" | "closed";
+            /** @description Pourquoi une exposition non revue reste ouverte. */
+            reason: string | null;
+            first_seen_at: components["schemas"]["Timestamp"];
+            last_seen_at: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            closed_at: string | null;
+        };
+        EcosystemCoverage: {
+            ecosystem: string;
+            /** @enum {string} */
+            state: "complete" | "partial";
+            packages: number;
+            not_evaluated: number;
+            reasons: string[];
+        };
+        Evaluation: {
+            id: components["schemas"]["Uuid"];
+            /** @enum {string} */
+            origin: "scan" | "recalculation";
+            state: components["schemas"]["EvaluationState"];
+            scanner_version: string | null;
+            knowledge_bundle_id: string | null;
+            /** Format: date-time */
+            knowledge_updated_at: string | null;
+            /** Format: date-time */
+            evaluated_at: string | null;
+            ecosystems: components["schemas"]["EcosystemCoverage"][];
+            limits: string[];
+        };
+        EvidenceImport: {
+            id: components["schemas"]["Uuid"];
+            application_id: components["schemas"]["Uuid"];
+            image: string;
+            digest: string;
+            commit: string | null;
+            pipeline: string | null;
+            sha256: string;
+            size_bytes: number;
+            /** @enum {string} */
+            status: "received" | "accepted" | "rejected";
+            error_code: string | null;
+            generator: string | null;
+            spec_version: string | null;
+            subject_verified: boolean;
+            evaluation: components["schemas"]["Evaluation"] | null;
+            received_at: components["schemas"]["Timestamp"];
+        };
+        MachineToken: {
+            id: components["schemas"]["Uuid"];
+            name: string;
+            application_id: components["schemas"]["Uuid"];
+            application_name: string;
+            pool_id: components["schemas"]["Uuid"];
+            abilities: components["schemas"]["MachineAbility"][];
+            token: string | null;
+            /** @enum {string} */
+            status: "active" | "expired" | "revoked";
+            /** Format: date-time */
+            last_used_at: string | null;
+            expires_at: components["schemas"]["Timestamp"];
+            created_at: components["schemas"]["Timestamp"];
+        };
+        Notification: {
+            id: components["schemas"]["Uuid"];
+            application_id: string | null;
+            application_name: string | null;
+            /** @enum {string} */
+            kind: "vulnerability" | "vulnerability_summary" | "support_ending" | "support_ended" | "watch";
+            severity: components["schemas"]["Severity"];
+            subject: string;
+            /** @description Valeurs d'affichage propres au type. */
+            data: Record<string, never>;
+            /** @enum {string} */
+            status: "open" | "closed";
+            /** Format: date-time */
+            acknowledged_at: string | null;
+            created_at: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            closed_at: string | null;
+        };
+        NotificationPreference: {
+            email_enabled: boolean;
+            minimum_severity: components["schemas"]["NotificationSeverity"];
+            /** @description Faux si l'installation n'a pas de serveur d'envoi. */
+            email_available: boolean;
+        };
+        SupportCatalogue: {
+            bundle_id: string;
+            sequence: number;
+            issued_at: components["schemas"]["Timestamp"];
+            expires_at: components["schemas"]["Timestamp"];
+            catalogue_updated_at: components["schemas"]["Timestamp"];
+            stale: boolean;
+        };
+        PoolWatch: {
+            pool_id: components["schemas"]["Uuid"];
+            pool_name: string;
+            agents_online: number;
+            /** @enum {string} */
+            recalculation: "ready" | "not_allowed" | "no_agent" | "unsupported";
+            knowledge_bundle_id: string | null;
+            /** Format: date-time */
+            knowledge_updated_at: string | null;
+            stale: boolean;
+        };
+        Watch: {
+            catalogue: components["schemas"]["SupportCatalogue"] | null;
+            pools: components["schemas"]["PoolWatch"][];
+            scan_interval_hours: number;
+            email_available: boolean;
+        };
+        ActionPlace: {
+            /** @enum {string} */
+            scope: "code" | "environment";
+            name: string;
+            environment_id: string | null;
+            environment_kind: components["schemas"]["EnvironmentKind"] | null;
+            component: string | null;
+            versions: string[];
+            evidence: components["schemas"]["EvidenceLevel"] | null;
+        };
+        ActionTarget: {
+            ecosystem: string;
+            name: string;
+            label: string;
+            from: string[];
+            to: string | null;
+            /** @description Faux si la version visée ne corrige pas tous les problèmes connus. */
+            complete: boolean;
+            /** @description Changement de version majeure. Nul si les versions ne se comparent pas. */
+            major: boolean | null;
+        };
+        MaintenanceAction: {
+            id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["ActionKind"];
+            horizon: components["schemas"]["Horizon"];
+            priority: number;
+            severity: components["schemas"]["Severity"];
+            /** @description Règles qui ont fixé l'échéance et la priorité. */
+            rules: string[];
+            target: components["schemas"]["ActionTarget"] | null;
+            places: components["schemas"]["ActionPlace"][];
+            vulnerabilities: number;
+            /**
+             * Format: date
+             * @description Date de fin de support si elle est connue.
+             */
+            due_at: string | null;
+            limits: string[];
+            eligibility: components["schemas"]["Eligibility"];
+            /** @enum {string} */
+            status: "open" | "done";
+            first_seen_at: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            completed_at: string | null;
+        };
+        ActionProblem: {
+            advisory: string;
+            title: string | null;
+            severity: components["schemas"]["Severity"];
+            fixed_versions: string[];
+            finding_id: string | null;
+            places: string[];
+        };
+        MaintenanceActionDetail: {
+            id: components["schemas"]["Uuid"];
+            kind: components["schemas"]["ActionKind"];
+            horizon: components["schemas"]["Horizon"];
+            priority: number;
+            severity: components["schemas"]["Severity"];
+            /** @description Règles qui ont fixé l'échéance et la priorité. */
+            rules: string[];
+            target: components["schemas"]["ActionTarget"] | null;
+            places: components["schemas"]["ActionPlace"][];
+            vulnerabilities: number;
+            /**
+             * Format: date
+             * @description Date de fin de support si elle est connue.
+             */
+            due_at: string | null;
+            limits: string[];
+            eligibility: components["schemas"]["Eligibility"];
+            /** @enum {string} */
+            status: "open" | "done";
+            first_seen_at: components["schemas"]["Timestamp"];
+            /** Format: date-time */
+            completed_at: string | null;
+            application_id: components["schemas"]["Uuid"];
+            application_name: string;
+            problems: components["schemas"]["ActionProblem"][];
+            problems_truncated: boolean;
+        };
+        ServiceVersion: {
+            component: string;
+            /** @enum {string} */
+            subject: "image" | "commit";
+            image: string | null;
+            reference: string;
+            version: string | null;
+            evidence: components["schemas"]["EvidenceLevel"];
+            deployed_at: components["schemas"]["Timestamp"];
+            evaluation: components["schemas"]["Evaluation"] | null;
+            state: components["schemas"]["EvaluationState"];
+            /** @description La version en service correspond-elle au dernier commit analysé. Nul si on ne peut pas le savoir. */
+            matches_source: boolean | null;
+        };
+        EnvironmentState: {
+            id: components["schemas"]["Uuid"];
+            slug: string;
+            kind: components["schemas"]["EnvironmentKind"];
+            /** @enum {string} */
+            state: "unknown" | "known" | "divergent";
+            services: components["schemas"]["ServiceVersion"][];
+            open_exposures: {
+                [key: string]: number;
+            };
+        };
+        SourceState: {
+            resource_id: components["schemas"]["Uuid"];
+            name: string;
+            commit: string | null;
+            state: components["schemas"]["AssessmentState"];
+            /** Format: date-time */
+            observed_at: string | null;
+            evaluation: components["schemas"]["Evaluation"] | null;
+        };
+        SupportItem: {
+            product: string;
+            label: string;
+            version: string;
+            cycle: string | null;
+            state: components["schemas"]["SupportState"];
+            /** Format: date */
+            eol_at: string | null;
+            estimated: boolean;
+            reason: string | null;
+            latest: string | null;
+            places: string[];
+            /** Format: date-time */
+            catalogue_updated_at: string | null;
+            evaluated_at: components["schemas"]["Timestamp"];
+        };
+        MaintenancePlan: {
+            application_id: components["schemas"]["Uuid"];
+            /** Format: date-time */
+            computed_at: string | null;
+            summary: {
+                now: number;
+                soon: number;
+                later: number;
+                not_evaluated: number;
+            };
+            actions: components["schemas"]["MaintenanceAction"][];
+            completed: components["schemas"]["MaintenanceAction"][];
+            sources: components["schemas"]["SourceState"][];
+            environments: components["schemas"]["EnvironmentState"][];
+            support: components["schemas"]["SupportItem"][];
+            not_evaluated: components["schemas"]["NotEvaluated"][];
+        };
+        NotEvaluated: {
+            code: string;
+            place: string | null;
+            detail: string | null;
         };
         PageMeta: {
             next_cursor: string | null;
@@ -1097,15 +1753,15 @@ export interface components {
             name: string;
             source: components["schemas"]["Assessment"];
             /**
-             * @description Aucune preuve de build avant la phase 4.
-             * @constant
+             * @description imported signifie qu'au moins une SBOM d'artefact a été acceptée.
+             * @enum {string}
              */
-            build: "not_observed";
+            build: "not_observed" | "imported";
             /**
-             * @description Aucune preuve d'exécution avant la phase 4.
-             * @constant
+             * @description Plus faible niveau de preuve parmi les versions en service. Jamais observed en M1.
+             * @enum {string}
              */
-            runtime: "not_observed";
+            runtime: "not_observed" | "declared" | "ci_attested" | "divergent";
             compliance: components["schemas"]["Compliance"];
             criticality: components["schemas"]["Criticality"];
             exposure: components["schemas"]["Exposure"];
@@ -1245,7 +1901,7 @@ export interface components {
         AuditEvent: {
             id: components["schemas"]["Uuid"];
             /** @enum {string} */
-            actor_type: "user" | "agent" | "system";
+            actor_type: "user" | "agent" | "system" | "machine";
             actor_id: string | null;
             action: string;
             resource_type: string;
@@ -1410,6 +2066,17 @@ export interface components {
             content: {
                 "application/json": {
                     data: components["schemas"]["Job"];
+                };
+            };
+        };
+        /** @description Import enregistré */
+        Import: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: components["schemas"]["EvidenceImport"];
                 };
             };
         };
@@ -1894,6 +2561,38 @@ export interface operations {
         responses: {
             /** @description Créé */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Pool"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    updatePool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                pool: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    allowed_job_types: components["schemas"]["JobType"][];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2589,6 +3288,496 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getMaintenancePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MaintenancePlan"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMaintenanceAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                action: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MaintenanceActionDetail"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listDeployments: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Deployment"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    declareDeployment: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    environment_id: components["schemas"]["Uuid"];
+                    deployed_at?: components["schemas"]["Timestamp"];
+                    /** @description Nom lisible de la version. Il n'a aucune valeur de preuve. */
+                    version?: string;
+                    resources: components["schemas"]["DeployedSubject"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Enregistré */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Deployment"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listExposures: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+                environment_id?: components["schemas"]["Uuid"];
+                status?: "open" | "closed";
+                q?: string;
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["EnvironmentExposure"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listImports: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                application: components["parameters"]["Application"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["EvidenceImport"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listMachineTokens: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MachineToken"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    createMachineToken: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    application_id: components["schemas"]["Uuid"];
+                    /** @description Pool dont les agents liront les SBOM importées. */
+                    pool_id: components["schemas"]["Uuid"];
+                    abilities: components["schemas"]["MachineAbility"][];
+                    /** @default 90 */
+                    expires_in_days?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Créé */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MachineToken"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    revokeMachineToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                machine_token: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody: components["requestBodies"]["Reason"];
+        responses: {
+            /** @description Révoqué */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                cursor?: components["parameters"]["Cursor"];
+                application_id?: components["schemas"]["Uuid"];
+                /** @description Seulement les alertes ni closes ni acquittées. */
+                pending?: "true" | "false";
+            };
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Notification"][];
+                        meta: components["schemas"]["PageMeta"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    acknowledgeNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+                notification: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Notification"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNotificationPreference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationPreference"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    setNotificationPreference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    email_enabled: boolean;
+                    minimum_severity: components["schemas"]["NotificationSeverity"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NotificationPreference"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getWatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org: components["parameters"]["Org"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Watch"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    importSbom: {
+        parameters: {
+            query: {
+                image: components["schemas"]["ImageName"];
+                digest: components["schemas"]["Digest"];
+                commit?: components["schemas"]["Commit"];
+                /** @description Référence du pipeline affichée telle quelle. */
+                pipeline?: string;
+            };
+            header: {
+                "X-Content-SHA256": string;
+                "X-Content-Size": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            200: components["responses"]["Import"];
+            202: components["responses"]["Import"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Import"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    attestDeployment: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["schemas"]["Uuid"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    environment: components["schemas"]["Slug"];
+                    deployed_at?: components["schemas"]["Timestamp"];
+                    /** @description Nom lisible de la version. Il n'a aucune valeur de preuve. */
+                    version?: string;
+                    resources: components["schemas"]["DeployedSubject"][];
+                };
+            };
+        };
+        responses: {
+            /** @description Enregistré */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Deployment"];
+                    };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     enrollAgent: {
         parameters: {
             query?: never;
@@ -2663,7 +3852,13 @@ export interface operations {
                     capabilities: components["schemas"]["Capabilities"];
                     capacity: number;
                     active_attempts: components["schemas"]["Uuid"][];
+                    /** @description Base de vulnérabilités installée dans la zone. */
                     bundle_version?: string | null;
+                    /**
+                     * Format: date-time
+                     * @description Date de cette base. Une base plus récente déclenche les recalculs.
+                     */
+                    knowledge_updated_at?: string | null;
                 };
             };
         };
@@ -2802,6 +3997,35 @@ export interface operations {
         responses: {
             200: components["responses"]["Artifact"];
             201: components["responses"]["Artifact"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    readInput: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Lease-Generation": string;
+                "X-Lease-Token": string;
+            };
+            path: {
+                job: components["parameters"]["Job"];
+                attempt: components["parameters"]["Attempt"];
+                artifact: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Octets vérifiés */
+            200: {
+                headers: {
+                    "X-Content-SHA256"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
             default: components["responses"]["Problem"];
         };
     };

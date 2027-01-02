@@ -6,6 +6,7 @@
         "php": "^8.4",
         "ext-pcntl": "*",
         "ext-pdo_pgsql": "*",
+        "ext-sodium": "*",
         "laravel/framework": "^13.50",
         "laravel/horizon": "^5.52",
         "opis/json-schema": "^2.6",
@@ -26,7 +27,7 @@
     },
     "config": {
         "optimize-autoloader": true, "preferred-install": "dist", "sort-packages": true, "platform-check": true,
-        "platform": { "php": "8.4.0", "ext-pcntl": "8.4.0", "ext-pdo_pgsql": "8.4.0", "ext-posix": "8.4.0" } },
+        "platform": { "php": "8.4.0", "ext-pcntl": "8.4.0", "ext-pdo_pgsql": "8.4.0", "ext-posix": "8.4.0", "ext-sodium": "8.4.0" } },
     "minimum-stability": "stable",
     "prefer-stable": true
 }

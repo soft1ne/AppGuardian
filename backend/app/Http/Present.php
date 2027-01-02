@@ -38,13 +38,14 @@ final class Present
 
     /**
      * @param  Assessment  $source
+     * @param  array{build: string, runtime: string}  $evidence
      * @return array<string, mixed>
      */
-    public static function application(Application $m, array $source): array
+    public static function application(Application $m, array $source, array $evidence): array
     {
         return self::pick($m, ['id', 'slug', 'name', 'criticality', 'exposure', 'owner_user_id', 'version'], ['archived_at', 'created_at', 'updated_at'])
             // Trois preuves séparées (invariant 10). Aucune n'est déduite d'une autre.
-            + ['source' => self::assessment($source), 'build' => 'not_observed', 'runtime' => 'not_observed', 'compliance' => 'not_evaluated'];
+            + ['source' => self::assessment($source), 'build' => $evidence['build'], 'runtime' => $evidence['runtime'], 'compliance' => 'not_evaluated'];
     }
 
     /**
@@ -108,7 +109,7 @@ final class Present
     public static function observation(FindingObservation $m): array
     {
         return self::pick($m, ['id', 'scan_id', 'commit', 'scanner', 'scanner_version', 'state', 'reason', 'severity'], ['observed_at'])
-            + ['fixed_versions' => self::json($m, 'fixed_versions'), 'knowledge_updated_at' => self::time($m->getAttribute('knowledge_at'))];
+            + ['origin' => $m->getAttribute('scan_id') === null ? 'recalculation' : 'scan', 'fixed_versions' => self::json($m, 'fixed_versions'), 'knowledge_updated_at' => self::time($m->getAttribute('knowledge_at'))];
     }
 
     private static function json(Model $m, string $field): mixed

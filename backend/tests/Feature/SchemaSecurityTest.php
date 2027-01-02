@@ -18,7 +18,7 @@ use Tests\TestCase;
 final class SchemaSecurityTest extends TestCase
 {
     /** Tables globales volontairement sans RLS. Toute nouvelle table doit être classée ici ou protégée. */
-    private const GLOBAL = ['installation_state', 'migrations', 'sessions', 'tenant_registry', 'users'];
+    private const GLOBAL = ['bundles', 'installation_state', 'migrations', 'sessions', 'tenant_registry', 'users'];
 
     public function test_application_role_has_least_privilege(): void
     {
@@ -64,6 +64,7 @@ final class SchemaSecurityTest extends TestCase
         self::assertSame([
             'agent_credentials_possession' => "(token_hash = guardian_lookup('app.credential_hash'::text))",
             'enrollment_tokens_possession' => "(token_hash = guardian_lookup('app.credential_hash'::text))",
+            'machine_tokens_possession' => "(token_hash = guardian_lookup('app.credential_hash'::text))",
             'memberships_self' => "(user_id = (guardian_lookup('app.user_id'::text))::uuid)",
             'organizations_self' => "(id IN ( SELECT memberships.organization_id FROM memberships WHERE (memberships.user_id = (guardian_lookup('app.user_id'::text))::uuid)))",
         ], $exceptions);
@@ -99,7 +100,7 @@ final class SchemaSecurityTest extends TestCase
     public function test_foreign_keys_between_tenant_tables_include_the_organization(): void
     {
         $unsafe = World::root()->select("SELECT con.conrelid::regclass::text AS source, con.confrelid::regclass::text AS target FROM pg_constraint con
-            WHERE con.contype = 'f' AND con.confrelid::regclass::text NOT IN ('organizations', 'users')
+            WHERE con.contype = 'f' AND con.confrelid::regclass::text NOT IN ('bundles', 'organizations', 'users')
               AND NOT EXISTS (SELECT FROM pg_attribute a WHERE a.attrelid = con.conrelid AND a.attnum = ANY(con.conkey) AND a.attname = 'organization_id')");
         self::assertSame([], $unsafe);
     }

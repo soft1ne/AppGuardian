@@ -145,16 +145,20 @@ final class Enrollment
      * @param  list<string>  $capabilities
      * @return array{server_time: string, desired_state: string, current_bundle: null, token_expires_at: string}
      */
-    public function heartbeat(AgentIdentity $identity, string $version, array $capabilities, int $capacity): array
+    public function heartbeat(AgentIdentity $identity, string $version, array $capabilities, int $capacity, ?string $bundle = null, ?string $knowledgeAt = null): array
     {
-        return $this->context->run($identity->organizationId, function () use ($identity, $version, $capabilities, $capacity): array {
+        return $this->context->run($identity->organizationId, function () use ($identity, $version, $capabilities, $capacity, $bundle, $knowledgeAt): array {
             $this->assertActive($identity, forUpdate: true);
+            // Une base datée du futur déclencherait des recalculs sans fin : elle est ignorée.
             // La capacité déclarée ne peut que réduire celle décidée par le serveur.
             $row = DB::selectOne(
-                'UPDATE agents a SET last_seen_at = clock_timestamp(), version = ?, capabilities = ?::jsonb, effective_capacity = LEAST(?::int, ?::int), updated_at = clock_timestamp()
-                 FROM agent_pools p WHERE a.id = ? AND p.organization_id = a.organization_id AND p.id = a.pool_id
-                 RETURNING clock_timestamp() AS server_time, p.enabled',
-                [$version, json_encode($capabilities, JSON_THROW_ON_ERROR), $capacity, (int) config('guardian.agents.default_capacity'), $identity->agentId],
+                "UPDATE agents a SET last_seen_at = clock_timestamp(), version = ?, capabilities = ?::jsonb, effective_capacity = LEAST(?::int, ?::int),
+                    knowledge_bundle_id = k.bundle, knowledge_at = k.at, updated_at = clock_timestamp()
+                 FROM agent_pools p, (SELECT CASE WHEN n.at <= clock_timestamp() + interval '1 day' THEN n.bundle END AS bundle, CASE WHEN n.at <= clock_timestamp() + interval '1 day' THEN n.at END AS at
+                    FROM (SELECT ?::text AS bundle, ?::timestamptz AS at) n) k
+                 WHERE a.id = ? AND p.organization_id = a.organization_id AND p.id = a.pool_id
+                 RETURNING clock_timestamp() AS server_time, p.enabled",
+                [$version, json_encode($capabilities, JSON_THROW_ON_ERROR), $capacity, (int) config('guardian.agents.default_capacity'), $bundle, $knowledgeAt, $identity->agentId],
             );
             $credential = DB::selectOne('UPDATE agent_credentials SET last_used_at = clock_timestamp() WHERE id = ? RETURNING expires_at', [$identity->credentialId]);
 

@@ -80,7 +80,7 @@ final class PrivateFilesystem implements ArtifactStorage
 
     private function path(string $key): string
     {
-        if (! preg_match('#^org/[0-9a-f-]{36}/jobs/[0-9a-f-]{36}/attempts/[0-9a-f-]{36}/[0-9a-f]{32}$#', $key)) {
+        if (! preg_match('#^org/[0-9a-f-]{36}/(jobs/[0-9a-f-]{36}/attempts|imports)/[0-9a-f-]{36}/[0-9a-f]{32}$#D', $key)) {
             throw new InvalidArgumentException('Clé d\'objet invalide.');
         }
 

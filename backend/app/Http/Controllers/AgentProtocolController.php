@@ -9,6 +9,7 @@ use App\Domain\Agents\Enrollment;
 use App\Domain\Agents\PollSlots;
 use App\Domain\Jobs\ArtifactIntake;
 use App\Domain\Jobs\AttemptProtocol;
+use App\Domain\Jobs\InputReader;
 use App\Domain\Jobs\JobClaimer;
 use App\Domain\Jobs\LeaseProof;
 use App\Http\Present;
@@ -17,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Sleep;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** API machine. N'utilise ni session, ni cache, ni Redis : PostgreSQL suffit au protocole. */
 final class AgentProtocolController
@@ -37,7 +39,7 @@ final class AgentProtocolController
     {
         $body = $request->attributes->get('contract.body');
 
-        return $this->json($enrollment->heartbeat($this->identity($request), $body->version, $body->capabilities, $body->capacity));
+        return $this->json($enrollment->heartbeat($this->identity($request), $body->version, $body->capabilities, $body->capacity, $body->bundle_version ?? null, $body->knowledge_updated_at ?? null));
     }
 
     public function claim(Request $request, JobClaimer $claimer, PollSlots $slots): JsonResponse|Response
@@ -103,17 +105,38 @@ final class AgentProtocolController
         if ($request->header('Content-Type') !== 'application/octet-stream') {
             throw new Problem(415, 'UNSUPPORTED_MEDIA_TYPE', 'application/octet-stream attendu');
         }
-        $header = fn (string $name, string $pattern): string => preg_match($pattern, (string) $request->header($name)) === 1
-            ? (string) $request->header($name) : throw Problem::invalid([$name => ['en-tête absent ou invalide']]);
-        $sha = $header('X-Content-SHA256', '/^[0-9a-f]{64}$/');
-        $size = (int) $header('X-Content-Size', '/^[1-9]\d{0,11}$/');
-        $proof = new LeaseProof(
-            $this->identity($request), (string) $request->route('job'), (string) $request->route('attempt'),
-            (int) $header('X-Lease-Generation', '/^[1-9]\d{0,9}$/'), $header('X-Lease-Token', '/^[A-Za-z0-9_-]{43,128}$/'),
-        );
+        $sha = self::header($request, 'X-Content-SHA256', '/^[0-9a-f]{64}$/D');
+        $size = (int) self::header($request, 'X-Content-Size', '/^[1-9]\d{0,11}$/D');
+        $proof = $this->headerProof($request);
         $stored = $intake->store($proof, (string) $request->route('artifact_key'), $sha, $size, $request->getContent(true));
 
         return $this->json(['artifact_id' => $stored['artifact_id'], 'sha256' => $stored['sha256'], 'size_bytes' => $stored['size_bytes']], $stored['created'] ? 201 : 200);
+    }
+
+    /** Aucun corps sur une lecture : la preuve du bail voyage en en-têtes, comme pour un envoi. */
+    public function input(Request $request, InputReader $reader): StreamedResponse
+    {
+        $input = $reader->open($this->headerProof($request), (string) $request->route('artifact'));
+
+        return new StreamedResponse(function () use ($input): void {
+            fpassthru($input['stream']);
+            fclose($input['stream']);
+        }, 200, ['Content-Type' => 'application/octet-stream', 'Content-Length' => (string) $input['size'], 'X-Content-SHA256' => $input['sha256'], 'Cache-Control' => 'private, no-store']);
+    }
+
+    private function headerProof(Request $request): LeaseProof
+    {
+        return new LeaseProof(
+            $this->identity($request), (string) $request->route('job'), (string) $request->route('attempt'),
+            (int) self::header($request, 'X-Lease-Generation', '/^[1-9]\d{0,9}$/D'), self::header($request, 'X-Lease-Token', '/^[A-Za-z0-9_-]{43,128}$/D'),
+        );
+    }
+
+    private static function header(Request $request, string $name, string $pattern): string
+    {
+        $value = (string) $request->header($name);
+
+        return preg_match($pattern, $value) === 1 ? $value : throw Problem::invalid([$name => ['en-tête absent ou invalide']]);
     }
 
     private function proof(Request $request): LeaseProof

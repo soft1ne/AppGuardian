@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.appguardian.invalid/jobs/sbom.rescan.v2.json",
+  "title": "sbom.rescan v2",
+  "description": "Réévalue une SBOM conservée, sans nouvelle collecte. Remplace la v1, jamais réalisée : l'agent vérifie l'empreinte du fichier qu'il lit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "snapshot_id",
+    "sbom_artifact_id",
+    "sbom_sha256",
+    "sbom_size_bytes",
+    "profile",
+    "knowledge_bundle_id"
+  ],
+  "properties": {
+    "snapshot_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "sbom_artifact_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "sbom_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "sbom_size_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20971520
+    },
+    "profile": {
+      "const": "sbom-rescan-v1"
+    },
+    "knowledge_bundle_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    }
+  }
+}

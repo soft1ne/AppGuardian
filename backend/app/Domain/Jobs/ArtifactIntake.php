@@ -106,8 +106,8 @@ final class ArtifactIntake
     public function purge(): int
     {
         return $this->tenants->each('purge_artifacts', function (): int {
-            // La SBOM la plus récente de chaque dépôt suivi reste utile tant que rien ne la remplace : sans elle, plus aucune
-            // vulnérabilité nouvelle ne peut être rapprochée de l'application (ADR-032).
+            // Trois SBOM restent utiles, même échues, tant que l'application vit : la plus récente de chaque dépôt, la plus récente de
+            // chaque image, et celles des versions en service (ADR-032 et 029). Sans elles, aucune vulnérabilité nouvelle n'est rapprochée.
             $rows = DB::select("SELECT a.id, a.object_key, a.size_bytes FROM artifacts a
                 WHERE a.state IN ('staged', 'rejected', 'ready') AND a.expires_at <= clock_timestamp()
                   AND NOT (a.state = 'ready' AND a.kind = 'sbom' AND EXISTS (
@@ -117,6 +117,18 @@ final class ArtifactIntake
                         SELECT FROM scans n JOIN artifacts x ON x.organization_id = n.organization_id AND x.job_attempt_id = n.job_attempt_id AND x.kind = 'sbom' AND x.state = 'ready'
                         WHERE n.organization_id = s.organization_id AND n.application_id = s.application_id AND n.resource_id = s.resource_id
                           AND n.requested_ref = s.requested_ref AND n.status = 'ingested' AND (n.started_at, n.id) > (s.started_at, s.id))))
+                  AND NOT (a.state = 'ready' AND a.kind = 'sbom' AND EXISTS (
+                    SELECT FROM evidence_imports i JOIN applications p ON p.organization_id = i.organization_id AND p.id = i.application_id
+                    WHERE i.organization_id = a.organization_id AND i.id = a.import_id AND i.status IN ('received', 'accepted') AND p.archived_at IS NULL
+                      AND NOT EXISTS (SELECT FROM evidence_imports n WHERE n.organization_id = i.organization_id AND n.resource_id = i.resource_id AND n.status IN ('received', 'accepted') AND (n.received_at, n.id) > (i.received_at, i.id))))
+                  AND NOT (a.state = 'ready' AND a.kind = 'sbom' AND EXISTS (
+                    SELECT FROM snapshots s JOIN (
+                        SELECT DISTINCT ON (d.environment_id, r.component, d.evidence) d.organization_id, d.application_id, r.subject, r.reference FROM deployments d
+                        JOIN deployment_resources r ON r.organization_id = d.organization_id AND r.deployment_id = d.id
+                        ORDER BY d.environment_id, r.component, d.evidence, d.deployed_at DESC, d.recorded_at DESC, d.id DESC
+                      ) v ON v.organization_id = s.organization_id AND v.reference = s.immutable_ref AND (v.subject = 'image') = (s.scope = 'artifact')
+                      JOIN applications p ON p.organization_id = v.organization_id AND p.id = v.application_id AND p.archived_at IS NULL
+                    WHERE s.organization_id = a.organization_id AND (s.import_id = a.import_id OR EXISTS (SELECT FROM sboms b WHERE b.organization_id = s.organization_id AND b.snapshot_id = s.id AND b.artifact_id = a.id))))
                 ORDER BY a.expires_at LIMIT 200 FOR UPDATE OF a SKIP LOCKED");
             foreach ($rows as $row) {
                 $this->storage->delete($row->object_key);

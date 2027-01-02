@@ -4,18 +4,22 @@ use App\Domain\Identity\Permission;
 use App\Http\Controllers\AgentProtocolController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CiController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\InfrastructureController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\JobController;
+use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\WatchController;
 use App\Http\Middleware\AuthenticateAgent;
+use App\Http\Middleware\AuthenticateMachine;
 use App\Http\Middleware\EnterOrganization;
 use App\Http\Middleware\RefuseAgentsAfterRestore;
 use App\Http\Middleware\ValidateContract;
 use Illuminate\Support\Facades\Route;
 
 $uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-Route::patterns(array_fill_keys(['org', 'application', 'pool', 'enrollment_token', 'agent', 'job', 'attempt', 'connection', 'scan', 'finding', 'artifact'], $uuid));
+Route::patterns(array_fill_keys(['org', 'application', 'pool', 'enrollment_token', 'agent', 'job', 'attempt', 'connection', 'scan', 'finding', 'artifact', 'action', 'machine_token', 'notification', 'import'], $uuid));
 Route::pattern('artifact_key', '[a-z0-9][a-z0-9._-]{0,63}');
 
 // --- Navigateur : session same-origin et CSRF
@@ -45,6 +49,12 @@ Route::middleware('browser')->group(function (): void {
         $route('POST', 'applications/{application}/resources', [ConnectionController::class, 'link'], 'resources.link', Permission::WriteApplications);
         $route('GET', 'applications/{application}/scans', [InventoryController::class, 'scans'], 'scans.list', Permission::ReadFindings);
         $route('POST', 'applications/{application}/scans', [InventoryController::class, 'launch'], 'scans.create', Permission::RunScans);
+        $route('GET', 'applications/{application}/maintenance', [MaintenanceController::class, 'plan'], 'maintenance.read', Permission::ReadFindings);
+        $route('GET', 'maintenance-actions/{action}', [MaintenanceController::class, 'action'], 'maintenance_actions.read', Permission::ReadFindings);
+        $route('GET', 'applications/{application}/deployments', [MaintenanceController::class, 'deployments'], 'deployments.list', Permission::ReadApplications);
+        $route('POST', 'applications/{application}/deployments', [MaintenanceController::class, 'declare'], 'deployments.declare', Permission::WriteApplications);
+        $route('GET', 'applications/{application}/exposures', [MaintenanceController::class, 'exposures'], 'exposures.list', Permission::ReadFindings);
+        $route('GET', 'applications/{application}/imports', [MaintenanceController::class, 'imports'], 'imports.list', Permission::ReadFindings);
         $route('GET', 'scans/{scan}', [InventoryController::class, 'scan'], 'scans.read', Permission::ReadFindings);
         $route('GET', 'applications/{application}/snapshots', [InventoryController::class, 'snapshots'], 'snapshots.list', Permission::ReadFindings);
         $route('GET', 'applications/{application}/components', [InventoryController::class, 'components'], 'components.list', Permission::ReadFindings);
@@ -60,6 +70,16 @@ Route::middleware('browser')->group(function (): void {
         $route('POST', 'zones', [InfrastructureController::class, 'storeZone'], 'zones.create', Permission::ManageInfrastructure);
         $route('GET', 'pools', [InfrastructureController::class, 'pools'], 'pools.list', Permission::ReadInfrastructure);
         $route('POST', 'pools', [InfrastructureController::class, 'storePool'], 'pools.create', Permission::ManageInfrastructure);
+        $route('PATCH', 'pools/{pool}', [InfrastructureController::class, 'updatePool'], 'pools.update', Permission::ManageInfrastructure);
+        $route('GET', 'machine-tokens', [CiController::class, 'tokens'], 'machine_tokens.list', Permission::ReadInfrastructure);
+        $route('POST', 'machine-tokens', [CiController::class, 'storeToken'], 'machine_tokens.create', Permission::ManageInfrastructure);
+        $route('POST', 'machine-tokens/{machine_token}/revoke', [CiController::class, 'revokeToken'], 'machine_tokens.revoke', Permission::ManageInfrastructure);
+        $route('GET', 'watch', [WatchController::class, 'show'], 'watch.read', Permission::ReadApplications);
+        $route('GET', 'notifications', [WatchController::class, 'notifications'], 'notifications.list', Permission::ReadFindings);
+        $route('POST', 'notifications/{notification}/acknowledge', [WatchController::class, 'acknowledge'], 'notifications.acknowledge', Permission::RunScans);
+        // Réglage personnel : il ne concerne que l'adresse du compte connecté.
+        $route('GET', 'notification-preference', [WatchController::class, 'preference'], 'notification_preference.read', Permission::ReadFindings);
+        $route('PUT', 'notification-preference', [WatchController::class, 'setPreference'], 'notification_preference.update', Permission::ReadFindings);
         $route('POST', 'pools/{pool}/enrollment-tokens', [InfrastructureController::class, 'storeEnrollmentToken'], 'enrollment_tokens.create', Permission::ManageInfrastructure);
         $route('POST', 'enrollment-tokens/{enrollment_token}/revoke', [InfrastructureController::class, 'revokeEnrollmentToken'], 'enrollment_tokens.revoke', Permission::ManageInfrastructure);
         $route('GET', 'agents', [InfrastructureController::class, 'agents'], 'agents.list', Permission::ReadInfrastructure);
@@ -69,6 +89,14 @@ Route::middleware('browser')->group(function (): void {
         $route('POST', 'jobs/{job}/cancel', [JobController::class, 'cancel'], 'jobs.cancel', Permission::RunScans);
         $route('GET', 'audit-events', [InfrastructureController::class, 'auditEvents'], 'audit.list', Permission::ReadAudit);
     });
+});
+
+// --- CI : jeton limité à une application, sans session ni CSRF. Fermé comme les agents après une restauration.
+Route::prefix('ci')->middleware(RefuseAgentsAfterRestore::class)->name('ci.')->group(function (): void {
+    $route = fn (string $method, string $uri, string $action, string $name, string $ability) => Route::match([$method], $uri, [CiController::class, $action])->name($name)->middleware([AuthenticateMachine::class.':'.$ability, ValidateContract::class]);
+    $route('POST', 'sboms', 'sbom', 'sboms.import', 'sbom.write');
+    $route('GET', 'sboms/{import}', 'showImport', 'sboms.read', 'sbom.write');
+    $route('POST', 'deployments', 'deployment', 'deployments.attest', 'deployment.write');
 });
 
 // --- Agents : jeton machine, sans session ni CSRF
@@ -83,6 +111,7 @@ Route::prefix('agents')->middleware(RefuseAgentsAfterRestore::class)->name('agen
             Route::post('heartbeat', [AgentProtocolController::class, 'heartbeatAttempt'])->name('attempt_heartbeat');
             Route::post('complete', [AgentProtocolController::class, 'complete'])->name('complete');
             Route::post('fail', [AgentProtocolController::class, 'fail'])->name('fail');
+            Route::get('inputs/{artifact}', [AgentProtocolController::class, 'input'])->name('input');
             Route::put('artifacts/{artifact_key}', [AgentProtocolController::class, 'artifact'])->name('artifact');
         });
     });

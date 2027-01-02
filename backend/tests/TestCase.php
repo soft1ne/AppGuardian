@@ -32,7 +32,7 @@ abstract class TestCase extends BaseTestCase
         config(['database.connections.root' => ['username' => 'guardian_bootstrap', 'password' => env('GUARDIAN_BOOTSTRAP_PASSWORD')] + $base]);
         if (! self::$migrated) {
             // Base de test uniquement : repart d'un schéma vierge, fonctions comprises.
-            self::assertSame('guardian_test', $base['database']);
+            self::assertMatchesRegularExpression('/^guardian_test(_\d)?$/D', $base['database']);
             DB::connection('root')->unprepared('DROP SCHEMA public CASCADE; CREATE SCHEMA public AUTHORIZATION guardian_migrator; GRANT USAGE ON SCHEMA public TO guardian_app');
             $this->asMigrator(fn () => Artisan::call('migrate', ['--force' => true]));
             self::$migrated = true;

@@ -9,7 +9,7 @@ final class OpaqueToken
 {
     private function __construct(#[\SensitiveParameter] public readonly string $plain, public readonly string $hash) {}
 
-    /** @param 'agt'|'enr'|'lse' $prefix */
+    /** @param 'agt'|'enr'|'lse'|'gci' $prefix */
     public static function generate(string $prefix): self
     {
         $plain = $prefix.'_'.rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');

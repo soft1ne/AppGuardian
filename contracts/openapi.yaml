@@ -1,17 +1,17 @@
 openapi: 3.1.0
 info:
   title: AppGuardian API
-  version: 1.0.0-phase3
+  version: 1.1.0-m1
   license: {name: Propriétaire, identifier: LicenseRef-Proprietary}
   description: |
-    Contrat de l'API v1. Il couvre uniquement les routes implémentées (phases 1 à 3).
+    Contrat de l'API v1. Il couvre uniquement les routes implémentées (phases 1 à 3, lot M1).
     Les routes des phases suivantes sont ajoutées ici **avant** leur implémentation.
 
     - Dates UTC ISO 8601, identifiants UUID, tailles en octets, durées en secondes.
     - Erreurs au format RFC 9457. Un objet d'un autre tenant est indiscernable d'un objet inexistant (404).
     - `X-Request-ID` est retourné sur toutes les réponses.
 servers: [{url: /api/v1}]
-tags: [{name: auth}, {name: organisation}, {name: inventaire}, {name: agents-admin}, {name: agent-protocol}]
+tags: [{name: auth}, {name: organisation}, {name: inventaire}, {name: maintenance}, {name: ci}, {name: agents-admin}, {name: agent-protocol}]
 security: [{session: []}]
 
 paths:
@@ -299,6 +299,27 @@ paths:
       responses:
         '201':
           description: Créé
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Pool'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/pools/{pool}:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: pool, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    patch:
+      operationId: updatePool
+      tags: [organisation]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [allowed_job_types]
+              properties: {allowed_job_types: {type: array, uniqueItems: true, maxItems: 16, items: {$ref: '#/components/schemas/JobType'}}}
+      responses:
+        '200':
+          description: OK
           content:
             application/json:
               schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Pool'}}}
@@ -733,6 +754,302 @@ paths:
           description: Contenu
           content: {application/octet-stream: {schema: {type: string, format: binary}}}
         default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/applications/{application}/maintenance:
+    parameters: [{$ref: '#/components/parameters/Org'}, {$ref: '#/components/parameters/Application'}]
+    get:
+      operationId: getMaintenancePlan
+      tags: [maintenance]
+      description: Plan calculé à partir des preuves enregistrées. Un élément non évalué y figure comme tel, jamais comme sain.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/MaintenancePlan'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/maintenance-actions/{action}:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: action, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    get:
+      operationId: getMaintenanceAction
+      tags: [maintenance]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/MaintenanceActionDetail'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/applications/{application}/deployments:
+    parameters: [{$ref: '#/components/parameters/Org'}, {$ref: '#/components/parameters/Application'}]
+    get:
+      operationId: listDeployments
+      tags: [maintenance]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/Deployment'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        default: {$ref: '#/components/responses/Problem'}
+    post:
+      operationId: declareDeployment
+      tags: [maintenance]
+      description: Déclaration par une personne. Le niveau de preuve est toujours `declared`.
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [environment_id, resources]
+              properties:
+                environment_id: {$ref: '#/components/schemas/Uuid'}
+                deployed_at: {$ref: '#/components/schemas/Timestamp'}
+                version: {type: string, minLength: 1, maxLength: 100, description: Nom lisible de la version. Il n'a aucune valeur de preuve.}
+                resources: {type: array, minItems: 1, maxItems: 20, items: {$ref: '#/components/schemas/DeployedSubject'}}
+      responses:
+        '201':
+          description: Enregistré
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Deployment'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/applications/{application}/exposures:
+    parameters: [{$ref: '#/components/parameters/Org'}, {$ref: '#/components/parameters/Application'}]
+    get:
+      operationId: listExposures
+      tags: [maintenance]
+      parameters:
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+        - {name: environment_id, in: query, schema: {$ref: '#/components/schemas/Uuid'}}
+        - {name: status, in: query, schema: {type: string, enum: [open, closed]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 100}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/EnvironmentExposure'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/applications/{application}/imports:
+    parameters: [{$ref: '#/components/parameters/Org'}, {$ref: '#/components/parameters/Application'}]
+    get:
+      operationId: listImports
+      tags: [maintenance]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/EvidenceImport'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/machine-tokens:
+    parameters: [{$ref: '#/components/parameters/Org'}]
+    get:
+      operationId: listMachineTokens
+      tags: [maintenance]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/MachineToken'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        default: {$ref: '#/components/responses/Problem'}
+    post:
+      operationId: createMachineToken
+      tags: [maintenance]
+      description: Le jeton est affiché une seule fois. Un rejeu idempotent retourne `token = null`.
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, application_id, pool_id, abilities]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 100}
+                application_id: {$ref: '#/components/schemas/Uuid'}
+                pool_id: {$ref: '#/components/schemas/Uuid', description: Pool dont les agents liront les SBOM importées.}
+                abilities: {type: array, minItems: 1, maxItems: 2, uniqueItems: true, items: {$ref: '#/components/schemas/MachineAbility'}}
+                expires_in_days: {type: integer, minimum: 1, maximum: 365, default: 90}
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/MachineToken'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/machine-tokens/{machine_token}/revoke:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: machine_token, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    post:
+      operationId: revokeMachineToken
+      tags: [maintenance]
+      requestBody: {$ref: '#/components/requestBodies/Reason'}
+      responses:
+        '204': {description: Révoqué}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/notifications:
+    parameters: [{$ref: '#/components/parameters/Org'}]
+    get:
+      operationId: listNotifications
+      tags: [maintenance]
+      parameters:
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+        - {name: application_id, in: query, schema: {$ref: '#/components/schemas/Uuid'}}
+        - {name: pending, in: query, schema: {type: string, enum: ['true', 'false']}, description: Seulement les alertes ni closes ni acquittées.}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/Notification'}}
+                  meta: {$ref: '#/components/schemas/PageMeta'}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/notifications/{notification}/acknowledge:
+    parameters: [{$ref: '#/components/parameters/Org'}, {name: notification, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    post:
+      operationId: acknowledgeNotification
+      tags: [maintenance]
+      description: Signale que l'alerte est lue. Ne change ni le constat, ni l'exposition, ni le plan.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Notification'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/notification-preference:
+    parameters: [{$ref: '#/components/parameters/Org'}]
+    get:
+      operationId: getNotificationPreference
+      tags: [maintenance]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/NotificationPreference'}}}
+        default: {$ref: '#/components/responses/Problem'}
+    put:
+      operationId: setNotificationPreference
+      tags: [maintenance]
+      description: Préférence du membre connecté, pour sa propre adresse. Aucune autre adresse ne peut être saisie.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email_enabled, minimum_severity]
+              properties: {email_enabled: {type: boolean}, minimum_severity: {$ref: '#/components/schemas/NotificationSeverity'}}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/NotificationPreference'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /orgs/{org}/watch:
+    parameters: [{$ref: '#/components/parameters/Org'}]
+    get:
+      operationId: getWatch
+      tags: [maintenance]
+      description: État de la veille. Une veille arrêtée ou périmée est un risque, pas un détail technique.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Watch'}}}
+        default: {$ref: '#/components/responses/Problem'}
+  /ci/sboms:
+    post:
+      operationId: importSbom
+      tags: [ci]
+      security: [{machine: []}]
+      description: Octets exacts d'un document CycloneDX JSON. Le serveur ne l'interprète pas ; un agent isolé le fait.
+      parameters:
+        - {name: image, in: query, required: true, schema: {$ref: '#/components/schemas/ImageName'}}
+        - {name: digest, in: query, required: true, schema: {$ref: '#/components/schemas/Digest'}}
+        - {name: commit, in: query, schema: {$ref: '#/components/schemas/Commit'}}
+        - {name: pipeline, in: query, schema: {type: string, pattern: '^[A-Za-z0-9._:/#-]{1,200}$'}, description: Référence du pipeline affichée telle quelle.}
+        - {name: X-Content-SHA256, in: header, required: true, schema: {type: string, pattern: '^[0-9a-f]{64}$'}}
+        - {name: X-Content-Size, in: header, required: true, schema: {type: string, pattern: '^[1-9][0-9]{0,11}$'}}
+      requestBody: {required: true, content: {application/octet-stream: {schema: {type: string, format: binary}}}}
+      responses:
+        '200': {$ref: '#/components/responses/Import'}
+        '202': {$ref: '#/components/responses/Import'}
+        default: {$ref: '#/components/responses/Problem'}
+  /ci/sboms/{import}:
+    parameters: [{name: import, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    get:
+      operationId: getImport
+      tags: [ci]
+      security: [{machine: []}]
+      responses:
+        '200': {$ref: '#/components/responses/Import'}
+        default: {$ref: '#/components/responses/Problem'}
+  /ci/deployments:
+    post:
+      operationId: attestDeployment
+      tags: [ci]
+      security: [{machine: []}]
+      description: Déploiement annoncé par la CI. Le niveau de preuve est toujours `ci_attested`.
+      parameters: [{name: Idempotency-Key, in: header, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [environment, resources]
+              properties:
+                environment: {$ref: '#/components/schemas/Slug'}
+                deployed_at: {$ref: '#/components/schemas/Timestamp'}
+                version: {type: string, minLength: 1, maxLength: 100, description: Nom lisible de la version. Il n'a aucune valeur de preuve.}
+                resources: {type: array, minItems: 1, maxItems: 20, items: {$ref: '#/components/schemas/DeployedSubject'}}
+      responses:
+        '201':
+          description: Enregistré
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Deployment'}}}
+        default: {$ref: '#/components/responses/Problem'}
   /agents/enroll:
     post:
       operationId: enrollAgent
@@ -799,7 +1116,8 @@ paths:
                 capabilities: {$ref: '#/components/schemas/Capabilities'}
                 capacity: {type: integer, minimum: 0, maximum: 64}
                 active_attempts: {type: array, maxItems: 64, items: {$ref: '#/components/schemas/Uuid'}}
-                bundle_version: {type: [string, 'null'], maxLength: 128}
+                bundle_version: {type: [string, 'null'], maxLength: 128, description: Base de vulnérabilités installée dans la zone.}
+                knowledge_updated_at: {type: [string, 'null'], format: date-time, description: Date de cette base. Une base plus récente déclenche les recalculs.}
       responses:
         '200':
           description: OK
@@ -902,6 +1220,22 @@ paths:
         '200': {$ref: '#/components/responses/Artifact'}
         '201': {$ref: '#/components/responses/Artifact'}
         default: {$ref: '#/components/responses/Problem'}
+  /agents/jobs/{job}/attempts/{attempt}/inputs/{artifact}:
+    parameters: [{$ref: '#/components/parameters/Job'}, {$ref: '#/components/parameters/Attempt'}, {name: artifact, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}]
+    get:
+      operationId: readInput
+      tags: [agent-protocol]
+      security: [{agent: []}]
+      description: Seul l'artefact cité par les paramètres de la mission est lisible, sous bail actif.
+      parameters:
+        - {name: X-Lease-Generation, in: header, required: true, schema: {type: string, pattern: '^[1-9][0-9]{0,9}$'}}
+        - {name: X-Lease-Token, in: header, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{43,128}$'}}
+      responses:
+        '200':
+          description: Octets vérifiés
+          headers: {X-Content-SHA256: {schema: {type: string, pattern: '^[0-9a-f]{64}$'}}}
+          content: {application/octet-stream: {schema: {type: string, format: binary}}}
+        default: {$ref: '#/components/responses/Problem'}
   /agents/jobs/{job}/attempts/{attempt}/complete:
     parameters: [{$ref: '#/components/parameters/Job'}, {$ref: '#/components/parameters/Attempt'}]
     post:
@@ -967,6 +1301,7 @@ components:
   securitySchemes:
     session: {type: apiKey, in: cookie, name: guardian_session}
     agent: {type: http, scheme: bearer}
+    machine: {type: http, scheme: bearer, description: Jeton de CI limité à une application.}
   parameters:
     Org: {name: org, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}
     Application: {name: application, in: path, required: true, schema: {$ref: '#/components/schemas/Uuid'}}
@@ -1018,6 +1353,11 @@ components:
       content:
         application/json:
           schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/Job'}}}
+    Import:
+      description: Import enregistré
+      content:
+        application/json:
+          schema: {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/EvidenceImport'}}}
     LeaseState:
       description: État du bail
       content:
@@ -1232,7 +1572,7 @@ components:
         id: {$ref: '#/components/schemas/Uuid'}
         resource_id: {$ref: '#/components/schemas/Uuid'}
         resource_name: {type: string}
-        scope: {const: source}
+        scope: {type: string, enum: [source, artifact]}
         immutable_ref: {type: string}
         captured_at: {$ref: '#/components/schemas/Timestamp'}
         components: {type: integer}
@@ -1290,10 +1630,11 @@ components:
     Observation:
       type: object
       additionalProperties: false
-      required: [id, scan_id, commit, scanner, scanner_version, state, reason, severity, fixed_versions, knowledge_updated_at, observed_at]
+      required: [id, scan_id, origin, commit, scanner, scanner_version, state, reason, severity, fixed_versions, knowledge_updated_at, observed_at]
       properties:
         id: {$ref: '#/components/schemas/Uuid'}
-        scan_id: {$ref: '#/components/schemas/Uuid'}
+        scan_id: {type: [string, 'null'], description: Nul pour un recalcul.}
+        origin: {type: string, enum: [scan, recalculation], description: recalculation relit l'inventaire d'un commit déjà analysé avec une base plus récente.}
         commit: {type: string}
         scanner: {$ref: '#/components/schemas/ScannerName'}
         scanner_version: {type: string}
@@ -1303,6 +1644,363 @@ components:
         fixed_versions: {type: array, items: {type: string}}
         knowledge_updated_at: {type: [string, 'null'], format: date-time}
         observed_at: {$ref: '#/components/schemas/Timestamp'}
+    MachineAbility: {type: string, enum: [sbom.write, deployment.write]}
+    Digest: {type: string, pattern: '^sha256:[0-9a-f]{64}$'}
+    Commit: {type: string, pattern: '^([0-9a-f]{40}|[0-9a-f]{64})$'}
+    ImageName: {type: string, pattern: '^[a-z0-9]([a-z0-9._/:-]{0,253}[a-z0-9])?$', description: 'Nom sans étiquette ni empreinte, par exemple registre.example/equipe/api.'}
+    EvidenceLevel: {type: string, enum: [declared, ci_attested], description: Déduit de l'appelant. Aucune observation directe n'existe en M1.}
+    NotificationSeverity: {type: string, enum: [critical, high, medium, low]}
+    Horizon: {type: string, enum: [now, soon, later], description: 'now : à faire maintenant ; soon : à prévoir dans les semaines à venir ; later : à planifier.'}
+    ActionKind: {type: string, enum: [upgrade_package, upgrade_system, upgrade_runtime, redeploy, replace_secret, provide_evidence, restore_watch]}
+    Eligibility:
+      type: string
+      enum: [eligible, no_fix_known, system_package, runtime_change, deployment_required, human_only, ecosystem_unsupported, source_unknown]
+      description: Indique si une demande de correction pourra être préparée plus tard (M2). Aucune correction n'existe en M1.
+    SupportState: {type: string, enum: [ended, ending, supported, unknown]}
+    EvaluationState: {type: string, enum: [complete, partial, stale, error, pending, missing], description: 'missing : aucune SBOM connue pour cette version.'}
+    DeployedSubject:
+      description: Un composant déployé, désigné par une image, par un commit, ou retiré.
+      oneOf: [{$ref: '#/components/schemas/DeployedImage'}, {$ref: '#/components/schemas/DeployedCommit'}, {$ref: '#/components/schemas/RemovedComponent'}]
+    DeployedImage:
+      type: object
+      additionalProperties: false
+      required: [component, image, digest]
+      properties:
+        component: {$ref: '#/components/schemas/Slug'}
+        image: {$ref: '#/components/schemas/ImageName'}
+        digest: {$ref: '#/components/schemas/Digest'}
+    DeployedCommit:
+      type: object
+      additionalProperties: false
+      required: [component, commit]
+      properties:
+        component: {$ref: '#/components/schemas/Slug'}
+        commit: {$ref: '#/components/schemas/Commit'}
+    RemovedComponent:
+      type: object
+      additionalProperties: false
+      required: [component, removed]
+      properties:
+        component: {$ref: '#/components/schemas/Slug'}
+        removed: {const: true}
+    DeploymentResource:
+      type: object
+      additionalProperties: false
+      required: [component, subject, image, reference, in_service]
+      properties:
+        component: {type: string}
+        subject: {type: string, enum: [image, commit, removed]}
+        image: {type: [string, 'null']}
+        reference: {type: [string, 'null']}
+        in_service: {type: boolean}
+    Deployment:
+      type: object
+      additionalProperties: false
+      required: [id, application_id, environment_id, environment_slug, evidence, version, author, resources, deployed_at, recorded_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        application_id: {$ref: '#/components/schemas/Uuid'}
+        environment_id: {$ref: '#/components/schemas/Uuid'}
+        environment_slug: {type: string}
+        evidence: {$ref: '#/components/schemas/EvidenceLevel'}
+        version: {type: [string, 'null']}
+        author: {type: [string, 'null']}
+        resources: {type: array, items: {$ref: '#/components/schemas/DeploymentResource'}}
+        deployed_at: {$ref: '#/components/schemas/Timestamp'}
+        recorded_at: {$ref: '#/components/schemas/Timestamp'}
+    EnvironmentExposure:
+      type: object
+      additionalProperties: false
+      required: [id, environment_id, environment_slug, environment_kind, component, advisory, title, severity, ecosystem, package, versions, fixed_versions, status, reason, first_seen_at, last_seen_at, closed_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        environment_id: {$ref: '#/components/schemas/Uuid'}
+        environment_slug: {type: string}
+        environment_kind: {$ref: '#/components/schemas/EnvironmentKind'}
+        component: {type: string}
+        advisory: {type: string}
+        title: {type: [string, 'null']}
+        severity: {$ref: '#/components/schemas/Severity'}
+        ecosystem: {type: string}
+        package: {type: string}
+        versions: {type: array, items: {type: string}}
+        fixed_versions: {type: array, items: {type: string}}
+        status: {type: string, enum: [open, closed]}
+        reason: {type: [string, 'null'], description: Pourquoi une exposition non revue reste ouverte.}
+        first_seen_at: {$ref: '#/components/schemas/Timestamp'}
+        last_seen_at: {$ref: '#/components/schemas/Timestamp'}
+        closed_at: {type: [string, 'null'], format: date-time}
+    EcosystemCoverage:
+      type: object
+      additionalProperties: false
+      required: [ecosystem, state, packages, not_evaluated, reasons]
+      properties:
+        ecosystem: {type: string}
+        state: {type: string, enum: [complete, partial]}
+        packages: {type: integer}
+        not_evaluated: {type: integer}
+        reasons: {type: array, items: {type: string}}
+    Evaluation:
+      type: object
+      additionalProperties: false
+      required: [id, origin, state, scanner_version, knowledge_bundle_id, knowledge_updated_at, evaluated_at, ecosystems, limits]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        origin: {type: string, enum: [scan, recalculation]}
+        state: {$ref: '#/components/schemas/EvaluationState'}
+        scanner_version: {type: [string, 'null']}
+        knowledge_bundle_id: {type: [string, 'null']}
+        knowledge_updated_at: {type: [string, 'null'], format: date-time}
+        evaluated_at: {type: [string, 'null'], format: date-time}
+        ecosystems: {type: array, items: {$ref: '#/components/schemas/EcosystemCoverage'}}
+        limits: {type: array, items: {type: string}}
+    EvidenceImport:
+      type: object
+      additionalProperties: false
+      required: [id, application_id, image, digest, commit, pipeline, sha256, size_bytes, status, error_code, generator, spec_version, subject_verified, evaluation, received_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        application_id: {$ref: '#/components/schemas/Uuid'}
+        image: {type: string}
+        digest: {type: string}
+        commit: {type: [string, 'null']}
+        pipeline: {type: [string, 'null']}
+        sha256: {type: string}
+        size_bytes: {type: integer}
+        status: {type: string, enum: [received, accepted, rejected]}
+        error_code: {type: [string, 'null']}
+        generator: {type: [string, 'null']}
+        spec_version: {type: [string, 'null']}
+        subject_verified: {type: boolean}
+        evaluation: {oneOf: [{$ref: '#/components/schemas/Evaluation'}, {type: 'null'}]}
+        received_at: {$ref: '#/components/schemas/Timestamp'}
+    MachineToken:
+      type: object
+      additionalProperties: false
+      required: [id, name, application_id, application_name, pool_id, abilities, token, status, last_used_at, expires_at, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        name: {type: string}
+        application_id: {$ref: '#/components/schemas/Uuid'}
+        application_name: {type: string}
+        pool_id: {$ref: '#/components/schemas/Uuid'}
+        abilities: {type: array, items: {$ref: '#/components/schemas/MachineAbility'}}
+        token: {type: [string, 'null']}
+        status: {type: string, enum: [active, expired, revoked]}
+        last_used_at: {type: [string, 'null'], format: date-time}
+        expires_at: {$ref: '#/components/schemas/Timestamp'}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+    Notification:
+      type: object
+      additionalProperties: false
+      required: [id, application_id, application_name, kind, severity, subject, data, status, acknowledged_at, created_at, closed_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        application_id: {type: [string, 'null']}
+        application_name: {type: [string, 'null']}
+        kind: {type: string, enum: [vulnerability, vulnerability_summary, support_ending, support_ended, watch]}
+        severity: {$ref: '#/components/schemas/Severity'}
+        subject: {type: string}
+        data: {type: object, description: Valeurs d'affichage propres au type.}
+        status: {type: string, enum: [open, closed]}
+        acknowledged_at: {type: [string, 'null'], format: date-time}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+        closed_at: {type: [string, 'null'], format: date-time}
+    NotificationPreference:
+      type: object
+      additionalProperties: false
+      required: [email_enabled, minimum_severity, email_available]
+      properties:
+        email_enabled: {type: boolean}
+        minimum_severity: {$ref: '#/components/schemas/NotificationSeverity'}
+        email_available: {type: boolean, description: Faux si l'installation n'a pas de serveur d'envoi.}
+    SupportCatalogue:
+      type: object
+      additionalProperties: false
+      required: [bundle_id, sequence, issued_at, expires_at, catalogue_updated_at, stale]
+      properties:
+        bundle_id: {type: string}
+        sequence: {type: integer}
+        issued_at: {$ref: '#/components/schemas/Timestamp'}
+        expires_at: {$ref: '#/components/schemas/Timestamp'}
+        catalogue_updated_at: {$ref: '#/components/schemas/Timestamp'}
+        stale: {type: boolean}
+    PoolWatch:
+      type: object
+      additionalProperties: false
+      required: [pool_id, pool_name, agents_online, recalculation, knowledge_bundle_id, knowledge_updated_at, stale]
+      properties:
+        pool_id: {$ref: '#/components/schemas/Uuid'}
+        pool_name: {type: string}
+        agents_online: {type: integer}
+        recalculation: {type: string, enum: [ready, not_allowed, no_agent, unsupported]}
+        knowledge_bundle_id: {type: [string, 'null']}
+        knowledge_updated_at: {type: [string, 'null'], format: date-time}
+        stale: {type: boolean}
+    Watch:
+      type: object
+      additionalProperties: false
+      required: [catalogue, pools, scan_interval_hours, email_available]
+      properties:
+        catalogue: {oneOf: [{$ref: '#/components/schemas/SupportCatalogue'}, {type: 'null'}]}
+        pools: {type: array, items: {$ref: '#/components/schemas/PoolWatch'}}
+        scan_interval_hours: {type: integer}
+        email_available: {type: boolean}
+    ActionPlace:
+      type: object
+      additionalProperties: false
+      required: [scope, name, environment_id, environment_kind, component, versions, evidence]
+      properties:
+        scope: {type: string, enum: [code, environment]}
+        name: {type: string}
+        environment_id: {type: [string, 'null']}
+        environment_kind: {oneOf: [{$ref: '#/components/schemas/EnvironmentKind'}, {type: 'null'}]}
+        component: {type: [string, 'null']}
+        versions: {type: array, items: {type: string}}
+        evidence: {oneOf: [{$ref: '#/components/schemas/EvidenceLevel'}, {type: 'null'}]}
+    ActionTarget:
+      type: object
+      additionalProperties: false
+      required: [ecosystem, name, label, from, to, complete, major]
+      properties:
+        ecosystem: {type: string}
+        name: {type: string}
+        label: {type: string}
+        from: {type: array, items: {type: string}}
+        to: {type: [string, 'null']}
+        complete: {type: boolean, description: Faux si la version visée ne corrige pas tous les problèmes connus.}
+        major: {type: [boolean, 'null'], description: Changement de version majeure. Nul si les versions ne se comparent pas.}
+    MaintenanceAction:
+      type: object
+      additionalProperties: false
+      required: [id, kind, horizon, priority, severity, rules, target, places, vulnerabilities, due_at, limits, eligibility, status, first_seen_at, completed_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        kind: {$ref: '#/components/schemas/ActionKind'}
+        horizon: {$ref: '#/components/schemas/Horizon'}
+        priority: {type: integer, minimum: 0, maximum: 100}
+        severity: {$ref: '#/components/schemas/Severity'}
+        rules: {type: array, items: {type: string}, description: Règles qui ont fixé l'échéance et la priorité.}
+        target: {oneOf: [{$ref: '#/components/schemas/ActionTarget'}, {type: 'null'}]}
+        places: {type: array, items: {$ref: '#/components/schemas/ActionPlace'}}
+        vulnerabilities: {type: integer}
+        due_at: {type: [string, 'null'], format: date, description: Date de fin de support si elle est connue.}
+        limits: {type: array, items: {type: string}}
+        eligibility: {$ref: '#/components/schemas/Eligibility'}
+        status: {type: string, enum: [open, done]}
+        first_seen_at: {$ref: '#/components/schemas/Timestamp'}
+        completed_at: {type: [string, 'null'], format: date-time}
+    ActionProblem:
+      type: object
+      additionalProperties: false
+      required: [advisory, title, severity, fixed_versions, finding_id, places]
+      properties:
+        advisory: {type: string}
+        title: {type: [string, 'null']}
+        severity: {$ref: '#/components/schemas/Severity'}
+        fixed_versions: {type: array, items: {type: string}}
+        finding_id: {type: [string, 'null']}
+        places: {type: array, items: {type: string}}
+    MaintenanceActionDetail:
+      type: object
+      additionalProperties: false
+      required: [id, kind, horizon, priority, severity, rules, target, places, vulnerabilities, due_at, limits, eligibility, status, first_seen_at, completed_at, application_id, application_name, problems, problems_truncated]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        kind: {$ref: '#/components/schemas/ActionKind'}
+        horizon: {$ref: '#/components/schemas/Horizon'}
+        priority: {type: integer, minimum: 0, maximum: 100}
+        severity: {$ref: '#/components/schemas/Severity'}
+        rules: {type: array, items: {type: string}, description: Règles qui ont fixé l'échéance et la priorité.}
+        target: {oneOf: [{$ref: '#/components/schemas/ActionTarget'}, {type: 'null'}]}
+        places: {type: array, items: {$ref: '#/components/schemas/ActionPlace'}}
+        vulnerabilities: {type: integer}
+        due_at: {type: [string, 'null'], format: date, description: Date de fin de support si elle est connue.}
+        limits: {type: array, items: {type: string}}
+        eligibility: {$ref: '#/components/schemas/Eligibility'}
+        status: {type: string, enum: [open, done]}
+        first_seen_at: {$ref: '#/components/schemas/Timestamp'}
+        completed_at: {type: [string, 'null'], format: date-time}
+        application_id: {$ref: '#/components/schemas/Uuid'}
+        application_name: {type: string}
+        problems: {type: array, items: {$ref: '#/components/schemas/ActionProblem'}}
+        problems_truncated: {type: boolean}
+    ServiceVersion:
+      type: object
+      additionalProperties: false
+      required: [component, subject, image, reference, version, evidence, deployed_at, evaluation, state, matches_source]
+      properties:
+        component: {type: string}
+        subject: {type: string, enum: [image, commit]}
+        image: {type: [string, 'null']}
+        reference: {type: string}
+        version: {type: [string, 'null']}
+        evidence: {$ref: '#/components/schemas/EvidenceLevel'}
+        deployed_at: {$ref: '#/components/schemas/Timestamp'}
+        evaluation: {oneOf: [{$ref: '#/components/schemas/Evaluation'}, {type: 'null'}]}
+        state: {$ref: '#/components/schemas/EvaluationState'}
+        matches_source: {type: [boolean, 'null'], description: La version en service correspond-elle au dernier commit analysé. Nul si on ne peut pas le savoir.}
+    EnvironmentState:
+      type: object
+      additionalProperties: false
+      required: [id, slug, kind, state, services, open_exposures]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        slug: {type: string}
+        kind: {$ref: '#/components/schemas/EnvironmentKind'}
+        state: {type: string, enum: [unknown, known, divergent]}
+        services: {type: array, items: {$ref: '#/components/schemas/ServiceVersion'}}
+        open_exposures: {type: object, additionalProperties: {type: integer}, propertyNames: {$ref: '#/components/schemas/Severity'}}
+    SourceState:
+      type: object
+      additionalProperties: false
+      required: [resource_id, name, commit, state, observed_at, evaluation]
+      properties:
+        resource_id: {$ref: '#/components/schemas/Uuid'}
+        name: {type: string}
+        commit: {type: [string, 'null']}
+        state: {$ref: '#/components/schemas/AssessmentState'}
+        observed_at: {type: [string, 'null'], format: date-time}
+        evaluation: {oneOf: [{$ref: '#/components/schemas/Evaluation'}, {type: 'null'}]}
+    SupportItem:
+      type: object
+      additionalProperties: false
+      required: [product, label, version, cycle, state, eol_at, estimated, reason, latest, places, catalogue_updated_at, evaluated_at]
+      properties:
+        product: {type: string}
+        label: {type: string}
+        version: {type: string}
+        cycle: {type: [string, 'null']}
+        state: {$ref: '#/components/schemas/SupportState'}
+        eol_at: {type: [string, 'null'], format: date}
+        estimated: {type: boolean}
+        reason: {type: [string, 'null']}
+        latest: {type: [string, 'null']}
+        places: {type: array, items: {type: string}}
+        catalogue_updated_at: {type: [string, 'null'], format: date-time}
+        evaluated_at: {$ref: '#/components/schemas/Timestamp'}
+    MaintenancePlan:
+      type: object
+      additionalProperties: false
+      required: [application_id, computed_at, summary, actions, completed, sources, environments, support, not_evaluated]
+      properties:
+        application_id: {$ref: '#/components/schemas/Uuid'}
+        computed_at: {type: [string, 'null'], format: date-time}
+        summary: {type: object, additionalProperties: false, required: [now, soon, later, not_evaluated], properties: {now: {type: integer}, soon: {type: integer}, later: {type: integer}, not_evaluated: {type: integer}}}
+        actions: {type: array, items: {$ref: '#/components/schemas/MaintenanceAction'}}
+        completed: {type: array, items: {$ref: '#/components/schemas/MaintenanceAction'}}
+        sources: {type: array, items: {$ref: '#/components/schemas/SourceState'}}
+        environments: {type: array, items: {$ref: '#/components/schemas/EnvironmentState'}}
+        support: {type: array, items: {$ref: '#/components/schemas/SupportItem'}}
+        not_evaluated: {type: array, items: {$ref: '#/components/schemas/NotEvaluated'}}
+    NotEvaluated:
+      type: object
+      additionalProperties: false
+      required: [code, place, detail]
+      properties:
+        code: {type: string}
+        place: {type: [string, 'null']}
+        detail: {type: [string, 'null']}
     PageMeta: {type: object, required: [next_cursor], properties: {next_cursor: {type: [string, 'null']}}}
     Problem:
       type: object
@@ -1365,8 +2063,8 @@ components:
         slug: {type: string}
         name: {type: string}
         source: {$ref: '#/components/schemas/Assessment'}
-        build: {const: not_observed, description: Aucune preuve de build avant la phase 4.}
-        runtime: {const: not_observed, description: Aucune preuve d'exécution avant la phase 4.}
+        build: {type: string, enum: [not_observed, imported], description: imported signifie qu'au moins une SBOM d'artefact a été acceptée.}
+        runtime: {type: string, enum: [not_observed, declared, ci_attested, divergent], description: Plus faible niveau de preuve parmi les versions en service. Jamais observed en M1.}
         compliance: {$ref: '#/components/schemas/Compliance'}
         criticality: {$ref: '#/components/schemas/Criticality'}
         exposure: {$ref: '#/components/schemas/Exposure'}
@@ -1499,7 +2197,7 @@ components:
       required: [id, actor_type, actor_id, action, resource_type, resource_id, outcome, request_id, metadata, occurred_at]
       properties:
         id: {$ref: '#/components/schemas/Uuid'}
-        actor_type: {type: string, enum: [user, agent, system]}
+        actor_type: {type: string, enum: [user, agent, system, machine]}
         actor_id: {type: [string, 'null']}
         action: {type: string}
         resource_type: {type: string}

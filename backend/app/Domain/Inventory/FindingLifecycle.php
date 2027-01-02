@@ -201,7 +201,7 @@ final class FindingLifecycle
      *
      * @param  array<string, array<string, mixed>>  $rows
      */
-    private function catalogue(string $organizationId, array $rows): void
+    public function catalogue(string $organizationId, array $rows): void
     {
         $advisories = $components = [];
         foreach ($rows as $row) {

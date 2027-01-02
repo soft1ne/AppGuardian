@@ -22,8 +22,9 @@ final class Idempotency
     /**
      * @param  Closure(): array{string, array<string, mixed>}  $create  identifiant et représentation
      * @param  Closure(string): array<string, mixed>  $replay  représentation sans secret à partir de l'identifiant
+     * @param  ?string  $actor  appelant autre qu'un utilisateur : ses clés ne croisent jamais celles d'un autre
      */
-    public function create(Request $request, Closure $create, Closure $replay, int $status = 201): JsonResponse
+    public function create(Request $request, Closure $create, Closure $replay, int $status = 201, ?string $actor = null): JsonResponse
     {
         $key = $request->header('Idempotency-Key');
         if ($key === null) {
@@ -34,7 +35,7 @@ final class Idempotency
         }
         $scope = [
             'organization_id' => $this->context->id(),
-            'actor_scope' => 'user:'.$request->user()?->getAuthIdentifier(),
+            'actor_scope' => $actor ?? 'user:'.$request->user()?->getAuthIdentifier(),
             'endpoint' => $request->method().' '.$request->path(),
             'key' => $key,
         ];

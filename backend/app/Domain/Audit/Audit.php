@@ -28,6 +28,12 @@ final class Audit
     }
 
     /** @param array<string, scalar|null> $metadata */
+    public function machine(string $tokenId, string $action, string $type, ?string $id, array $metadata = []): void
+    {
+        $this->write('machine', $tokenId, $action, $type, $id, 'success', $metadata);
+    }
+
+    /** @param array<string, scalar|null> $metadata */
     public function system(string $action, string $type, ?string $id, array $metadata = []): void
     {
         $this->write('system', null, $action, $type, $id, 'success', $metadata);

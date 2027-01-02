@@ -1111,6 +1111,521 @@
     ],
     "warnings": []
    }
+  },
+  {
+   "schema": "jobs/sbom.rescan.v2.json",
+   "valid": true,
+   "name": "recalcul d'une SBOM",
+   "document": {
+    "snapshot_id": "01800000-0000-7000-8000-000000000001",
+    "sbom_artifact_id": "01800000-0000-7000-8000-000000000002",
+    "sbom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sbom_size_bytes": 1200,
+    "profile": "sbom-rescan-v1",
+    "knowledge_bundle_id": "installed"
+   }
+  },
+  {
+   "schema": "jobs/sbom.rescan.v2.json",
+   "valid": false,
+   "name": "recalcul sans empreinte",
+   "document": {
+    "snapshot_id": "01800000-0000-7000-8000-000000000001",
+    "sbom_artifact_id": "01800000-0000-7000-8000-000000000002",
+    "sbom_size_bytes": 1200,
+    "profile": "sbom-rescan-v1",
+    "knowledge_bundle_id": "installed"
+   }
+  },
+  {
+   "schema": "jobs/sbom.rescan.v2.json",
+   "valid": false,
+   "name": "recalcul avec un chemin",
+   "document": {
+    "snapshot_id": "01800000-0000-7000-8000-000000000001",
+    "sbom_artifact_id": "01800000-0000-7000-8000-000000000002",
+    "sbom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sbom_size_bytes": 1200,
+    "profile": "sbom-rescan-v1",
+    "knowledge_bundle_id": "installed",
+    "path": "/etc/passwd"
+   }
+  },
+  {
+   "schema": "jobs/sbom.rescan.v2.json",
+   "valid": false,
+   "name": "recalcul avec une URL",
+   "document": {
+    "snapshot_id": "01800000-0000-7000-8000-000000000001",
+    "sbom_artifact_id": "01800000-0000-7000-8000-000000000002",
+    "sbom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sbom_size_bytes": 1200,
+    "profile": "sbom-rescan-v1",
+    "knowledge_bundle_id": "installed",
+    "sbom_url": "https://example.test/s"
+   }
+  },
+  {
+   "schema": "jobs/sbom.rescan.v2.json",
+   "valid": false,
+   "name": "recalcul trop volumineux",
+   "document": {
+    "snapshot_id": "01800000-0000-7000-8000-000000000001",
+    "sbom_artifact_id": "01800000-0000-7000-8000-000000000002",
+    "sbom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sbom_size_bytes": 20971521,
+    "profile": "sbom-rescan-v1",
+    "knowledge_bundle_id": "installed"
+   }
+  },
+  {
+   "schema": "results/sbom-evaluation.v1.json",
+   "valid": true,
+   "name": "évaluation d'une SBOM d'image",
+   "document": {
+    "schema_version": 1,
+    "profile": "sbom-rescan-v1",
+    "sbom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "document": {
+     "format": "cyclonedx-json",
+     "spec_version": "1.6",
+     "generator": {
+      "name": "syft",
+      "version": "1.58.0"
+     },
+     "subject": {
+      "name": "registre.example/demo/api",
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "commit": null
+     },
+     "system": {
+      "name": "debian",
+      "version": "13"
+     }
+    },
+    "conversions": [
+     "python_name_forms",
+     "system_source_package"
+    ],
+    "ecosystems": [
+     {
+      "ecosystem": "deb",
+      "packages": 120,
+      "not_evaluated": 3,
+      "reasons": [
+       "source_package_missing"
+      ]
+     }
+    ],
+    "scanner": {
+     "name": "trivy",
+     "version": "0.77.0",
+     "status": "complete",
+     "knowledge": {
+      "bundle_id": "trivy-db-1",
+      "updated_at": "2027-01-01T00:00:00Z",
+      "stale": false
+     }
+    },
+    "artifacts": {
+     "inventory": "01800000-0000-7000-8000-000000000003"
+    },
+    "counts": {
+     "components": 120,
+     "findings": 2
+    },
+    "warnings": []
+   }
+  },
+  {
+   "schema": "results/sbom-evaluation.v1.json",
+   "valid": true,
+   "name": "évaluation sans origine connue",
+   "document": {
+    "schema_version": 1,
+    "profile": "sbom-rescan-v1",
+    "sbom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "document": {
+     "format": "cyclonedx-json",
+     "spec_version": "1.6",
+     "generator": null,
+     "subject": {
+      "name": null,
+      "digest": null,
+      "commit": null
+     },
+     "system": null
+    },
+    "conversions": [
+     "python_name_forms",
+     "system_source_package"
+    ],
+    "ecosystems": [
+     {
+      "ecosystem": "deb",
+      "packages": 120,
+      "not_evaluated": 3,
+      "reasons": [
+       "source_package_missing"
+      ]
+     }
+    ],
+    "scanner": {
+     "name": "trivy",
+     "version": "0.77.0",
+     "status": "complete",
+     "knowledge": {
+      "bundle_id": "trivy-db-1",
+      "updated_at": "2027-01-01T00:00:00Z",
+      "stale": false
+     }
+    },
+    "artifacts": {
+     "inventory": "01800000-0000-7000-8000-000000000003"
+    },
+    "counts": {
+     "components": 120,
+     "findings": 2
+    },
+    "warnings": []
+   }
+  },
+  {
+   "schema": "results/sbom-evaluation.v1.json",
+   "valid": false,
+   "name": "évaluation qui se déclare qualifiée",
+   "document": {
+    "schema_version": 1,
+    "profile": "sbom-rescan-v1",
+    "sbom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "document": {
+     "format": "cyclonedx-json",
+     "spec_version": "1.6",
+     "generator": {
+      "name": "syft",
+      "version": "1.58.0"
+     },
+     "subject": {
+      "name": "registre.example/demo/api",
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "commit": null
+     },
+     "system": {
+      "name": "debian",
+      "version": "13"
+     }
+    },
+    "conversions": [
+     "python_name_forms",
+     "system_source_package"
+    ],
+    "ecosystems": [
+     {
+      "ecosystem": "deb",
+      "packages": 120,
+      "not_evaluated": 3,
+      "reasons": [
+       "source_package_missing"
+      ]
+     }
+    ],
+    "scanner": {
+     "name": "trivy",
+     "version": "0.77.0",
+     "status": "complete",
+     "knowledge": {
+      "bundle_id": "trivy-db-1",
+      "updated_at": "2027-01-01T00:00:00Z",
+      "stale": false
+     }
+    },
+    "artifacts": {
+     "inventory": "01800000-0000-7000-8000-000000000003"
+    },
+    "counts": {
+     "components": 120,
+     "findings": 2
+    },
+    "warnings": [],
+    "qualified": true
+   }
+  },
+  {
+   "schema": "results/sbom-evaluation.v1.json",
+   "valid": false,
+   "name": "évaluation au digest mal formé",
+   "document": {
+    "schema_version": 1,
+    "profile": "sbom-rescan-v1",
+    "sbom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "document": {
+     "format": "cyclonedx-json",
+     "spec_version": "1.6",
+     "generator": {
+      "name": "syft",
+      "version": "1.58.0"
+     },
+     "subject": {
+      "name": "registre.example/demo/api",
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "commit": null
+     },
+     "system": {
+      "name": "debian",
+      "version": "13"
+     }
+    },
+    "conversions": [
+     "python_name_forms",
+     "system_source_package"
+    ],
+    "ecosystems": [
+     {
+      "ecosystem": "deb",
+      "packages": 120,
+      "not_evaluated": 3,
+      "reasons": [
+       "source_package_missing"
+      ]
+     }
+    ],
+    "scanner": {
+     "name": "trivy",
+     "version": "0.77.0",
+     "status": "complete",
+     "knowledge": {
+      "bundle_id": "trivy-db-1",
+      "updated_at": "2027-01-01T00:00:00Z",
+      "stale": false
+     }
+    },
+    "artifacts": {
+     "inventory": "01800000-0000-7000-8000-000000000003"
+    },
+    "counts": {
+     "components": 120,
+     "findings": 2
+    },
+    "warnings": []
+   }
+  },
+  {
+   "schema": "results/sbom-evaluation.v1.json",
+   "valid": false,
+   "name": "évaluation avec une conversion inventée",
+   "document": {
+    "schema_version": 1,
+    "profile": "sbom-rescan-v1",
+    "sbom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "document": {
+     "format": "cyclonedx-json",
+     "spec_version": "1.6",
+     "generator": {
+      "name": "syft",
+      "version": "1.58.0"
+     },
+     "subject": {
+      "name": "registre.example/demo/api",
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "commit": null
+     },
+     "system": {
+      "name": "debian",
+      "version": "13"
+     }
+    },
+    "conversions": [
+     "magic"
+    ],
+    "ecosystems": [
+     {
+      "ecosystem": "deb",
+      "packages": 120,
+      "not_evaluated": 3,
+      "reasons": [
+       "source_package_missing"
+      ]
+     }
+    ],
+    "scanner": {
+     "name": "trivy",
+     "version": "0.77.0",
+     "status": "complete",
+     "knowledge": {
+      "bundle_id": "trivy-db-1",
+      "updated_at": "2027-01-01T00:00:00Z",
+      "stale": false
+     }
+    },
+    "artifacts": {
+     "inventory": "01800000-0000-7000-8000-000000000003"
+    },
+    "counts": {
+     "components": 120,
+     "findings": 2
+    },
+    "warnings": []
+   }
+  },
+  {
+   "schema": "results/sbom-evaluation.v1.json",
+   "valid": false,
+   "name": "évaluation avec un autre outil",
+   "document": {
+    "schema_version": 1,
+    "profile": "sbom-rescan-v1",
+    "sbom_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "document": {
+     "format": "cyclonedx-json",
+     "spec_version": "1.6",
+     "generator": {
+      "name": "syft",
+      "version": "1.58.0"
+     },
+     "subject": {
+      "name": "registre.example/demo/api",
+      "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "commit": null
+     },
+     "system": {
+      "name": "debian",
+      "version": "13"
+     }
+    },
+    "conversions": [
+     "python_name_forms",
+     "system_source_package"
+    ],
+    "ecosystems": [
+     {
+      "ecosystem": "deb",
+      "packages": 120,
+      "not_evaluated": 3,
+      "reasons": [
+       "source_package_missing"
+      ]
+     }
+    ],
+    "scanner": {
+     "name": "grype",
+     "version": "0.77.0",
+     "status": "complete",
+     "knowledge": {
+      "bundle_id": "trivy-db-1",
+      "updated_at": "2027-01-01T00:00:00Z",
+      "stale": false
+     }
+    },
+    "artifacts": {
+     "inventory": "01800000-0000-7000-8000-000000000003"
+    },
+    "counts": {
+     "components": 120,
+     "findings": 2
+    },
+    "warnings": []
+   }
+  },
+  {
+   "schema": "support-catalogue.v1.json",
+   "valid": true,
+   "name": "catalogue de fins de support",
+   "document": {
+    "schema_version": 1,
+    "source": "https://endoflife.date",
+    "updated_at": "2027-01-01T00:00:00Z",
+    "products": [
+     {
+      "product": "php",
+      "label": "PHP",
+      "cycles": [
+       {
+        "cycle": "8.4",
+        "released_at": "2024-11-21",
+        "eol_at": "2028-12-31",
+        "estimated": false,
+        "latest": "8.4.16"
+       },
+       {
+        "cycle": "8.6",
+        "eol_at": null,
+        "estimated": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "schema": "support-catalogue.v1.json",
+   "valid": false,
+   "name": "catalogue avec une fin de support booléenne",
+   "document": {
+    "schema_version": 1,
+    "source": "https://endoflife.date",
+    "updated_at": "2027-01-01T00:00:00Z",
+    "products": [
+     {
+      "product": "php",
+      "label": "PHP",
+      "cycles": [
+       {
+        "cycle": "8.4",
+        "released_at": "2024-11-21",
+        "eol_at": false,
+        "estimated": false,
+        "latest": "8.4.16"
+       },
+       {
+        "cycle": "8.6",
+        "eol_at": null,
+        "estimated": false
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "schema": "support-catalogue.v1.json",
+   "valid": false,
+   "name": "catalogue vide",
+   "document": {
+    "schema_version": 1,
+    "source": "https://endoflife.date",
+    "updated_at": "2027-01-01T00:00:00Z",
+    "products": []
+   }
+  },
+  {
+   "schema": "support-catalogue.v1.json",
+   "valid": false,
+   "name": "catalogue de source non chiffrée",
+   "document": {
+    "schema_version": 1,
+    "source": "http://endoflife.date",
+    "updated_at": "2027-01-01T00:00:00Z",
+    "products": [
+     {
+      "product": "php",
+      "label": "PHP",
+      "cycles": [
+       {
+        "cycle": "8.4",
+        "released_at": "2024-11-21",
+        "eol_at": "2028-12-31",
+        "estimated": false,
+        "latest": "8.4.16"
+       },
+       {
+        "cycle": "8.6",
+        "eol_at": null,
+        "estimated": false
+       }
+      ]
+     }
+    ]
+   }
   }
  ]
 }
