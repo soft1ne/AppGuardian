@@ -166,13 +166,13 @@ func union[T comparable](a, b []T) []T {
 type Report struct {
 	Changes    Changes
 	Violations []string
-	// Reached : plus aucune copie du paquet n'est antérieure à la version visée, et au moins une l'atteint.
+	// Reached : aucune des versions de départ ne subsiste ; pour une dépendance directe, la version visée est en place.
 	Reached bool
 	Direct  bool
 }
 
 // Check compare deux états d'un même dossier. after peut être hostile : tout écart non demandé est une violation.
-func Check(eco, name, version string, before, after Pair, r Registries) (Report, error) {
+func Check(eco, name string, from []string, version string, before, after Pair, r Registries) (Report, error) {
 	e := ecosystems[eco]
 	old, err := Read(eco, before, r)
 	if err != nil {
@@ -229,13 +229,8 @@ func Check(eco, name, version string, before, after Pair, r Registries) (Report,
 			}
 		}
 	}
-	for _, v := range b[name] {
-		if Older(v, version) {
-			out.Reached = false
-			break
-		}
-		out.Reached = true
-	}
+	out.Reached = len(b[name]) > 0 && !slices.ContainsFunc(b[name], func(v string) bool { return slices.Contains(from, v) }) &&
+		(!direct || slices.ContainsFunc(b[name], func(v string) bool { return !Older(v, version) }))
 	slices.Sort(out.Violations)
 	out.Violations = slices.Compact(out.Violations)
 	return out, nil

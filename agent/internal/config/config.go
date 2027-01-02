@@ -16,7 +16,12 @@ import (
 	"time"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/soft1ne/appguardian/agent/internal/deps"
 )
+
+// Publish est la seule mission du publicateur, et n'est celle d'aucun autre programme.
+const Publish = "change.publish"
 
 // Kind est la nature d'une connexion locale.
 type Kind string
@@ -26,7 +31,7 @@ const (
 	Registry Kind = "registry"
 )
 
-// Fournisseurs Git pris en charge, en lecture seule.
+// Fournisseurs Git pris en charge.
 const (
 	GitLab = "gitlab"
 	GitHub = "github"
@@ -43,8 +48,29 @@ type Connection struct {
 	Projects []string `yaml:"projects"`
 	// CAFile remplace les AC du système pour cet hôte.
 	CAFile string `yaml:"ca_file"`
+	// App : le fichier de credentials est alors la clé privée d'une GitHub App, qui sert à obtenir un jeton d'une heure, limité aux dépôts listés.
+	App App `yaml:"github_app"`
+	// Targets : réservé au publicateur. Un dépôt absent d'ici n'est jamais modifié.
+	Targets []Target `yaml:"publish_targets"`
 	// CredentialFile vient de la section credentials.
 	CredentialFile string `yaml:"-"`
+	// Write est posé par le programme du publicateur, jamais lu d'un fichier.
+	Write bool `yaml:"-"`
+}
+
+// App désigne une installation de GitHub App.
+type App struct {
+	ID             int64 `yaml:"app_id"`
+	InstallationID int64 `yaml:"installation_id"`
+}
+
+// Target est un dépôt où le publicateur peut proposer des changements.
+type Target struct {
+	Project string `yaml:"project"`
+	// Branch est la seule branche vers laquelle une demande peut être ouverte.
+	Branch string `yaml:"branch"`
+	// AllowUnprotected : accord local si l'hôte ne protège pas cette branche. Un jeton volé pourrait alors la modifier.
+	AllowUnprotected bool `yaml:"allow_unprotected_branch"`
 }
 
 // ProviderName rend le fournisseur, gitlab s'il n'est pas précisé.
@@ -105,6 +131,12 @@ type Config struct {
 		// HelperMemoryBytes borne chaque processus qui lit un dépôt ou un rapport, hors sandbox.
 		HelperMemoryBytes int64 `yaml:"helper_memory_bytes"`
 	} `yaml:"sandbox"`
+	// Resolver est le résolveur de dépendances de la zone (ADR-035). Vide : cet agent ne prépare aucune correction.
+	Resolver struct {
+		Socket string `yaml:"socket"`
+	} `yaml:"resolver"`
+	// Registries : adresses admises dans les verrous, si la zone utilise un miroir.
+	Registries deps.Registries `yaml:"registries"`
 	// WorkDir reçoit les dépôts le temps d'une mission.
 	WorkDir string `yaml:"work_dir"`
 	// AllowInsecureHTTP n'a d'effet que dans un binaire de développement.
@@ -115,22 +147,33 @@ var (
 	uuid = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	// Un « ** » seul n'est pas accepté : autoriser toute l'instance doit rester un choix écrit groupe par groupe.
 	project = regexp.MustCompile(`^([1-9][0-9]{0,18}|[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*/(\*\*|[A-Za-z0-9_][A-Za-z0-9_.-]*))$`)
+	branch  = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]{0,199}$`)
 	host    = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?(:[0-9]{1,5})?$`)
 )
 
 // Load refuse toute clé inconnue : une faute de frappe ne doit pas affaiblir la politique en silence.
-func Load(path string, development bool) (Config, error) {
+func Load(path string, development bool) (Config, error) { return load(path, development, false) }
+
+// LoadPublisher lit la configuration du publicateur : écriture explicite, un seul type de mission, dépôts nommés un par un.
+func LoadPublisher(path string, development bool) (Config, error) {
+	return load(path, development, true)
+}
+
+func load(path string, development, publisher bool) (Config, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return Config{}, err
 	}
-	return Parse(raw, development)
+	return parse(raw, development, publisher)
 }
 
-func Parse(raw []byte, development bool) (Config, error) {
+func Parse(raw []byte, development bool) (Config, error) { return parse(raw, development, false) }
+
+func parse(raw []byte, development, publisher bool) (Config, error) {
 	c := Config{WorkDir: "/var/lib/guardian-agent/work", Concurrency: 2, ShutdownGrace: 30 * time.Second}
 	c.Security.MaxInputBytes, c.Security.MaxArtifactBytes = 512<<20, 20<<20
 	c.Sandbox.HelperMemoryBytes = 768 << 20
+	c.Registries = deps.PublicRegistries
 	dec := yaml.NewDecoder(bytes.NewReader(raw))
 	dec.KnownFields(true)
 	if err := dec.Decode(&c); err != nil {
@@ -139,18 +182,24 @@ func Parse(raw []byte, development bool) (Config, error) {
 	if err := dec.Decode(new(any)); !errors.Is(err, io.EOF) {
 		return Config{}, errors.New("un seul document YAML est accepté")
 	}
-	if err := c.validate(development); err != nil {
+	if err := c.validate(development, publisher); err != nil {
 		return c, err
+	}
+	for name, conn := range c.Connections {
+		for _, t := range conn.Targets {
+			conn.Projects = append(conn.Projects, t.Project)
+		}
+		c.Connections[name] = conn
 	}
 	for name, file := range c.Credentials {
 		conn := c.Connections[name]
-		conn.CredentialFile = file
+		conn.CredentialFile, conn.Write = file, publisher
 		c.Connections[name] = conn
 	}
 	return c, nil
 }
 
-func (c Config) validate(development bool) error {
+func (c Config) validate(development, publisher bool) error {
 	var errs []error
 	add := func(ok bool, format string, args ...any) {
 		if !ok {
@@ -169,8 +218,15 @@ func (c Config) validate(development bool) error {
 	add(c.Concurrency >= 1 && c.Concurrency <= 64, "concurrency doit être entre 1 et 64")
 	add(c.ShutdownGrace >= 0 && c.ShutdownGrace <= 10*time.Minute, "shutdown_grace doit être entre 0 et 10m")
 	s := c.Security
-	// Aucun code ne réalise ces opérations dans le MVP : un « true » serait une fausse promesse.
-	add(!s.AllowCodeExecution && !s.AllowRepositoryWrite && !s.AllowProductionDeploy, "exécution de code, écriture de dépôt et déploiement sont interdits dans cette version")
+	// Aucun code ne réalise ces opérations : un « true » serait une fausse promesse.
+	add(!s.AllowCodeExecution && !s.AllowProductionDeploy, "exécution de code et déploiement sont interdits dans cette version")
+	if publisher {
+		add(s.AllowRepositoryWrite, "le publicateur exige allow_repository_write: true, écrit de votre main")
+		add(slices.Equal(s.AllowedJobTypes, []string{Publish}), "le publicateur n'accepte que %s dans allowed_job_types", Publish)
+	} else {
+		add(!s.AllowRepositoryWrite, "cet agent n'écrit dans aucun dépôt : allow_repository_write est réservé à guardian-publisher")
+		add(!slices.Contains(s.AllowedJobTypes, Publish), "%s est réservé à guardian-publisher", Publish)
+	}
 	add(!s.UploadRawReports, "upload_raw_reports n'est pas pris en charge dans cette version")
 	add(s.MaxInputBytes > 0 && s.MaxArtifactBytes > 0, "les limites de taille doivent être positives")
 	for name, conn := range c.Connections {
@@ -179,6 +235,18 @@ func (c Config) validate(development bool) error {
 		add(conn.Provider == "" || (conn.Kind == Git && slices.Contains([]string{GitLab, GitHub}, conn.Provider)), "connexion %q : provider doit valoir gitlab ou github", name)
 		add(host.MatchString(conn.Host), "connexion %q : host invalide", name)
 		add(conn.CAFile == "" || filepath.IsAbs(conn.CAFile), "connexion %q : ca_file doit être un chemin absolu", name)
+		app := conn.App != App{}
+		add(!app || (conn.Provider == GitHub && conn.App.ID > 0 && conn.App.InstallationID > 0 && c.Credentials[name] != ""), "connexion %q : github_app exige provider: github, app_id, installation_id et sa clé dans credentials", name)
+		add(!app || !slices.ContainsFunc(conn.Projects, func(p string) bool { return strings.HasSuffix(p, "/**") }), "connexion %q : avec github_app, les dépôts sont nommés un par un", name)
+		add(publisher || len(conn.Targets) == 0, "connexion %q : publish_targets est réservé à guardian-publisher", name)
+		if publisher {
+			add(len(conn.Projects) == 0 && len(conn.Targets) > 0, "connexion %q : le publicateur utilise publish_targets, et non projects", name)
+			add(c.Credentials[name] != "", "connexion %q : credentials obligatoire", name)
+		}
+		for _, t := range conn.Targets {
+			add(project.MatchString(t.Project) && !strings.Contains(t.Project, "*") && strings.Contains(t.Project, "/"), "connexion %q : dépôt %q invalide (attendu : groupe/projet, sans motif)", name, t.Project)
+			add(branch.MatchString(t.Branch) && !strings.Contains(t.Branch, "..") && !strings.HasPrefix(t.Branch, "appguardian/"), "connexion %q : branche cible %q invalide", name, t.Branch)
+		}
 		for _, p := range conn.Projects {
 			add(project.MatchString(p), "connexion %q : projet %q invalide (attendu : groupe/projet, groupe/** ou un identifiant)", name, p)
 		}
@@ -196,6 +264,11 @@ func (c Config) validate(development bool) error {
 		add(filepath.IsAbs(file), "credentials %q : chemin absolu attendu", name)
 	}
 	add(c.Sandbox.Socket == "" || filepath.IsAbs(c.Sandbox.Socket), "sandbox.socket doit être un chemin absolu")
+	add(c.Resolver.Socket == "" || filepath.IsAbs(c.Resolver.Socket), "resolver.socket doit être un chemin absolu")
+	for _, prefix := range slices.Concat(c.Registries.NPM, c.Registries.Composer) {
+		u, err := url.Parse(prefix)
+		add(err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil && u.RawQuery == "" && strings.HasSuffix(prefix, "/"), "registries : %q n'est pas une adresse https terminée par « / »", prefix)
+	}
 	add(c.Sandbox.HelperMemoryBytes >= 256<<20, "sandbox.helper_memory_bytes doit valoir au moins 256 Mio")
 	add(filepath.IsAbs(c.WorkDir), "work_dir doit être un chemin absolu")
 	return errors.Join(errs...)

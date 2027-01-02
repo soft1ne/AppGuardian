@@ -64,6 +64,10 @@ func TestRealResolution(t *testing.T) {
 	solve := func(eco, name, version string, before deps.Pair) (deps.Report, sandbox.Resolved, time.Duration) {
 		t.Helper()
 		start := time.Now()
+		tree, err := deps.Read(eco, before, deps.PublicRegistries)
+		if err != nil {
+			t.Fatal(err)
+		}
 		manifest, direct, err := deps.Edit(eco, before.Manifest, name, version)
 		if err != nil {
 			t.Fatal(err)
@@ -81,7 +85,7 @@ func TestRealResolution(t *testing.T) {
 		if out.State != sandbox.Solved {
 			return deps.Report{}, out, time.Since(start)
 		}
-		report, err := deps.Check(eco, name, version, before, deps.Pair{Manifest: manifest, Lock: out.Lock}, deps.PublicRegistries)
+		report, err := deps.Check(eco, name, tree.Holding(name), version, before, deps.Pair{Manifest: manifest, Lock: out.Lock}, deps.PublicRegistries)
 		if err != nil {
 			t.Fatal(name, err)
 		}

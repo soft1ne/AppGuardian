@@ -22,11 +22,12 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Code + " : " + e.Detail }
 
-var connectionKind = map[string]config.Kind{"repository.discover": config.Git, "repository.scan": config.Git, "image.scan": config.Registry}
+var connectionKind = map[string]config.Kind{"repository.discover": config.Git, "repository.scan": config.Git, "image.scan": config.Registry,
+	"remediation.resolve": config.Git, "remediation.verify": config.Git, "change.observe": config.Git, "change.publish": config.Git}
 
 // Liste blanche appliquée à toute chaîne de paramètre, y compris un champ ajouté plus tard au contrat :
 // ni URL, ni espace ou caractère de contrôle, ni encodage « % », ni chemin absolu.
-var safe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.:@+=~/-]*$`)
+var safe = regexp.MustCompile(`^[A-Za-z0-9_@][A-Za-z0-9_.:@+=~/-]*$`)
 
 // Apply s'exécute avant start, donc avant tout accès réseau, fichier ou processus. La mission rendue
 // porte le minimum des limites demandées et locales ; seule cette copie doit atteindre un handler.

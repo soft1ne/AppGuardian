@@ -47,7 +47,7 @@ func TestOnlyTheRequestedChangeIsAccepted(t *testing.T) {
 	good := strings.Replace(shop, "^4.17.20", "^4.17.21", 1)
 	check := func(after Pair) Report {
 		t.Helper()
-		r, err := Check("npm", "lodash", "4.17.21", before, after, PublicRegistries)
+		r, err := Check("npm", "lodash", []string{"4.17.20"}, "4.17.21", before, after, PublicRegistries)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -168,7 +168,7 @@ func TestComposer(t *testing.T) {
 	if err != nil || len(tree) < 5 {
 		t.Fatal(err, len(tree))
 	}
-	if r, err := Check("composer", "twig/twig", "3.3.8", p, p, PublicRegistries); err != nil || !slices.Equal(r.Violations, []string{"lock_differs_from_manifest", "manifest_changed_beyond_target"}) && !slices.Equal(r.Violations, []string{"manifest_changed_beyond_target"}) || r.Reached {
+	if r, err := Check("composer", "twig/twig", []string{"3.3.7"}, "3.3.8", p, p, PublicRegistries); err != nil || !slices.Equal(r.Violations, []string{"lock_differs_from_manifest", "manifest_changed_beyond_target"}) && !slices.Equal(r.Violations, []string{"manifest_changed_beyond_target"}) || r.Reached {
 		t.Error(r, err)
 	}
 	lock := func(old, fresh string) Pair {

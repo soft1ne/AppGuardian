@@ -55,6 +55,26 @@ type provider interface {
 	commit(ctx context.Context, h *Host, p Project, kind, name string) (string, error)
 	access(ctx context.Context, h *Host) (Access, error)
 	page(ctx context.Context, h *Host, group string, n int) ([]Project, error)
+	// branch rend fail("INVALID_INPUT", notFound) si elle n'existe pas.
+	branch(ctx context.Context, h *Host, p Project, name string) (Branch, error)
+	// request rend la demande de modification la plus récente ouverte depuis une branche de ce même dépôt, ou nil.
+	request(ctx context.Context, h *Host, p Project, name string) (*Request, error)
+}
+
+// Branch est l'état d'une branche chez l'hôte. Protected est nil s'il ne se prononce pas.
+type Branch struct {
+	Commit    string
+	Protected *bool
+}
+
+// Request est une demande de modification (merge request ou pull request).
+type Request struct {
+	Number      int64   `json:"number"`
+	State       string  `json:"state"` // open, merged ou closed
+	Draft       bool    `json:"draft"`
+	Commit      *string `json:"commit"`
+	MergeCommit *string `json:"merge_commit"`
+	MergedAt    *string `json:"merged_at"`
 }
 
 var providers = map[string]provider{config.GitLab: gitLab{}, config.GitHub: gitHub{}}
@@ -65,6 +85,8 @@ type Host struct {
 	token    contracts.Secret
 	http     *http.Client
 	provider provider
+	// permissions : droits exacts d'un jeton d'installation GitHub, nil sinon.
+	permissions []string
 }
 
 var (
@@ -78,8 +100,14 @@ func Open(conn config.Connection) (*Host, error) {
 	if !known {
 		return nil, fail("INVALID_INPUT", "fournisseur Git inconnu", false)
 	}
-	token := ""
-	if conn.CredentialFile != "" {
+	token, key := "", ""
+	if conn.App != (config.App{}) {
+		raw, err := os.ReadFile(conn.CredentialFile)
+		if err != nil {
+			return nil, fail("AUTH_INVALID", "clé privée de la GitHub App illisible", false)
+		}
+		key = string(raw)
+	} else if conn.CredentialFile != "" {
 		raw, err := os.ReadFile(conn.CredentialFile)
 		if token = strings.TrimSpace(string(raw)); err != nil || !tokenFormat.MatchString(token) {
 			return nil, fail("AUTH_INVALID", "identifiant local illisible", false)
@@ -95,7 +123,7 @@ func Open(conn config.Connection) (*Host, error) {
 			return nil, fail("INVALID_INPUT", "ca_file de la connexion illisible", false)
 		}
 	}
-	return &Host{conn: conn, provider: kind, token: contracts.Secret(token), http: &http.Client{
+	h := &Host{conn: conn, provider: kind, token: contracts.Secret(token), http: &http.Client{
 		// Suivre une redirection enverrait le jeton et la requête vers un hôte non autorisé.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		Transport: &http.Transport{
@@ -103,7 +131,14 @@ func Open(conn config.Connection) (*Host, error) {
 			DialContext:         (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
 			TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 60 * time.Second, IdleConnTimeout: 30 * time.Second,
 		},
-	}}, nil
+	}}
+	if conn.App != (config.App{}) {
+		if err := h.installationToken([]byte(key)); err != nil {
+			h.Close()
+			return nil, err
+		}
+	}
+	return h, nil
 }
 
 func (h *Host) Close() { h.http.CloseIdleConnections() }
@@ -116,7 +151,7 @@ func status(code int) error {
 	case code == http.StatusUnauthorized, code == http.StatusForbidden:
 		return fail("AUTH_INVALID", "jeton refusé ou droits insuffisants sur l'hôte Git", false)
 	case code == http.StatusNotFound:
-		return fail("INVALID_INPUT", "projet ou référence introuvable avec ce jeton", false)
+		return fail("INVALID_INPUT", notFound, false)
 	case code == http.StatusTooManyRequests:
 		return fail("UPSTREAM_429", "limite de débit de l'hôte Git atteinte", true)
 	case code >= 500:
@@ -246,6 +281,48 @@ func (h *Host) Discover(ctx context.Context, pattern string, limit int) (found [
 		}
 	}
 	return found, false, nil
+}
+
+const notFound = "projet ou référence introuvable avec ce jeton"
+
+// Branch lit une branche ; nil si l'hôte affirme qu'elle n'existe pas. Le projet doit déjà avoir été résolu.
+func (h *Host) Branch(ctx context.Context, p Project, name string) (*Branch, error) {
+	b, err := h.provider.branch(ctx, h, p, name)
+	var e *policy.Error
+	switch {
+	case errors.As(err, &e) && e.Detail == notFound:
+		return nil, nil
+	case err != nil:
+		return nil, err
+	case !commitID.MatchString(b.Commit):
+		return nil, fail("INVALID_INPUT", "réponse illisible de l'hôte Git", false)
+	}
+	return &b, nil
+}
+
+// Request lit la demande de modification ouverte depuis une branche, ou nil.
+func (h *Host) Request(ctx context.Context, p Project, name string) (*Request, error) {
+	r, err := h.provider.request(ctx, h, p, name)
+	if err != nil || r == nil {
+		return nil, err
+	}
+	for _, c := range []**string{&r.Commit, &r.MergeCommit} {
+		if *c != nil && !commitID.MatchString(**c) {
+			*c = nil
+		}
+	}
+	if r.MergedAt != nil {
+		at, err := time.Parse(time.RFC3339, *r.MergedAt)
+		if err != nil {
+			return nil, fail("INVALID_INPUT", "réponse illisible de l'hôte Git", false)
+		}
+		s := at.UTC().Format(time.RFC3339)
+		r.MergedAt = &s
+	}
+	if r.Number <= 0 || !slices.Contains([]string{"open", "merged", "closed"}, r.State) {
+		return nil, fail("INVALID_INPUT", "réponse illisible de l'hôte Git", false)
+	}
+	return r, nil
 }
 
 // absent reconnaît une ressource que l'hôte ne connaît pas ou ne montre pas.

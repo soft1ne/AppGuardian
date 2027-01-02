@@ -92,3 +92,45 @@ func TestProjectsAreMatchedAsNamedByTheHost(t *testing.T) {
 		}
 	}
 }
+
+func TestThePublisherAndTheAgentCannotSwapRoles(t *testing.T) {
+	const common = "server_url: https://s.example\nagent_name: a\ntoken_file: /t\ncredentials: {g: /k}\n"
+	conn := func(extra string) string {
+		return "connections: {g: {id: 01800000-0000-7000-8000-000000000006, kind: git, host: git.example, " + extra + "}}\n"
+	}
+	security := func(write, types string) string {
+		return "security: {allow_repository_write: " + write + ", allowed_job_types: [" + types + "], allowed_connections: [g], allowed_git_hosts: [git.example]}\n"
+	}
+	good := conn("publish_targets: [{project: groupe/app, branch: main}]")
+	c, err := parse([]byte(common+good+security("true", "change.publish")), false, true)
+	if err != nil || !c.Connections["g"].Write || !c.Connections["g"].Allows(1, "groupe/app") {
+		t.Fatal("témoin publicateur", err)
+	}
+	for name, raw := range map[string]string{
+		"écriture non demandée": common + good + security("false", "change.publish"),
+		"autre mission":         common + good + security("true", "change.publish, repository.scan"),
+		"motif":                 common + conn("publish_targets: [{project: groupe/**, branch: main}]") + security("true", "change.publish"),
+		"projects":              common + conn("projects: [groupe/app]") + security("true", "change.publish"),
+		"branche":               common + conn("publish_targets: [{project: groupe/app, branch: ../x}]") + security("true", "change.publish"),
+		"déploiement":           common + good + strings.Replace(security("true", "change.publish"), "{", "{allow_production_deploy: true, ", 1),
+	} {
+		if _, err := parse([]byte(raw), false, true); err == nil {
+			t.Error(name, "accepté par le publicateur")
+		}
+	}
+	for name, raw := range map[string]string{
+		"écriture":             common + conn("projects: [groupe/app]") + security("true", "repository.scan"),
+		"publication":          common + conn("projects: [groupe/app]") + security("false", "change.publish"),
+		"cibles":               common + good + security("false", "repository.scan"),
+		"app et motif":         common + conn("provider: github, projects: [groupe/**], github_app: {app_id: 1, installation_id: 2}") + security("false", "repository.scan"),
+		"app et gitlab":        common + conn("projects: [groupe/app], github_app: {app_id: 1, installation_id: 2}") + security("false", "repository.scan"),
+		"registre non chiffré": common + conn("projects: [groupe/app]") + security("false", "repository.scan") + "registries: {npm: ['http://r.example/']}\n",
+	} {
+		if _, err := Parse([]byte(raw), false); err == nil {
+			t.Error(name, "accepté par l'agent")
+		}
+	}
+	if _, err := Parse([]byte(common+conn("projects: [groupe/app]")+security("false", "repository.scan")), false); err != nil {
+		t.Error("témoin agent", err)
+	}
+}

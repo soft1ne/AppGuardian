@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -64,6 +65,13 @@ func (gitHub) access(ctx context.Context, h *Host) (Access, error) {
 	if h.Anonymous() {
 		return a, nil
 	}
+	if h.permissions != nil { // GitHub App : les droits du jeton sont connus exactement
+		a.Scopes, a.Write, a.ExpiresAt = h.permissions, "none", nil
+		if slices.ContainsFunc(h.permissions, func(s string) bool { return !strings.HasSuffix(s, ":read") }) {
+			a.Write = "present"
+		}
+		return a, nil
+	}
 	// Seul un jeton classique déclare ses droits. L'en-tête est absent ou vide pour un jeton à droits fins ou d'application :
 	// GitHub ne dit alors pas ce que le jeton permet, et l'agent non plus.
 	a.Scopes = nil
@@ -93,4 +101,68 @@ func (gitHub) page(ctx context.Context, h *Host, group string, n int) ([]Project
 		out[i] = Project(p)
 	}
 	return out, err
+}
+
+func (gitHub) branch(ctx context.Context, h *Host, p Project, name string) (Branch, error) {
+	var b struct {
+		Commit struct {
+			SHA string `json:"sha"`
+		} `json:"commit"`
+		Protected *bool `json:"protected"`
+	}
+	if _, err := h.get(ctx, "/repos/"+p.Path+"/branches/"+url.PathEscape(name), "application/vnd.github+json", &b); err != nil {
+		return Branch{}, err
+	}
+	out := Branch{b.Commit.SHA, b.Protected}
+	if out.Protected != nil && !*out.Protected {
+		// Les « rulesets » protègent aussi, sans changer ce champ. Seules comptent les règles qui empêchent une écriture directe.
+		var rules []struct {
+			Type string `json:"type"`
+		}
+		_, err := h.get(ctx, "/repos/"+p.Path+"/rules/branches/"+url.PathEscape(name), "application/vnd.github+json", &rules)
+		switch {
+		case err != nil && !absent(err) && !denied(err):
+			return Branch{}, err
+		case err == nil && slices.ContainsFunc(rules, func(r struct {
+			Type string `json:"type"`
+		}) bool {
+			return r.Type == "pull_request" || r.Type == "update"
+		}):
+			yes := true
+			out.Protected = &yes
+		}
+	}
+	return out, nil
+}
+
+func (gitHub) request(ctx context.Context, h *Host, p Project, name string) (*Request, error) {
+	owner, _, _ := strings.Cut(p.Path, "/")
+	var list []struct {
+		Number      int64   `json:"number"`
+		State       string  `json:"state"`
+		Draft       bool    `json:"draft"`
+		MergedAt    *string `json:"merged_at"`
+		MergeCommit *string `json:"merge_commit_sha"`
+		Head        struct {
+			SHA  *string `json:"sha"`
+			Ref  string  `json:"ref"`
+			Repo *struct {
+				ID int64 `json:"id"`
+			} `json:"repo"`
+		} `json:"head"`
+	}
+	if _, err := h.get(ctx, "/repos/"+p.Path+"/pulls?state=all&sort=created&direction=desc&per_page=20&head="+url.QueryEscape(owner+":"+name), "application/vnd.github+json", &list); err != nil {
+		return nil, err
+	}
+	for _, r := range list {
+		if r.Head.Ref != name || r.Head.Repo == nil || r.Head.Repo.ID != p.ID {
+			continue
+		}
+		out := &Request{Number: r.Number, State: r.State, Draft: r.Draft, Commit: r.Head.SHA}
+		if r.MergedAt != nil { // avant la fusion, merge_commit_sha n'est qu'un essai de GitHub
+			out.State, out.MergedAt, out.MergeCommit = "merged", r.MergedAt, r.MergeCommit
+		}
+		return out, nil
+	}
+	return nil, nil
 }

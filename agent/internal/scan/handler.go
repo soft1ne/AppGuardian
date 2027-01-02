@@ -35,8 +35,8 @@ type Storage interface {
 	Download(ctx context.Context, ref contracts.Ref, artifactID, path, sha256 string, size int64) error
 }
 
-// connectionCapabilities annonce les connexions de cet agent : le serveur ne lui confie que les missions qui les concernent.
-func connectionCapabilities(c config.Config) []string {
+// ConnectionCapabilities annonce les connexions de cet agent : le serveur ne lui confie que les missions qui les concernent.
+func ConnectionCapabilities(c config.Config) []string {
 	var out []string
 	for _, name := range c.Security.AllowedConnections {
 		if conn := c.Connections[name]; conn.Kind == config.Git {
@@ -60,7 +60,7 @@ type Repository struct {
 
 func (Repository) Type() string { return "repository.scan" }
 func (h Repository) Capabilities() []string {
-	return append([]string{"git.fetch.v1", "trivy.fs.v1", "syft.dir.v1", "gitleaks.dir.v1"}, connectionCapabilities(h.Config)...)
+	return append([]string{"git.fetch.v1", "trivy.fs.v1", "syft.dir.v1", "gitleaks.dir.v1"}, ConnectionCapabilities(h.Config)...)
 }
 
 type parameters struct {
@@ -353,7 +353,7 @@ func (h Repository) scan(ctx context.Context, job contracts.Job, p parameters, c
 type Connection struct{ Config config.Config }
 
 func (Connection) Type() string                 { return "connection.verify" }
-func (h Connection) Capabilities() []string     { return connectionCapabilities(h.Config) }
+func (h Connection) Capabilities() []string     { return ConnectionCapabilities(h.Config) }
 func (Connection) Validate(contracts.Job) error { return nil }
 
 func (h Connection) Execute(ctx context.Context, job contracts.Job) (any, error) {

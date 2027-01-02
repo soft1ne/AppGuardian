@@ -76,3 +76,46 @@ func (gitLab) page(ctx context.Context, h *Host, group string, n int) ([]Project
 	}
 	return out, err
 }
+
+func (gitLab) branch(ctx context.Context, h *Host, p Project, name string) (Branch, error) {
+	var b struct {
+		Commit struct {
+			ID string `json:"id"`
+		} `json:"commit"`
+		Protected *bool `json:"protected"`
+	}
+	_, err := h.get(ctx, "/projects/"+ProjectKey(p)+"/repository/branches/"+url.PathEscape(name), "", &b)
+	return Branch{b.Commit.ID, b.Protected}, err
+}
+
+func (gitLab) request(ctx context.Context, h *Host, p Project, name string) (*Request, error) {
+	var list []struct {
+		Number      int64   `json:"iid"`
+		State       string  `json:"state"`
+		Draft       bool    `json:"draft"`
+		Branch      string  `json:"source_branch"`
+		Project     int64   `json:"source_project_id"`
+		Commit      *string `json:"sha"`
+		MergeCommit *string `json:"merge_commit_sha"`
+		Squash      *string `json:"squash_commit_sha"`
+		MergedAt    *string `json:"merged_at"`
+	}
+	if _, err := h.get(ctx, "/projects/"+ProjectKey(p)+"/merge_requests?state=all&order_by=created_at&sort=desc&per_page=20&source_branch="+url.QueryEscape(name), "", &list); err != nil {
+		return nil, err
+	}
+	for _, r := range list {
+		if r.Branch != name || r.Project != p.ID {
+			continue // une branche de même nom dans une copie du dépôt n'est pas la nôtre
+		}
+		state := map[string]string{"opened": "open", "locked": "open", "merged": "merged", "closed": "closed"}[r.State]
+		out := &Request{Number: r.Number, State: state, Draft: r.Draft, Commit: r.Commit}
+		if state == "merged" {
+			if out.MergeCommit = r.MergeCommit; out.MergeCommit == nil {
+				out.MergeCommit = r.Squash
+			}
+			out.MergedAt = r.MergedAt
+		}
+		return out, nil
+	}
+	return nil, nil
+}
