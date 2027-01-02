@@ -117,11 +117,26 @@ func TestRealResolution(t *testing.T) {
 	if left, _ := os.ReadDir(filepath.Join(conf.StateDir, "work")); len(left) > 0 {
 		t.Error("dossiers restants")
 	}
-	// Annulation : la sandbox disparaît.
-	ctx, cancel := context.WithTimeout(t.Context(), 1500*time.Millisecond)
+	// Annulation dès que la sandbox est vue en marche : elle disparaît, quelle que soit la vitesse de la machine.
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
+	seen := make(chan bool, 1)
+	go func() {
+		defer cancel()
+		for range 1000 {
+			if out, _ := r.runner.output("list", "--quiet"); strings.TrimSpace(out) != "" {
+				seen <- true
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		seen <- false
+	}()
 	if _, err := r.resolve(ctx, sandbox.Resolution{Ecosystem: "npm", Package: "lodash", Version: "4.17.21", Direct: true, Manifest: front.Manifest, Lock: front.Lock}); err == nil {
 		t.Error("annulation ignorée")
+	}
+	if !<-seen {
+		t.Error("sandbox jamais vue : l'annulation ne prouve rien")
 	}
 	if out, _ := r.runner.output("list", "--quiet"); strings.TrimSpace(out) != "" {
 		t.Error("sandbox restante", out)
