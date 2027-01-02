@@ -38,10 +38,11 @@ connections:
   "${c.name}":
     id: ${c.id}
     kind: git
+    provider: ${c.type}
     host: "${new URL(c.base_url).host}"
-    projects: [groupe/projet]
+    projects: [${c.type === 'github' ? 'compte' : 'groupe'}/projet]
 credentials:
-  "${c.name}": /run/secrets/gitlab_read_token`;
+  "${c.name}": /run/secrets/${c.type}_read_token`;
 async function copy(c: Connection): Promise<void> {
   await navigator.clipboard.writeText(snippet(c));
   quasar.notify({ message: t('connections.copied'), color: 'positive' });
@@ -50,11 +51,13 @@ async function copy(c: Connection): Promise<void> {
 const dialog = ref(false);
 const busy = ref(false);
 const formError = ref<unknown>(null);
-const form = reactive({ name: '', base_url: 'https://', pool_id: '' });
+const form = reactive({ name: '', type: 'gitlab' as Connection['type'], base_url: 'https://', pool_id: '' });
+const types = [{ value: 'gitlab', label: 'GitLab' }, { value: 'github', label: 'GitHub' }];
+const chooseType = (type: Connection['type']): void => { form.base_url = type === 'github' ? 'https://github.com' : 'https://'; };
 const poolOptions = computed(() => pools.value.filter((p) => ['connection.verify', 'repository.scan'].every((type) => (p.allowed_job_types as string[]).includes(type))).map((p) => ({ value: p.id, label: p.name })));
 let key = '';
 function open(): void {
-  Object.assign(form, { name: '', base_url: 'https://', pool_id: poolOptions.value[0]?.value ?? '' });
+  Object.assign(form, { name: '', type: 'gitlab', base_url: 'https://', pool_id: poolOptions.value[0]?.value ?? '' });
   key = newIdempotencyKey();
   formError.value = null;
   dialog.value = true;
@@ -63,7 +66,7 @@ async function create(): Promise<void> {
   busy.value = true;
   formError.value = null;
   try {
-    await api.createConnection(props.org, { ...form, base_url: form.base_url.trim().replace(/\/$/, ''), type: 'gitlab' }, key);
+    await api.createConnection(props.org, { ...form, base_url: form.base_url.trim().replace(/\/$/, '') }, key);
     dialog.value = false;
     await load();
   } catch (e) {
@@ -94,7 +97,7 @@ async function verify(c: Connection): Promise<void> {
         <dt>{{ t('connections.agentsReady') }}</dt><dd>{{ c.agents_ready }}</dd>
         <dt>{{ t('connections.lastVerified') }}</dt><dd>{{ dateTime(c.last_verified_at) }}</dd>
         <template v-if="c.verification">
-          <dt>{{ t('connections.provider') }}</dt><dd class="mono">{{ c.verification.provider_version ?? t('common.none') }}</dd>
+          <template v-if="c.verification.provider_version"><dt>{{ t('connections.provider') }}</dt><dd class="mono">{{ c.verification.provider_version }}</dd></template>
           <dt>{{ t('connections.token') }}</dt><dd><StatusChip :status="c.verification.token.write_access === 'none' ? 'verified' : c.verification.token.write_access === 'present' ? 'error' : 'unknown'" :label="t(`writeAccess.${c.verification.token.write_access}`)" /></dd>
           <dt>{{ t('connections.expires') }}</dt><dd>{{ c.verification.token.expires_at ?? t('connections.noExpiry') }}</dd>
           <dt>{{ t('connections.projects') }}</dt><dd><div v-for="p in c.verification.projects" :key="p.project_key" class="mono">{{ p.path }}</div><template v-if="c.verification.projects.length === 0">{{ t('common.none') }}</template></dd>
@@ -105,7 +108,7 @@ async function verify(c: Connection): Promise<void> {
       <p v-if="c.agents_ready === 0" class="q-mt-md">{{ t('connections.noAgent') }}</p>
     </q-card-section>
     <q-expansion-item v-if="session.can('manageInfrastructure')" :label="t('connections.setup')" :default-opened="c.status === 'unverified' && c.agents_ready === 0">
-      <q-card-section><p>{{ t('connections.setupHelp') }} {{ t('connections.noSecret') }}</p><pre class="mono config" data-testid="agent-config">{{ snippet(c) }}</pre><q-btn flat no-caps :label="t('agents.copy')" @click="copy(c)" /></q-card-section>
+      <q-card-section><p>{{ t('connections.setupHelp') }} {{ t('connections.noSecret') }}</p><p>{{ t(`connections.tokenHelp.${c.type}`) }}</p><pre class="mono config" data-testid="agent-config">{{ snippet(c) }}</pre><q-btn flat no-caps :label="t('agents.copy')" @click="copy(c)" /></q-card-section>
     </q-expansion-item>
   </q-card>
 
@@ -117,6 +120,7 @@ async function verify(c: Connection): Promise<void> {
           <ErrorBanner :error="formError" />
           <p>{{ t('connections.noSecret') }}</p>
           <q-input v-model="form.name" outlined maxlength="63" :label="t('common.name')" :hint="t('applications.slugHint')" :rules="[(v: string) => /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(v) || t('applications.slugHint')]" />
+          <q-select v-model="form.type" outlined emit-value map-options :label="t('connections.type')" :options="types" @update:model-value="chooseType" />
           <q-input v-model="form.base_url" outlined maxlength="255" :label="t('connections.url')" :hint="t('connections.urlHint')" :rules="[(v: string) => /^https:\/\/[a-z0-9.-]+(:\d+)?\/?$/.test(v.trim()) || t('connections.urlHint')]" />
           <q-select v-model="form.pool_id" outlined emit-value map-options :label="t('connections.pool')" :options="poolOptions" />
         </q-card-section>

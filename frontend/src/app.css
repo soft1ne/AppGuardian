@@ -16,3 +16,6 @@ body { background: #f4f6f7; color: #1b2529; }
 .page .q-markup-table td { white-space: normal; }
 .config { background: #f4f6f7; padding: 12px; margin: 0; overflow-x: auto; white-space: pre; }
 main a:not(.q-btn):not(.q-item) { color: var(--q-primary); }
+.count { display: block; height: 100%; padding: 12px 16px; background: #fff; border: 1px solid #0000001f; border-radius: 4px; text-decoration: none; }
+.count span { display: block; font-size: 1.75rem; line-height: 2.25rem; font-weight: 600; color: #1b2529; }
+.page .headline { white-space: normal !important; }

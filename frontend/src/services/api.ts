@@ -18,6 +18,18 @@ export type ScanDetail = Schemas['ScanDetail'];
 export type Component = Schemas['Component'];
 export type Finding = Schemas['Finding'];
 export type Observation = Schemas['Observation'];
+export type MaintenancePlan = Schemas['MaintenancePlan'];
+export type MaintenanceAction = Schemas['MaintenanceAction'];
+export type MaintenanceActionDetail = Schemas['MaintenanceActionDetail'];
+export type Evaluation = Schemas['Evaluation'];
+export type Deployment = Schemas['Deployment'];
+export type DeployedSubject = Schemas['DeployedSubject'];
+export type EnvironmentExposure = Schemas['EnvironmentExposure'];
+export type EvidenceImport = Schemas['EvidenceImport'];
+export type MachineToken = Schemas['MachineToken'];
+export type Notification = Schemas['Notification'];
+export type NotificationPreference = Schemas['NotificationPreference'];
+export type Watch = Schemas['Watch'];
 export type EnrollmentToken = Schemas['EnrollmentToken'];
 export type Identity = { user: { id: string; email: string }; organizations: Organization[] };
 export type Page<T> = { data: T[]; meta: { next_cursor: string | null } };
@@ -78,10 +90,12 @@ export const api = {
   application: (org: string, id: string) => data<Application>(request('GET', `/orgs/${org}/applications/${id}`)),
   createApplication: (org: string, body: Pick<Application, 'slug' | 'name' | 'criticality' | 'exposure'>, key: string) => data<Application>(request('POST', `/orgs/${org}/applications`, body, idempotent(key))),
   environments: (org: string, id: string) => request<Page<Environment>>('GET', `/orgs/${org}/applications/${id}/environments?limit=100`),
+  createEnvironment: (org: string, app: string, body: Pick<Environment, 'slug' | 'kind' | 'zone_id'>, key: string) => data<Environment>(request('POST', `/orgs/${org}/applications/${app}/environments`, body, idempotent(key))),
   zones: (org: string) => request<Page<Zone>>('GET', `/orgs/${org}/zones?limit=100`),
   createZone: (org: string, body: Pick<Zone, 'name' | 'network_mode'>, key: string) => data<Zone>(request('POST', `/orgs/${org}/zones`, body, idempotent(key))),
   pools: (org: string) => request<Page<Pool>>('GET', `/orgs/${org}/pools?limit=100`),
   createPool: (org: string, body: Pick<Pool, 'zone_id' | 'name' | 'allowed_job_types'>, key: string) => data<Pool>(request('POST', `/orgs/${org}/pools`, body, idempotent(key))),
+  updatePool: (org: string, id: string, allowed: Pool['allowed_job_types']) => data<Pool>(request('PATCH', `/orgs/${org}/pools/${id}`, { allowed_job_types: allowed })),
   enrollmentToken: (org: string, pool: string) => data<EnrollmentToken>(request('POST', `/orgs/${org}/pools/${pool}/enrollment-tokens`, {})),
   agents: (org: string, cursor?: string | null) => request<Page<Agent>>('GET', `/orgs/${org}/agents${query({ cursor })}`),
   revokeAgent: (org: string, id: string, reason: string) => request<undefined>('POST', `/orgs/${org}/agents/${id}/revoke`, { reason }),
@@ -99,6 +113,20 @@ export const api = {
   findings: (org: string, p: Record<string, string | null | undefined> = {}) => request<Page<Finding>>('GET', `/orgs/${org}/findings${query(p)}`),
   finding: (org: string, id: string) => data<Finding>(request('GET', `/orgs/${org}/findings/${id}`)),
   observations: (org: string, id: string, cursor?: string | null) => request<Page<Observation>>('GET', `/orgs/${org}/findings/${id}/observations${query({ cursor })}`),
+  plan: (org: string, app: string) => data<MaintenancePlan>(request('GET', `/orgs/${org}/applications/${app}/maintenance`)),
+  action: (org: string, id: string) => data<MaintenanceActionDetail>(request('GET', `/orgs/${org}/maintenance-actions/${id}`)),
+  deployments: (org: string, app: string, cursor?: string | null) => request<Page<Deployment>>('GET', `/orgs/${org}/applications/${app}/deployments${query({ cursor, limit: '10' })}`),
+  declareDeployment: (org: string, app: string, body: { environment_id: string; version?: string; resources: DeployedSubject[] }, key: string) => data<Deployment>(request('POST', `/orgs/${org}/applications/${app}/deployments`, body, idempotent(key))),
+  exposures: (org: string, app: string, p: Record<string, string | null | undefined> = {}) => request<Page<EnvironmentExposure>>('GET', `/orgs/${org}/applications/${app}/exposures${query(p)}`),
+  imports: (org: string, app: string, cursor?: string | null) => request<Page<EvidenceImport>>('GET', `/orgs/${org}/applications/${app}/imports${query({ cursor, limit: '10' })}`),
+  machineTokens: (org: string, cursor?: string | null) => request<Page<MachineToken>>('GET', `/orgs/${org}/machine-tokens${query({ cursor })}`),
+  createMachineToken: (org: string, body: Pick<MachineToken, 'name' | 'application_id' | 'pool_id' | 'abilities'> & { expires_in_days: number }, key: string) => data<MachineToken>(request('POST', `/orgs/${org}/machine-tokens`, body, idempotent(key))),
+  revokeMachineToken: (org: string, id: string, reason: string) => request<undefined>('POST', `/orgs/${org}/machine-tokens/${id}/revoke`, { reason }),
+  notifications: (org: string, p: Record<string, string | null | undefined> = {}) => request<Page<Notification>>('GET', `/orgs/${org}/notifications${query(p)}`),
+  acknowledge: (org: string, id: string) => data<Notification>(request('POST', `/orgs/${org}/notifications/${id}/acknowledge`, {})),
+  preference: (org: string) => data<NotificationPreference>(request('GET', `/orgs/${org}/notification-preference`)),
+  setPreference: (org: string, body: Pick<NotificationPreference, 'email_enabled' | 'minimum_severity'>) => data<NotificationPreference>(request('PUT', `/orgs/${org}/notification-preference`, body)),
+  watch: (org: string) => data<Watch>(request('GET', `/orgs/${org}/watch`)),
   artifactUrl: (org: string, id: string) => `/api/v1/orgs/${org}/artifacts/${id}/download`,
   cancelJob: (org: string, id: string, reason: string) => data<Job>(request('POST', `/orgs/${org}/jobs/${id}/cancel`, { reason })),
 };

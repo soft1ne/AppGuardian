@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import ApplicationTabs from '../components/ApplicationTabs.vue';
 import AssessmentState from '../components/AssessmentState.vue';
 import ComponentList from '../components/ComponentList.vue';
 import ErrorBanner from '../components/ErrorBanner.vue';
@@ -87,6 +88,7 @@ async function link(): Promise<void> {
   <ErrorBanner :error="error" :retry="load" />
   <template v-if="application">
     <h1>{{ application.name }} <span v-if="application.archived_at" class="text-grey-8 text-body1">({{ t('applications.archived') }})</span></h1>
+    <ApplicationTabs :id="id" :org="org" />
     <dl class="facts">
       <dt>{{ t('common.slug') }}</dt><dd class="mono">{{ application.slug }}</dd>
       <dt>{{ t('applications.criticality') }}</dt><dd>{{ t(`criticality.${application.criticality}`) }}</dd>
@@ -96,7 +98,7 @@ async function link(): Promise<void> {
     <!-- Source, build et runtime restent séparés (invariant 10) ; la conformité est une question à part. -->
     <div class="row q-col-gutter-md">
       <div class="col-12 col-sm-6 col-md-3"><q-card flat bordered data-testid="scope-source"><q-card-section><strong>{{ t('applications.source') }}</strong><div><AssessmentState :value="application.source" help /></div></q-card-section></q-card></div>
-      <div v-for="scope in (['build', 'runtime'] as const)" :key="scope" class="col-12 col-sm-6 col-md-3"><q-card flat bordered :data-testid="`scope-${scope}`"><q-card-section><strong>{{ t(`applications.${scope}`) }}</strong><div><StatusChip :status="application[scope]" :label="t('applications.notObserved')" /></div></q-card-section></q-card></div>
+      <div v-for="scope in (['build', 'runtime'] as const)" :key="scope" class="col-12 col-sm-6 col-md-3"><q-card flat bordered :data-testid="`scope-${scope}`"><q-card-section><strong>{{ t(`applications.${scope}`) }}</strong><div><StatusChip :status="application[scope]" :label="t(`evidenceState.${application[scope]}`)" /></div></q-card-section></q-card></div>
       <div class="col-12 col-sm-6 col-md-3"><q-card flat bordered data-testid="compliance"><q-card-section><strong>{{ t('applications.compliance') }}</strong><div><StatusChip :status="application.compliance" :label="t(`compliance.${application.compliance}`)" /></div></q-card-section></q-card></div>
     </div>
 

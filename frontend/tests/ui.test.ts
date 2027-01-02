@@ -18,6 +18,9 @@ import { toneOf } from '../src/services/format';
 import { usePolling } from '../src/services/poll';
 import { useSession } from '../src/stores/session';
 
+// jsdom ne mesure rien : Quasar demande cet observateur pour ses onglets.
+vi.stubGlobal('ResizeObserver', class { observe(): void {} unobserve(): void {} disconnect(): void {} });
+
 const ORG = '01800000-0000-7000-8000-000000000001';
 const ID = '01800000-0000-7000-8000-000000000002';
 const T = '2027-01-01T10:00:00Z';
@@ -231,6 +234,17 @@ describe('connexions', () => {
     expect(config).toContain('host: "gitlab.synthetic.test"');
     expect(w.find('input[type=password]').exists()).toBe(false);
     expect(w.text()).toContain('Aucun agent en ligne');
+    w.unmount();
+  });
+  it('propose GitHub avec un jeton à droits fins, ou aucun pour un dépôt public', async () => {
+    signIn('owner');
+    serve({ '/connections': [{ ...connection, name: 'gh', type: 'github', base_url: 'https://github.com' }], '/pools': [] });
+    const w = await render(Connections, { org: ORG });
+    const config = w.get('[data-testid=agent-config]').text();
+    expect(config).toContain('provider: github');
+    expect(config).toContain('host: "github.com"');
+    expect(w.text()).toContain('Contents : Read-only');
+    expect(w.text()).toContain('aucun jeton n\'est nécessaire');
     w.unmount();
   });
   it('signale un jeton capable d’écrire', async () => {
