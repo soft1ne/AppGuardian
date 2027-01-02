@@ -15,7 +15,7 @@ Pour une installation créée avant le 2 janvier 2027. Une installation neuve n'
 
 Sans l'étape 2, `make up` s'arrête avec un message au lieu de créer une base vide. Un `docker compose up` lancé à la main n'a pas ce garde-fou.
 
-Vos variables `GUARDIAN_*`, `deploy/secrets/` et vos scripts de sauvegarde continuent de fonctionner. Chaque personne se reconnecte une fois.
+Si vous utilisez l'envoi d'e-mails, renommez `GUARDIAN_MAIL_FROM` et `GUARDIAN_MAIL_NETWORK` en `PERENIQ_MAIL_FROM` et `PERENIQ_MAIL_NETWORK` ; un message l'exige sinon. Vos autres variables `GUARDIAN_*`, `deploy/secrets/` et vos scripts de sauvegarde continuent de fonctionner. Chaque personne se reconnecte une fois.
 
 ## Agents et publicateur, après le serveur
 

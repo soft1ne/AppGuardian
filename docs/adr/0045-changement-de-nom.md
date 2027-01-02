@@ -22,7 +22,7 @@ Le produit s'appelle **Pereniq**. Dans le code et l'exploitation, `AppGuardian`,
 | Élément | Comportement |
 |---|---|
 | Branches `appguardian/…` | Jamais créées, toujours reconnues : une proposition ouverte avant est suivie, pas dupliquée. Toujours refusées comme branche cible |
-| Variables `GUARDIAN_*` | Utilisées si `PERENIQ_*` est absente |
+| Variables `GUARDIAN_*` | Utilisées si `PERENIQ_*` est absente. Exception : `PERENIQ_MAIL_FROM` et `PERENIQ_MAIL_NETWORK` sont à renommer, car certaines versions de Docker Compose refusent un alias sur une variable obligatoire ; le démarrage s'arrête avec un message |
 | Commandes `artisan guardian:…` | Exécutent `pereniq:…`, avec un avertissement |
 | Chemins `/etc/guardian`, `/var/lib/guardian`, `/var/lib/guardian-agent`, `/run/guardian-…` dans les conteneurs | Liens vers les nouveaux |
 | Volumes Docker `guardian_*` | `make up` refuse de démarrer une base vide à côté ; voir `docs/runbooks/changement-de-nom.md` |
