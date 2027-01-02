@@ -2082,8 +2082,11 @@ export interface components {
                 /** @description Vrai si une publication a été interrompue et que l'hôte Git n'a pas encore été relu. */
                 uncertain: boolean;
             };
-            /** @enum {string} */
-            deployment: "not_merged" | "waiting" | "observed" | "unknown";
+            /**
+             * @description declared : production annoncée par une personne ou la CI. AppGuardian ne l'observe pas.
+             * @enum {string}
+             */
+            deployment: "not_merged" | "waiting" | "declared" | "unknown";
             history: {
                 revision: number;
                 verdict: string | null;

@@ -11,7 +11,7 @@ stateDiagram-v2
   approved --> publishing
   publishing --> published: demande observée
   published --> merged: fusion observée
-  merged --> deployed: version vue en production
+  merged --> deployed: version déclarée en production
   preparing --> blocked
   verifying --> blocked
   verified --> stale: la base a bougé

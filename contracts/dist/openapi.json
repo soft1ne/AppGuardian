@@ -8391,9 +8391,10 @@
       "enum": [
        "not_merged",
        "waiting",
-       "observed",
+       "declared",
        "unknown"
-      ]
+      ],
+      "description": "declared : production annoncée par une personne ou la CI. AppGuardian ne l'observe pas."
      },
      "history": {
       "type": "array",

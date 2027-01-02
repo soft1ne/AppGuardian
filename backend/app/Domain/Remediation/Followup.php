@@ -54,7 +54,7 @@ final class Followup
     {
         $count = 0;
         foreach (DB::select("SELECT r.* FROM remediations r JOIN applications a ON a.organization_id = r.organization_id AND a.id = r.application_id AND a.archived_at IS NULL WHERE r.status = 'merged' ORDER BY r.updated_at LIMIT 100 FOR UPDATE OF r SKIP LOCKED") as $r) {
-            if ($this->state($r) === 'observed') {
+            if ($this->state($r) === 'declared') {
                 DB::update("UPDATE remediations SET status = 'deployed', updated_at = clock_timestamp() WHERE id = ?", [$r->id]);
                 $this->audit->system('remediations.deployed', 'remediation', $r->id);
                 $count++;
@@ -65,10 +65,10 @@ final class Followup
     }
 
     /**
-     * « observed » : une version mise en production après la fusion contient la version corrigée, et aucune version en production n'en contient une ancienne.
+     * « declared » : une version déclarée en production, par une personne ou la CI, après la fusion contient la version corrigée, et aucune version en production n'en contient une ancienne.
      * Un contenu de production inconnu ne permet pas de conclure.
      *
-     * @return 'not_merged'|'waiting'|'observed'|'unknown'
+     * @return 'not_merged'|'waiting'|'declared'|'unknown'
      */
     public function state(object $r): string
     {
@@ -76,7 +76,7 @@ final class Followup
             return 'not_merged';
         }
         if ($r->status === 'deployed') {
-            return 'observed';
+            return 'declared';
         }
         $services = [];
         foreach ($this->inService->of($r->application_id) as $place) {
@@ -96,6 +96,6 @@ final class Followup
             $proven = $proven || ($versions !== [] && new \DateTimeImmutable($s['deployed_at']) >= new \DateTimeImmutable($r->merged_at));
         }
 
-        return $proven ? 'observed' : 'waiting';
+        return $proven ? 'declared' : 'waiting';
     }
 }

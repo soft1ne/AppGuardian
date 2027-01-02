@@ -67,7 +67,7 @@ describe('correction', () => {
   });
   it.each(['preparing', 'verifying', 'verified', 'approved', 'publishing', 'published', 'merged', 'deployed', 'blocked', 'rejected', 'stale', 'closed', 'cancelled'] as const)('ne cache jamais le risque de régression : %s', async (status) => {
     const w = await show({ status, approval });
-    expect(w.get('[data-testid=regression]').text()).toMatch(/non évalué.*Testez-la/);
+    expect(w.get('[data-testid=regression]').text()).toMatch(status === 'deployed' ? /non évalué.*n'a pas lancé votre application.*Vérifiez/ : /non évalué.*n'a pas lancé votre application.*Testez-la/);
     const functional = w.get('[data-check=functional]');
     expect(functional.text()).toContain('Non vérifié');
     expect(functional.find('.text-positive').exists()).toBe(false);

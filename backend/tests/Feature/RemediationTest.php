@@ -80,7 +80,7 @@ final class RemediationTest extends TestCase
         $this->ingest($t);
         $this->attest($ci, 'prod', [['component' => 'api', 'commit' => str_pad('e', 40, '0')]]);
         $this->followup();
-        self::assertSame(['deployed', 'observed'], array_values(array_intersect_key($this->remediation($t, $m['id']), ['status' => 0, 'deployment' => 0])));
+        self::assertSame(['deployed', 'declared'], array_values(array_intersect_key($this->remediation($t, $m['id']), ['status' => 0, 'deployment' => 0])));
         self::assertSame(['not_evaluated'], array_unique(array_column([$this->remediation($t, $m['id'])], 'regression_risk')));
         $audit = array_column(World::root()->select("SELECT action FROM audit_logs WHERE resource_type = 'remediation' ORDER BY occurred_at, id"), 'action');
         foreach (['prepared', 'verifying', 'judged', 'verified', 'approved', 'publish_requested', 'publish_finished', 'published', 'merged', 'deployed'] as $step) {

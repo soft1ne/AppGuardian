@@ -1,7 +1,7 @@
 // Démonstration de M2 : corrections npm et Composer, de la préparation à la mise en ligne constatée. Lancer par scripts/demo-scan.sh remediation.
 // Réels en plus du banc (lab.mjs) : npm et Composer sous gVisor, relais, documents des registres servis par un miroir interne, publicateur séparé.
 // L'hôte Git est l'API simulée (gitlab.mjs), ou un vrai GitLab si GUARDIAN_DEMO_GITLAB est fourni. Simulée : la mise en production, annoncée par une personne.
-import { spawn, spawnSync } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { a11y } from './a11y.mjs';
 import { agentLogs, artisan, boot, call, compose, configure, configurePublisher, demo, enroll, exec, gitHost, gitPort, gitToken, gitlab, launcherOutput, ok, open, origin, password, problems, project, root, run, shot, sql, start, until, work, writeToken } from './lab.mjs';
@@ -218,8 +218,16 @@ async function demonstration() {
   ok(seen.refs['refs/heads/main'] === v1 && Object.keys(seen.refs).length === 2, `branche principale intacte ; une seule branche créée (${JSON.stringify(seen.refs)})`);
   ok((await gitlab.changed('42', v1, request.sha)).sort().join() === [...ready.files].sort().join(), 'le contenu publié est exactement celui qui a été approuvé');
   ok(/Non vérifié.*régression n'est pas évalué/s.test(request.description), 'la demande dit elle-même que le fonctionnement n\'est pas testé');
-  const pushed = spawnSync('git', ['-C', clone, '-c', `http.sslCAInfo=${gitlab.ca}`, '-c', `http.curloptResolve=${gitHost}:${gitPort}:${hostAddress()}`, 'push', `https://oauth2:${writeToken}@${gitHost}:${gitPort}/${gitlab.path('42')}.git`, '+HEAD:refs/heads/main'], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: '/nonexistent', GIT_TERMINAL_PROMPT: '0', no_proxy: '*' } });
-  ok(pushed.status !== 0 && (await host()).refs['refs/heads/main'] === v1, 'même avec le jeton du publicateur, l\'hôte refuse d\'écrire sur la branche principale protégée');
+  // Un vrai commit au-dessus de main, en poussée normale puis forcée : le refus doit venir de l'hôte, pas d'une panne.
+  const remote = `https://oauth2:${writeToken}@${gitHost}:${gitPort}/${gitlab.path('42')}.git`;
+  const git = (...args) => new Promise((done) => { // jamais spawnSync : l'hôte simulé tourne dans ce processus
+    execFile('git', ['-C', clone, '-c', `http.sslCAInfo=${gitlab.ca}`, '-c', `http.curloptResolve=${gitHost}:${gitPort}:${hostAddress()}`, '-c', 'user.name=SYNTHETIC', '-c', 'user.email=synthetic@example.invalid', ...args], { encoding: 'utf8', timeout: 60_000, env: { PATH: process.env.PATH, HOME: '/nonexistent', GIT_TERMINAL_PROMPT: '0', no_proxy: '*' } }, (error, out, err) => done({ failed: error !== null, out: out.trim(), err: err.replaceAll(writeToken, '***') }));
+  });
+  const fetched = await git('fetch', '-q', remote, 'refs/heads/main');
+  ok(!fetched.failed, `le jeton du publicateur lit bien le dépôt ${fetched.err}`);
+  const commit = (await git('commit-tree', 'FETCH_HEAD^{tree}', '-p', 'FETCH_HEAD', '-m', 'SYNTHETIC')).out;
+  const pushes = [await git('push', remote, `${commit}:refs/heads/main`), await git('push', remote, `+${commit}:refs/heads/main`)];
+  ok(/^[0-9a-f]{40}$/.test(commit) && pushes.every((r) => r.failed && /pre-receive hook declined/.test(r.err)) && (await host()).refs['refs/heads/main'] === v1, `même avec le jeton du publicateur, l'hôte refuse d'écrire sur la branche principale protégée ${pushes.every((r) => /pre-receive hook declined/.test(r.err)) ? '' : pushes.map((r) => r.err).join(' | ')}`);
   await ui.reload();
   await ui.getByTestId('next').getByText('Proposée dans le dépôt').or(ui.getByText('Proposée dans le dépôt')).first().waitFor();
   await ui.getByTestId('expert').getByRole('button').click();
@@ -254,7 +262,7 @@ async function demonstration() {
   // --- 8. Une personne fusionne : « fusionnée » n'est pas « en ligne »
   const v2 = await gitlab.merge('42', request.iid);
   const merged = await reach(first, 'merged');
-  ok(merged.deployment !== 'observed', `fusion par une personne, relue chez l'hôte ; pas encore en ligne (${merged.deployment})`);
+  ok(merged.deployment !== 'declared', `fusion par une personne, relue chez l'hôte ; pas encore en ligne (${merged.deployment})`);
   await ui.goto(view(first));
   await ui.getByTestId('deployment').waitFor();
   await shot(ui, '09-fusionnee-pas-en-ligne');
@@ -277,7 +285,7 @@ async function demonstration() {
   const declared = await post(`/applications/${app}/deployments`, { environment_id: environment.id, resources: [{ component: 'boutique', commit: v2 }] });
   ok(declared.status === 201, `mise en production déclarée ${declared.status === 201 ? '' : JSON.stringify(declared.body)}`);
   const online = await reach(first, 'deployed');
-  ok(online.deployment === 'observed' && (await read(second)).status === 'published', 'version corrigée constatée en production ; l\'autre correction reste seulement proposée');
+  ok(online.deployment === 'declared' && (await read(second)).status === 'published', 'version corrigée déclarée en production ; l\'autre correction reste seulement proposée');
   await ui.goto(view(first));
   await ui.getByText('Terminé. La version corrigée').waitFor();
   await shot(ui, '10-en-ligne');
@@ -289,7 +297,7 @@ async function demonstration() {
   const foreign = [`/orgs/${b.org}/remediations/${first}`, `${base}/remediations/${first}`, `/orgs/${b.org}/remediations/${first}/patch`, `/orgs/${b.org}/resources/${resource}/publication`, `/orgs/${b.org}/applications/${app}/remediations`];
   const answers = await Promise.all(foreign.map((p) => call(beta, 'GET', p)));
   ok(answers.every((r) => r.status === 404 || r.body?.data?.length === 0), 'corrections, correctif et réglages de A : invisibles pour B');
-  const audit = sql("SELECT string_agg(DISTINCT action, ' ') FROM audit_events");
+  const audit = sql("SELECT string_agg(DISTINCT action, ' ') FROM audit_logs");
   ok(['approved', 'published', 'stopped', 'deployed'].every((w) => audit.includes(w)), 'préparation, décisions, publication et arrêt sont au journal d\'audit');
   const dump = compose(['exec', '-T', 'db', 'pg_dump', '-U', 'guardian_bootstrap', 'guardian']).stdout;
   const logs = compose(['logs', '--no-color']).out + agentLogs() + launcherOutput() + serviceLog;

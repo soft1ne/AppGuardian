@@ -97,7 +97,7 @@ async function revise(): Promise<void> {
       </q-card-section>
     </q-card>
 
-    <q-banner class="bg-orange-1 q-mb-md" rounded data-testid="regression"><template #avatar><q-icon name="report_problem" color="warning" aria-hidden="true" /></template><strong>{{ t('correction.regression') }}</strong><div>{{ t('correction.regressionText') }}</div></q-banner>
+    <q-banner class="bg-orange-1 q-mb-md" rounded data-testid="regression"><template #avatar><q-icon name="report_problem" color="warning" aria-hidden="true" /></template><strong>{{ t('correction.regression') }}</strong><div>{{ t(r.status === 'deployed' ? 'correction.regressionOnline' : 'correction.regressionText') }}</div></q-banner>
 
     <h2>{{ t('correction.problem') }}</h2>
     <p>{{ t('correction.problemText', { name: r.package, n: r.provenance.vulnerabilities.length }, r.provenance.vulnerabilities.length) }} {{ t('correction.urgency') }} : <SeverityLabel :severity="r.provenance.severity" />. {{ r.provenance.rules.map(labels.rule).join(' ') }}</p>

@@ -2387,7 +2387,7 @@ components:
             number: {type: [integer, 'null']}
             state: {type: [string, 'null'], enum: [open, merged, closed, null]}
             uncertain: {type: boolean, description: "Vrai si une publication a été interrompue et que l'hôte Git n'a pas encore été relu."}
-        deployment: {type: string, enum: [not_merged, waiting, observed, unknown]}
+        deployment: {type: string, enum: [not_merged, waiting, declared, unknown], description: 'declared : production annoncée par une personne ou la CI. AppGuardian ne l''observe pas.'}
         history: {type: array, items: {type: object, additionalProperties: false, required: [revision, verdict, base_commit, created_at], properties: {revision: {type: integer}, verdict: {type: [string, 'null']}, base_commit: {type: string}, created_at: {$ref: '#/components/schemas/Timestamp'}}}}
         allowed_actions: {type: array, items: {type: string, enum: [approve, reject, publish, revise, cancel, download]}, description: Ce que la personne connectée peut faire maintenant. Le serveur recontrôle tout.}
     RemediationRules:
