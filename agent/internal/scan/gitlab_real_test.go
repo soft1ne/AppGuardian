@@ -22,6 +22,7 @@ import (
 type lab struct {
 	App, Other    int64
 	Path, Version string
+	Many          string // groupe de 120 projets, sur deux pages
 	dir, host, ca string
 }
 
@@ -135,6 +136,15 @@ func TestRealGitLab(t *testing.T) {
 			if r, err := scan(t, "read", app, locator); err != nil || r.Snapshot.ImmutableRef != first.Snapshot.ImmutableRef {
 				t.Errorf("%s : %v %v", locator, r.Snapshot, err)
 			}
+		}
+	})
+	t.Run("découverte sur plusieurs pages, sous-groupes compris", func(t *testing.T) {
+		v, err := verify(t, l.config(t, "group", l.host, launch.socket, l.Many+"/**"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(v.Projects) != 120 || !slices.ContainsFunc(v.Projects, func(p verifiedProject) bool { return p.Path == l.Many+"/sous/profond" }) || len(v.Warnings) != 0 {
+			t.Errorf("%d projets, %v", len(v.Projects), v.Warnings)
 		}
 	})
 	t.Run("jeton trop puissant signalé", func(t *testing.T) {

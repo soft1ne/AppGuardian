@@ -24,7 +24,7 @@ project() { # nom, dossier source → identifiant
     git tag v1.0.0
     # Plus d'une page de branches (20 par défaut dans l'API).
     [ -z "${SUBMODULE:-}" ] || for i in $(seq 1 30); do git branch "lot/$i"; done
-    printf 'machine %s login root password %s\n' "${GITLAB_URL#https://}" "$ROOT" > "$LAB_DIR/netrc"
+    printf 'machine %s login root password %s\n' "$(sed -E 's#https://([^:/]+).*#\1#' <<<"$GITLAB_URL")" "$ROOT" > "$LAB_DIR/netrc" # sans le port
     if [ -n "${SUBMODULE:-}" ]; then
       local lfs=(curl -fsS --noproxy '*' --cacert "$GITLAB_CA" -H 'Accept: application/vnd.git-lfs+json')
       local put; put=$("${lfs[@]}" --netrc-file "$LAB_DIR/netrc" -H 'Content-Type: application/vnd.git-lfs+json' --data "{\"operation\":\"upload\",\"objects\":[{\"oid\":\"$OID\",\"size\":1048576}]}" "$GITLAB_URL/$GPATH/$1.git/info/lfs/objects/batch")
@@ -63,5 +63,12 @@ token invite 10 read_api read_repository | field token > "$LAB_DIR/tokens/guest"
 token ecriture 30 api write_repository | field token > "$LAB_DIR/tokens/write"
 R=$(token revoque 20 read_api read_repository); field token <<<"$R" > "$LAB_DIR/tokens/revoked"
 api DELETE "/projects/$APP/access_tokens/$(field id <<<"$R")" >/dev/null
-printf '{"app":%s,"other":%s,"path":"%s","version":"%s"}\n' "$APP" "$OTHER" "$GPATH" "$(api GET /version | field version)" > "$LAB_DIR/lab.json"
+# Plus d'une page de projets (100 par page), dont un dans un sous-groupe.
+MANY=$(api POST /groups --form-string "name=Nombreux" --form-string "path=nombreux-$RANDOM$RANDOM" --form-string visibility=private)
+MID=$(field id <<<"$MANY"); MPATH=$(field full_path <<<"$MANY")
+SUB=$(api POST /groups --form-string "name=Sous" --form-string "path=sous" --form-string "parent_id=$MID" --form-string visibility=private | field id)
+for i in $(seq 1 119); do api POST /projects --form-string "name=p$i" --form-string "namespace_id=$MID" >/dev/null & [ $((i % 6)) != 0 ] || wait; done; wait
+api POST /projects --form-string "name=profond" --form-string "namespace_id=$SUB" >/dev/null
+api POST "/groups/$MID/access_tokens" --form-string "name=decouverte" --form-string "expires_at=$EXPIRES" --form-string access_level=20 --form-string "scopes[]=read_api" | field token > "$LAB_DIR/tokens/group"
+printf '{"app":%s,"other":%s,"many":"%s","path":"%s","version":"%s"}\n' "$APP" "$OTHER" "$MPATH" "$GPATH" "$(api GET /version | field version)" > "$LAB_DIR/lab.json"
 rm -f "$LAB_DIR/netrc"; cat "$LAB_DIR/lab.json"
