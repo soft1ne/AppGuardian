@@ -71,9 +71,9 @@ Cadre : ADR-029, 033, 034, 039, 043. Résultats, limites, décisions : `docs/rev
 
 À prouver avant M3 : avant/après sur Laravel, archives Composer comprises.
 
-## M2 — Corrections et demandes de modification : terminée, à valider
+## M2 — Corrections et demandes de modification : validée avec réserves le 2 janvier 2027
 
-Cadre : ADR-035, 036, 037, 043. Résultats, limites, décisions : `docs/revues/m2.md`. **M3 ne commence pas sans validation.**
+Cadre : ADR-035, 036, 037, 043. Résultats, limites, décisions : `docs/revues/m2.md`. Réserves et critères de clôture : `docs/reserves.md`.
 
 - [x] T1 Contrats : quatre missions, politique, dérogations, publication
 - [x] T2 Résolveur isolé npm et Composer, relais de registres, délai de prudence
@@ -84,11 +84,11 @@ Cadre : ADR-035, 036, 037, 043. Résultats, limites, décisions : `docs/revues/m
 - [x] T7 Points d'intégration des droits commerciaux (ADR-044), sans licence
 - [x] T8 Démonstration, critères, limites
 
-Reste ouvert, sans bloquer la démonstration :
+Reste ouvert :
 
-- [ ] Qualification sur de vrais dépôts GitHub public et privé : `tests/github/README.md`, attend des accès
-- [ ] Essais avec trois à cinq créateurs : `docs/essais/createurs.md`
-- [ ] Webhooks GitHub (part restante d'AC-12) : l'hôte est relu, aucun appel entrant n'est nécessaire ; à confirmer
+- [ ] R-1 Écriture sur de vrais dépôts GitHub : **obligatoire pour la validation finale du MVP**
+- [ ] R-2 Essais avec trois à cinq créateurs : **avant de figer les interfaces**
+- [ ] R-3 Revue de sécurité indépendante : **avant toute vente en SaaS mutualisé**
 - [ ] Python, après qualification de la résolution et de la comparaison des versions
 - [ ] Projets npm à plusieurs espaces de travail ; registres privés par organisation
 - [ ] Corriger un paquet indirect en mettant à jour son parent
@@ -107,6 +107,10 @@ Cadre : ADR-044, `docs/architecture/licences-impacts.md`. Après M3 et avant la 
 - [ ] L8 Revue juridique : conditions d'audit, grâce, données de renouvellement
 
 Critères : une licence falsifiée, expirée, d'une autre installation ou plus ancienne est refusée ; aucun droit n'est contrôlé seulement dans l'interface ; une licence expirée ne supprime aucune donnée, ne masque aucune faille et ne bloque ni l'export ni l'arrêt d'urgence.
+
+## Après le MVP
+
+- [ ] Webhooks GitHub (part restante d'AC-12), reportés le 2 janvier 2027
 
 ## Phase 4 — Parc et images
 

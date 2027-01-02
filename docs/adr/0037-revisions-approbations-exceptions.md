@@ -1,6 +1,6 @@
 # ADR-037 — États, révisions, approbations et exceptions
 
-Statut : **accepté** pour M2. Les seuils par défaut restent à confirmer à la fin du lot.
+Statut : **accepté** pour M2. Règle de la seconde personne confirmée le 2 janvier 2027.
 
 ```mermaid
 stateDiagram-v2

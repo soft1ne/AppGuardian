@@ -2,7 +2,7 @@
 
 Le simulateur ne prouve rien sur GitHub lui-même. Cette qualification crée une branche et une demande de modification dans des dépôts **jetables**, jamais dans un dépôt utilisé.
 
-**État : écrite, pas encore exécutée pour l'écriture.** Le même essai de publication a réussi sur un vrai GitLab (`tests/gitlab/README.md`). La lecture de dépôts publics GitHub a été qualifiée en M1.
+**État : écrite, pas encore exécutée pour l'écriture. Obligatoire pour la validation finale du MVP (réserve R-1).** Le même essai de publication a réussi sur un vrai GitLab (`tests/gitlab/README.md`). La lecture de dépôts publics GitHub a été qualifiée en M1.
 
 ## Ce qu'il faut préparer
 

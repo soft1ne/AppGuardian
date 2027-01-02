@@ -41,7 +41,7 @@ Statuts : V validé, D retenu, H hypothèse, P à prouver.
 | [034](0034-identite-ci-et-imports.md) | Identité de la CI et provenance des imports | Accepté, réalisé en M1 |
 | [035](0035-resolveur-isole.md) | Résolveur de dépendances isolé | Accepté, réalisé en M2 |
 | [036](0036-publicateur-et-ecriture-git.md) | Publicateur et écriture Git | Accepté, réalisé en M2 |
-| [037](0037-revisions-approbations-exceptions.md) | États, révisions, approbations, exceptions | Accepté ; seuils à confirmer |
+| [037](0037-revisions-approbations-exceptions.md) | États, révisions, approbations, exceptions | Accepté, réalisé en M2 ; règle de la seconde personne confirmée |
 | [039](0039-frontiere-mvp-autonomie.md) | Frontière du MVP et autonomie | Accepté |
 | [040](0040-executeur-de-build-et-de-test.md) | Exécuteur de build et de test | Principes acceptés avec réserves ; aucun code avant M3 |
 | [043](0043-fournisseurs-git.md) | Fournisseurs Git en lecture | Accepté, réalisé en M1 |

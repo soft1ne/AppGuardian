@@ -1,6 +1,6 @@
 # Essais des écrans avec trois à cinq créateurs
 
-Statut : **à mener**. Validé le 2 janvier 2027. Un essai dure environ 45 minutes, avec une personne à la fois.
+Statut : **à mener**. Validé le 2 janvier 2027 ; **obligatoire avant de figer les interfaces** (réserve R-2). Un essai dure environ 45 minutes, avec une personne à la fois.
 
 ## But
 
