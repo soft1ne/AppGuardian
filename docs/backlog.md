@@ -51,16 +51,23 @@ Reste ouvert :
 - [ ] Détacher un dépôt, supprimer une connexion
 - [ ] Paquet Python dont le nom contient un point : présent deux fois dans l'inventaire (trouvé en M0)
 
-## Clôture V1 : terminée, et M0 : en attente de validation
+## Clôture V1 et M0 : validés le 2 janvier 2027
 
 Roadmap validée avec ajustements : `docs/revues/analyse-v2.md`. Critères : `docs/revues/correspondance-criteres.md`. Preuves et décisions : `docs/revues/m0.md`.
-**M1 ne commence qu'après validation du rapport M0.** Les phases 4 à 7 ci-dessous sont réparties dans les lots M ; elles restent ici comme liste de contrôle.
+Les phases 4 à 7 ci-dessous sont réparties dans les lots M ; elles restent ici comme liste de contrôle.
 
-À reprendre en M1 :
+## M1 — Veille et plan de maintenance : en cours
 
-- [ ] Recalcul : deux formes des noms Python ; paquet source obligatoire pour les paquets système, sinon couverture partielle ; emplacement rétabli avec l'écosystème dans la clé
-- [ ] Ports des fournisseurs Git, puis GitHub en lecture avec la même suite de contrat
-- [ ] Conservation étendue aux versions déployées (ADR-029)
+Cadre : ADR-029, 033, 034, 039, 043. **M2 ne commence pas sans validation.**
+
+- [ ] T1 Données et contrats : bundles, jetons machine, imports, déploiements, expositions, fins de support, actions, alertes
+- [ ] T2 Recalcul : lecture d'un artefact d'entrée, conversion isolée, Trivy sur SBOM, matrice de couverture, noms Python
+- [ ] T3 Serveur : import CI, déploiements, expositions, conservation des versions en service
+- [ ] T4 Veille : planification, base plus récente, catalogue signé, alertes uniques, e-mail
+- [ ] T5 Plan de maintenance : priorités explicables, limites, éligibilité à une future correction
+- [ ] T6 Interface pour un créateur, preuves pour un expert
+- [ ] T7 Fournisseurs Git : découverte paginée GitLab, GitHub en lecture, même suite de contrat
+- [ ] T8 Démonstration complète, critères, limites, décisions pour M2
 
 À prouver avant M3 : avant/après sur Laravel, archives Composer comprises.
 

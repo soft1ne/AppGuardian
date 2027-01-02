@@ -33,7 +33,12 @@ Statuts : V validé, D retenu, H hypothèse, P à prouver.
 | [026](0026-lanceur-root-ou-rootless.md) | Lanceur root ou rootless | Accepté : pas de migration |
 | [027](0027-processus-isoles-et-artefacts.md) | Processus isolés et résultats en artefacts | Accepté |
 | [028](0028-inventaire-et-constats.md) | Inventaire, constats et stockage | Accepté pour le code source ; artefact et production : ADR-029 à venir |
-| 029 | Artefacts et versions déployées | À écrire en M1, avant le code |
+| [029](0029-source-artefact-production.md) | Code, artefact et production | Accepté, réalisé en M1 |
 | [030](0030-distributions-et-executions.md) | Attributions et exécutions comptées séparément | Accepté |
 | [031](0031-restauration-et-recuperation.md) | État « restaurée » et récupération d'un propriétaire | Accepté |
 | [032](0032-conservation-configurable.md) | Durées de conservation par organisation | Accepté |
+| [033](0033-catalogues-signes-et-veille.md) | Catalogues signés, veille, fins de support | Accepté, réalisé en M1 |
+| [034](0034-identite-ci-et-imports.md) | Identité de la CI et provenance des imports | Accepté, réalisé en M1 |
+| [039](0039-frontiere-mvp-autonomie.md) | Frontière du MVP et autonomie | Accepté |
+| [040](0040-executeur-de-build-et-de-test.md) | Exécuteur de build et de test | **Soumis, en attente de votre accord** |
+| [043](0043-fournisseurs-git.md) | Fournisseurs Git en lecture | Accepté, réalisé en M1 |
