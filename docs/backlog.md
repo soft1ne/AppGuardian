@@ -71,6 +71,8 @@ Cadre : ADR-029, 033, 034, 039, 043. Résultats, limites, décisions : `docs/rev
 
 À prouver avant M3 : avant/après sur Laravel, archives Composer comprises.
 
+M3 : cadrage proposé dans `docs/revues/m3-cadrage.md`, six décisions à prendre. **Aucun développement avant arbitrage.**
+
 ## M2 — Corrections et demandes de modification : validée avec réserves le 2 janvier 2027
 
 Cadre : ADR-035, 036, 037, 043. Résultats, limites, décisions : `docs/revues/m2.md`. Réserves et critères de clôture : `docs/reserves.md`.
