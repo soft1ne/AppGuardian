@@ -20,7 +20,7 @@ Prérequis : Docker avec Compose, un reverse proxy TLS devant le serveur, un nom
 
 Le serveur écoute en HTTP sur `127.0.0.1:8080` seulement (`GUARDIAN_BIND`). Le reverse proxy doit :
 - terminer TLS 1.2 ou plus, et vérifier le certificat client sur `/api/v1/agents/` si mTLS est exigé ;
-- accepter des réponses de 60 s (attente longue des agents) et des corps de 21 Mio sur les artefacts ;
+- accepter des réponses de 60 s (attente longue des agents) et des corps de 21 Mio sur les artefacts et sur `/api/v1/ci/sboms` ;
 - remplacer `X-Forwarded-For` par l'adresse réelle du client, sans recopier la valeur reçue.
 
 **Déclarer ce proxy est nécessaire.** Sinon tous les clients partagent une seule adresse, et 30 connexions ratées par minute suffisent à
@@ -46,5 +46,6 @@ Les cookies portent `Secure` : la connexion ne fonctionne pas en HTTP hors démo
 | Départ d'un utilisateur | `guardian:disable-user <email>` : ferme ses sessions et révoque ses jetons d'enrôlement. `--undo --new-password` réactive le compte avec un nouveau mot de passe |
 | Quota de stockage | 5 Gio par organisation. `guardian:storage-quota <organisation>` l'affiche, `guardian:storage-quota <organisation> <Mio>` le change. Au-delà, l'analyse échoue avec `STORAGE_QUOTA_EXCEEDED` |
 | Conservation | Inventaires 30 jours, SBOM et preuves 365 jours. `guardian:retention <organisation>` affiche, `--reports=` (7 à 365) et `--evidence=` (90 à 3650) changent, y compris pour les preuves existantes. La SBOM courante de chaque dépôt est toujours gardée |
+| Connaissances, alertes, CI | Voir `maintenance.md` |
 | Nombre d'agents | 16 attentes longues par organisation, 40 au total (`GUARDIAN_POLLS_PER_ORGANIZATION`, `GUARDIAN_POLLS_TOTAL`). Au-delà, les agents interrogent toutes les 5 à 7 s. Rester nettement sous `GUARDIAN_HTTP_MAX_THREADS` (64) |
 | Pooler PostgreSQL | Mode « transaction » incompatible : les attentes utilisent des verrous de session |

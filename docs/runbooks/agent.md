@@ -42,7 +42,7 @@ L'analyse demande un hôte Linux dédié à la zone, avec gVisor. L'agent reste 
    deploy/scripts/export-scanners.sh /opt/guardian-scanners
    ```
 
-3. Placer la base Trivy dans `/var/lib/guardian-trivy/db` (`trivy.db` et `metadata.json`).
+3. Installer la base Trivy dans `/var/lib/guardian-trivy/db` avec un bundle signé (`maintenance.md`), ou y copier `trivy.db` et `metadata.json`.
 4. Compiler le lanceur, puis installer `deploy/sandbox/sandbox.example.yaml` et `deploy/sandbox/guardian-sandbox.service` :
 
    ```bash
@@ -55,9 +55,9 @@ L'analyse demande un hôte Linux dédié à la zone, avec gVisor. L'agent reste 
    guardian-sandbox check --config /etc/guardian/sandbox.yaml
    ```
 
-6. Dans l'interface, page Connexions, déclarer l'adresse de GitLab. Copier le bloc affiché dans `agent.yaml`, y lister les dépôts autorisés, puis ajouter `sandbox.socket`, et `ca_file` si GitLab utilise une AC privée. L'interface ne demande jamais le jeton.
+6. Dans l'interface, page Connexions, déclarer l'adresse de GitLab ou de GitHub (`github.md`). Copier le bloc affiché dans `agent.yaml`, y lister les dépôts autorisés, puis ajouter `sandbox.socket`, et `ca_file` si l'hôte utilise une AC privée. L'interface ne demande jamais le jeton.
 7. Monter le socket et les jetons dans le conteneur (voir `deploy/compose.agent-scan.yaml`), puis redémarrer l'agent.
-8. Choisir « Vérifier » : l'agent contrôle l'accès, les droits et l'expiration du jeton, puis publie la liste des dépôts autorisés.
+8. Choisir « Vérifier » : l'agent contrôle l'accès, les droits et l'expiration du jeton, puis publie la liste des dépôts autorisés, 200 au plus, y compris ceux d'un motif `groupe/**`.
 9. Sur la page d'une application, rattacher un dépôt et lancer l'analyse.
 
 Le jeton GitLab doit être en lecture seule : `read_api` et `read_repository`. Utiliser de préférence un jeton de projet : c'est sa portée, plus que ses droits, qui limite l'accès (sur GitLab 19.6.4, `read_api` seul lit aussi le code). Le fichier doit être lisible par l'utilisateur 10001.

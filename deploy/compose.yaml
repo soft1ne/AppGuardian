@@ -27,6 +27,7 @@ x-environment: &environment
   REDIS_HOST: redis
   REDIS_PASSWORD_FILE: /run/secrets/redis_password
   GUARDIAN_INSTALLATION: ${GUARDIAN_INSTALLATION:-default}
+  GUARDIAN_SCAN_INTERVAL_HOURS: ${GUARDIAN_SCAN_INTERVAL_HOURS:-24}
 
 services:
   db:
