@@ -2,23 +2,23 @@
 # Installation neuve avec les images de PRODUCTION : secrets, rôles, migrations, bootstrap du premier compte.
 set -euo pipefail
 cd "$(dirname "$0")/../.."; set -a; . ./versions.lock; set +a
-dir=$(mktemp -d); export GUARDIAN_SECRETS_DIR=$dir/secrets GUARDIAN_BIND=127.0.0.1:18081 GUARDIAN_INSTALLATION=install-test
-dc() { docker compose -p guardian-install -f deploy/compose.yaml "$@"; }
+dir=$(mktemp -d); export PERENIQ_SECRETS_DIR=$dir/secrets PERENIQ_BIND=127.0.0.1:18081 PERENIQ_INSTALLATION=install-test
+dc() { docker compose -p pereniq-install -f deploy/compose.yaml "$@"; }
 trap 'dc down -v -t 2 >/dev/null 2>&1; rm -rf "$dir"' EXIT
 fail() { echo "ÉCHEC : $1" >&2; dc logs --tail 20 >&2; exit 1; }
-deploy/scripts/init-secrets.sh "$GUARDIAN_SECRETS_DIR" >/dev/null
-before=$(cat "$GUARDIAN_SECRETS_DIR"/* | sha256sum)
-deploy/scripts/init-secrets.sh "$GUARDIAN_SECRETS_DIR"
-[ "$before" = "$(cat "$GUARDIAN_SECRETS_DIR"/* | sha256sum)" ] || fail "secret existant écrasé"
+deploy/scripts/init-secrets.sh "$PERENIQ_SECRETS_DIR" >/dev/null
+before=$(cat "$PERENIQ_SECRETS_DIR"/* | sha256sum)
+deploy/scripts/init-secrets.sh "$PERENIQ_SECRETS_DIR"
+[ "$before" = "$(cat "$PERENIQ_SECRETS_DIR"/* | sha256sum)" ] || fail "secret existant écrasé"
 dc up -d --wait --wait-timeout 120 >/dev/null 2>&1 || fail "démarrage"
 echo "OK pile de production démarrée"
 pw="SYNTHETIC-$(openssl rand -hex 8)"
-boot() { printf '%s\n' admin@install.example siege Siège "$pw" "$pw" | dc exec -T api php artisan guardian:bootstrap-admin 2>&1; }
+boot() { printf '%s\n' admin@install.example siege Siège "$pw" "$pw" | dc exec -T api php artisan pereniq:bootstrap-admin 2>&1; }
 out=$(boot) || fail "bootstrap : $out"
 case $out in *"$pw"*) fail "mot de passe affiché" ;; esac
 boot >/dev/null && fail "second bootstrap accepté"; echo "OK premier compte créé, second refusé"
 dc run --rm migrate >/dev/null 2>&1 || fail "migration non rejouable"; echo "OK migration rejouable"
-dc exec -T api php artisan guardian:dev:ping a b >/dev/null 2>&1 && fail "commande de développement présente"
+dc exec -T api php artisan pereniq:dev:ping a b >/dev/null 2>&1 && fail "commande de développement présente"
 jar=$dir/jar; base=http://127.0.0.1:18081
 curl -fsS -c "$jar" "$base/api/v1/auth/csrf" -o /dev/null
 # Cookies Secure : curl ne les renvoie pas en HTTP, on prouve ici l'attribut puis on les présente explicitement.
@@ -38,6 +38,6 @@ attempt() { # connexion anonyme complète, avec une adresse annoncée par le cli
 seen() { dc logs --no-log-prefix api 2>&1 | grep -c 'login_failed.*203\.0\.113\.9' || true; }
 attempt; [ "$(seen)" = 0 ] || fail "X-Forwarded-For d'un client cru par défaut"
 printf 'set_real_ip_from 0.0.0.0/0; # test uniquement\nreal_ip_header X-Forwarded-For;\n' > "$dir/proxy.conf"; chmod 755 "$dir"; chmod 644 "$dir/proxy.conf"
-GUARDIAN_TRUSTED_PROXY_CONF=$dir/proxy.conf dc up -d --wait web >/dev/null 2>&1 || fail "proxy de confiance"
+PERENIQ_TRUSTED_PROXY_CONF=$dir/proxy.conf dc up -d --wait web >/dev/null 2>&1 || fail "proxy de confiance"
 attempt; [ "$(seen)" = 1 ] || fail "adresse du client perdue derrière le proxy de confiance"
 echo "OK X-Forwarded-For ignoré par défaut, lu derrière un proxy déclaré"

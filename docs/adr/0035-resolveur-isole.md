@@ -16,8 +16,8 @@ L'invariant 6 est donc inchangé en M2 : aucun code client n'est exécuté.
 
 ## Composants
 
-- **Lanceur de résolution** : `guardian-sandbox resolve-serve`, service distinct de celui des scanners (autre socket, autre compte, autre racine). gVisor, racine en lecture seule, aucun secret, mémoire et durée bornées. Sa racine (Node et npm, PHP et Composer) est vérifiée par empreinte au démarrage.
-- **Relais** : `guardian-relay`, sans privilège. Seul à joindre les registres. `GET` seulement, adresses construites par lui, jamais reçues. Registre public ou miroir interne, selon la configuration locale.
+- **Lanceur de résolution** : `pereniq-sandbox resolve-serve`, service distinct de celui des scanners (autre socket, autre compte, autre racine). gVisor, racine en lecture seule, aucun secret, mémoire et durée bornées. Sa racine (Node et npm, PHP et Composer) est vérifiée par empreinte au démarrage.
+- **Relais** : `pereniq-relay`, sans privilège. Seul à joindre les registres. `GET` seulement, adresses construites par lui, jamais reçues. Registre public ou miroir interne, selon la configuration locale.
 - **Agent** : extrait les deux fichiers, contrôle avant et après, produit le correctif. Il ne croit pas le gestionnaire de paquets sur parole.
 
 ## Règles

@@ -34,7 +34,7 @@ final class StorageQuota
     {
         $row = DB::selectOne('SELECT used_bytes, quota_bytes FROM organization_storage WHERE organization_id = ?', [$this->context->id()]);
 
-        return ['used_bytes' => (int) ($row->used_bytes ?? 0), 'quota_bytes' => (int) ($row->quota_bytes ?? config('guardian.storage.default_quota_bytes'))];
+        return ['used_bytes' => (int) ($row->used_bytes ?? 0), 'quota_bytes' => (int) ($row->quota_bytes ?? config('pereniq.storage.default_quota_bytes'))];
     }
 
     /** Une limite inférieure à l'occupation est acceptée : elle bloque les nouveaux envois sans rien effacer. */
@@ -52,7 +52,7 @@ final class StorageQuota
              SELECT ?, ?, COALESCE(sum(size_bytes), 0) FROM artifacts WHERE state <> 'expired'
              HAVING NOT EXISTS (SELECT FROM organization_storage WHERE organization_id = ?)
              ON CONFLICT (organization_id) DO NOTHING",
-            [$this->context->id(), (int) config('guardian.storage.default_quota_bytes'), $this->context->id()],
+            [$this->context->id(), (int) config('pereniq.storage.default_quota_bytes'), $this->context->id()],
         );
     }
 }

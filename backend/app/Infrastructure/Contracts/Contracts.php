@@ -16,9 +16,9 @@ use RuntimeException;
  */
 final class Contracts
 {
-    private const string API = 'https://openapi.appguardian.invalid/openapi.json';
+    private const string API = 'https://openapi.pereniq.invalid/openapi.json';
 
-    private const string SCHEMAS = 'https://schemas.appguardian.invalid/';
+    private const string SCHEMAS = 'https://schemas.pereniq.invalid/';
 
     private ?object $openapi = null;
 

@@ -10,7 +10,7 @@ const work = `${root}/.cache/restore`;
 const origin = 'http://127.0.0.1:18083';
 const password = `SYNTHETIC-${crypto.randomUUID()}`;
 const versions = Object.fromEntries(readFileSync(`${root}/versions.lock`, 'utf8').split('\n').filter((l) => /^[A-Z]/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
-const env = { ...process.env, ...versions, GUARDIAN_BIND: '127.0.0.1:18083', GUARDIAN_URL: origin, GUARDIAN_INSTALLATION: 'restore' };
+const env = { ...process.env, ...versions, PERENIQ_BIND: '127.0.0.1:18083', PERENIQ_URL: origin, PERENIQ_INSTALLATION: 'restore' };
 const started = Date.now();
 let checks = 0;
 const ok = (condition, label) => {
@@ -26,7 +26,7 @@ const exec = (cmd, args, { input, check = true, encoding = 'utf8', extra = {} } 
 // Deux installations distinctes : volumes et mots de passe PostgreSQL différents, même clé applicative.
 const site = (name) => {
   const secrets = `${work}/secrets-${name}`;
-  const compose = (args, options = {}) => exec('docker', ['compose', '-p', `guardian-restore-${name}`, '-f', `${root}/deploy/compose.yaml`, '-f', `${root}/deploy/compose.dev.yaml`, ...args], { ...options, extra: { GUARDIAN_SECRETS_DIR: secrets } });
+  const compose = (args, options = {}) => exec('docker', ['compose', '-p', `pereniq-restore-${name}`, '-f', `${root}/deploy/compose.yaml`, '-f', `${root}/deploy/compose.dev.yaml`, ...args], { ...options, extra: { PERENIQ_SECRETS_DIR: secrets } });
   const psql = (sql, role = 'guardian_bootstrap') => compose(['exec', '-T', 'db', 'psql', '-qtAX', '-v', 'ON_ERROR_STOP=1', '-U', role, '-d', 'guardian'], { input: sql }).stdout.trim();
   const php = (code) => compose(['exec', '-T', 'api', 'php'], { input: `<?php require '/app/vendor/autoload.php'; $a = require '/app/bootstrap/app.php'; $a->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); ${code}` }).stdout.trim();
   return { secrets, compose, psql, php };
@@ -66,14 +66,14 @@ async function main() {
   for (const s of [A, B]) exec(`${root}/deploy/scripts/init-secrets.sh`, [s.secrets]);
   cleanup();
   A.compose(['up', '-d', '--wait', '--wait-timeout', '120']);
-  const seed = A.compose(['run', '--rm', '-T', '-e', `GUARDIAN_DEMO_PASSWORD=${password}`, 'horizon', 'php', 'artisan', 'db:seed', '--class=DemoSeeder', '--force']).stdout;
+  const seed = A.compose(['run', '--rm', '-T', '-e', `PERENIQ_DEMO_PASSWORD=${password}`, 'horizon', 'php', 'artisan', 'db:seed', '--class=DemoSeeder', '--force']).stdout;
   const [, org, pool] = seed.match(/alpha organization=(\S+) pool=(\S+)/);
   const enroll = async (name) => {
     const token = A.php(`echo app(App\\Domain\\Tenancy\\TenantContext::class)->run('${org}', fn () => app(App\\Domain\\Agents\\Enrollment::class)->issueToken('${pool}', 600, null))['token'];`);
     const r = await fetch(`${origin}/api/v1/agents/enroll`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enrollment_token: token, name, protocol_version: 1, version: '1', capabilities: ['diagnostic.ping.v1'] }) });
     return r.json();
   };
-  const ping = () => A.compose(['exec', '-T', 'api', 'php', 'artisan', 'guardian:dev:ping', org, pool]);
+  const ping = () => A.compose(['exec', '-T', 'api', 'php', 'artisan', 'pereniq:dev:ping', org, pool]);
   const [good, stolen] = [await enroll('sain'), await enroll('vole')];
   ping();
   const done = (await machine(good.token, 'jobs/claim', claimBody)).body;
@@ -97,7 +97,7 @@ async function main() {
   const seal = (name, data) => writeFileSync(`${work}/${name}.cms`, exec('openssl', ['cms', '-encrypt', '-binary', '-aes-256-gcm', '-outform', 'DER', '-recip', `${work}/public.pem`], { input: data, encoding: 'buffer' }).stdout);
   const unseal = (name, key = 'prive') => exec('openssl', ['cms', '-decrypt', '-binary', '-inform', 'DER', '-in', `${work}/${name}.cms`, '-inkey', `${work}/${key}.pem`], { encoding: 'buffer', check: false });
   seal('base', A.compose(['exec', '-T', 'db', 'pg_dump', '-Fc', '-U', 'guardian_bootstrap', 'guardian'], { encoding: 'buffer' }).stdout);
-  seal('artefacts', A.compose(['exec', '-T', 'api', 'tar', '-c', '-C', '/var/lib/guardian/artifacts', '.'], { encoding: 'buffer' }).stdout);
+  seal('artefacts', A.compose(['exec', '-T', 'api', 'tar', '-c', '-C', '/var/lib/pereniq/artifacts', '.'], { encoding: 'buffer' }).stdout);
   ok(true, 'sauvegarde chiffrée par clé publique : le serveur ne peut pas relire ses propres sauvegardes');
   exec('openssl', ['genrsa', '-out', `${work}/autre.pem`, '2048']);
   const altered = Buffer.from(readFileSync(`${work}/base.cms`)); altered[altered.length >> 1] ^= 1; writeFileSync(`${work}/altere.cms`, altered);
@@ -106,7 +106,7 @@ async function main() {
   // --- Après la sauvegarde : révocation que la restauration va oublier, puis perte de l'hôte.
   A.php(`app(App\\Domain\\Tenancy\\TenantContext::class)->run('${org}', fn () => app(App\\Domain\\Agents\\Enrollment::class)->revoke('${stolen.agent_id}', 'SYNTHETIC'));`);
   ok((await machine(stolen.token, 'heartbeat', beat)).status === 401, 'agent volé révoqué après la sauvegarde');
-  A.compose(['exec', '-T', 'api', 'php', 'artisan', 'guardian:disable-user', 'viewer@alpha.example']);
+  A.compose(['exec', '-T', 'api', 'php', 'artisan', 'pereniq:disable-user', 'viewer@alpha.example']);
   ok((await login('viewer@alpha.example')).result.status !== 200, 'compte fermé après la sauvegarde');
   A.compose(['down', '-v', '-t', '2']);
 
@@ -118,7 +118,7 @@ async function main() {
   B.compose(['exec', '-T', 'db', 'pg_restore', '--exit-on-error', '--single-transaction', '-U', 'guardian_bootstrap', '-d', 'guardian'], { input: unseal('base').stdout, encoding: 'buffer' });
   ok(fingerprint(B) === expected, 'contenu de toutes les tables identique');
   ok(B.psql(PROTECTION) === protection && protection.includes('memberships_self'), 'propriétaires, droits, RLS, politiques, triggers et fonctions identiques');
-  B.compose(['run', '--rm', '-T', '--no-deps', 'api', 'tar', '-x', '-C', '/var/lib/guardian/artifacts'], { input: unseal('artefacts').stdout, encoding: 'buffer' });
+  B.compose(['run', '--rm', '-T', '--no-deps', 'api', 'tar', '-x', '-C', '/var/lib/pereniq/artifacts'], { input: unseal('artefacts').stdout, encoding: 'buffer' });
   B.compose(['up', '-d', '--wait', '--wait-timeout', '120', 'web']);
   await new Promise((r) => setTimeout(r, 500)); // les connexions vers l'installation A, fermées, quittent le pool de fetch
   ok((await machine(stolen.token, 'heartbeat', beat)).status === 200, 'DANGER démontré : sans neutralisation, l\'agent révoqué redevient valide');
@@ -150,7 +150,7 @@ async function main() {
   ok((await after.call(`/orgs/${beta}/applications`)).status === 404 && (await after.call(`/orgs/${org}/applications`)).body.data.length > 0, 'isolation entre organisations conservée');
   ok(B.psql('SET ROLE guardian_app; SELECT count(*) FROM applications') === '0', 'rôle applicatif sans contexte : aucune ligne');
   const ready = B.psql("SELECT object_key || ' ' || sha256 FROM artifacts WHERE state = 'ready'").split('\n').map((l) => l.split(' '));
-  const sums = ready.map(([key]) => B.compose(['exec', '-T', 'api', 'sha256sum', `/var/lib/guardian/artifacts/${key}`]).stdout.split(' ')[0]);
+  const sums = ready.map(([key]) => B.compose(['exec', '-T', 'api', 'sha256sum', `/var/lib/pereniq/artifacts/${key}`]).stdout.split(' ')[0]);
   ok(ready.length === 1 && ready.every(([, sum], i) => sums[i] === sum) && sums[0] === sha, 'chaque artefact publié existe avec la bonne empreinte');
   const status = () => B.psql(`SELECT status FROM jobs WHERE id = '${running.job_id}'`);
   for (let i = 0; i < 60 && ['leased', 'running'].includes(status()); i++) await new Promise((r) => setTimeout(r, 2000));

@@ -19,8 +19,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
 )
 
 const testToken = "SYNTHETIC-jeton"

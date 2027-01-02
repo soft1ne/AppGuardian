@@ -42,7 +42,7 @@ final class Problem extends RuntimeException
     public function toResponse(): JsonResponse
     {
         $body = [
-            'type' => 'urn:appguardian:problem:'.str_replace('_', '-', strtolower($this->problemCode)),
+            'type' => 'urn:pereniq:problem:'.str_replace('_', '-', strtolower($this->problemCode)),
             'title' => $this->title,
             'status' => $this->status,
             'code' => $this->problemCode,

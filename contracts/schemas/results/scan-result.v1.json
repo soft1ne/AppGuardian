@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/results/scan-result.v1.json",
+  "$id": "https://schemas.pereniq.invalid/results/scan-result.v1.json",
   "title": "ScanResult",
   "description": "Résultat normalisé des analyses. Le serveur recalcule la couverture ; overall_status n'est qu'une déclaration. Une valeur secrète n'a aucun champ où figurer.",
   "type": "object",

@@ -85,14 +85,14 @@ final class PortfolioTest extends TestCase
 
     public function test_bootstrap_admin_works_only_once(): void
     {
-        $this->artisan('guardian:bootstrap-admin')
+        $this->artisan('pereniq:bootstrap-admin')
             ->expectsQuestion('Adresse e-mail du propriétaire', 'Admin@Example.test')
             ->expectsQuestion('Identifiant court de l\'organisation (a-z, 0-9, -)', 'acme')
             ->expectsQuestion('Nom de l\'organisation', 'Acme')
             ->expectsQuestion('Mot de passe (12 caractères minimum)', World::PASSWORD)
             ->expectsQuestion('Confirmation', World::PASSWORD)->assertSuccessful();
         $this->postJson('/api/v1/auth/login', ['email' => 'admin@example.test', 'password' => World::PASSWORD])->assertOk()->assertJsonPath('data.organizations.0.role', 'owner');
-        $this->artisan('guardian:bootstrap-admin')->assertFailed();
+        $this->artisan('pereniq:bootstrap-admin')->assertFailed();
     }
 
     public function test_health_endpoints_reveal_only_a_status(): void
@@ -110,7 +110,7 @@ final class PortfolioTest extends TestCase
 
     public function test_migrate_command_requires_the_migrator_role(): void
     {
-        self::assertSame(1, Artisan::call('guardian:migrate'));
-        self::assertSame(0, $this->asMigrator(fn () => Artisan::call('guardian:migrate')));
+        self::assertSame(1, Artisan::call('pereniq:migrate'));
+        self::assertSame(0, $this->asMigrator(fn () => Artisan::call('pereniq:migrate')));
     }
 }

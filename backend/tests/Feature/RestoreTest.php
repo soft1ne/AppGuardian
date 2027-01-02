@@ -39,7 +39,7 @@ final class RestoreTest extends TestCase
 
     private function recover(string $email, string $slug = 'alpha'): PendingCommand
     {
-        return $this->artisan('guardian:recover-admin', ['email' => $email])
+        return $this->artisan('pereniq:recover-admin', ['email' => $email])
             ->expectsQuestion('Recopiez l\'identifiant de l\'une d\'elles pour confirmer', $slug);
     }
 
@@ -68,14 +68,14 @@ final class RestoreTest extends TestCase
         self::assertSame('pending', World::root()->selectOne('SELECT status FROM jobs')->status);
 
         // Refus tant qu'un propriétaire manque ou qu'un ancien agent est admis, puis sans la confirmation exacte.
-        $this->artisan('guardian:restore-complete')->assertFailed();
+        $this->artisan('pereniq:restore-complete')->assertFailed();
         $this->granted($this->a->owner->email);
-        $this->artisan('guardian:restore-complete')->assertFailed();
+        $this->artisan('pereniq:restore-complete')->assertFailed();
         World::root()->update('UPDATE agent_credentials SET revoked_at = clock_timestamp()');
-        $this->artisan('guardian:restore-complete')->expectsQuestion('Saisissez ROUVRIR pour admettre de nouveau les agents', 'oui')->assertFailed();
-        self::assertSame(1, Artisan::call('guardian:restore-complete', ['--no-interaction' => true]));
+        $this->artisan('pereniq:restore-complete')->expectsQuestion('Saisissez ROUVRIR pour admettre de nouveau les agents', 'oui')->assertFailed();
+        self::assertSame(1, Artisan::call('pereniq:restore-complete', ['--no-interaction' => true]));
         $this->postJson('/api/v1/agents/heartbeat', $beat, $auth)->assertStatus(503);
-        $this->artisan('guardian:restore-complete')->expectsQuestion('Saisissez ROUVRIR pour admettre de nouveau les agents', 'ROUVRIR')->assertSuccessful();
+        $this->artisan('pereniq:restore-complete')->expectsQuestion('Saisissez ROUVRIR pour admettre de nouveau les agents', 'ROUVRIR')->assertSuccessful();
         $this->postJson('/api/v1/agents/heartbeat', $beat, $auth)->assertStatus(401); // ancienne identité : réenrôlement obligatoire
         $fresh = $this->world->agent($this->a, name: 'nouveau');
         $this->postJson('/api/v1/agents/heartbeat', $beat, ['Authorization' => 'Bearer '.$fresh['token']])->assertOk();
@@ -87,7 +87,7 @@ final class RestoreTest extends TestCase
         $this->world->tenant('beta');
         $this->neutralize();
         $this->granted($this->a->owner->email);
-        $this->artisan('guardian:restore-complete')->expectsOutputToContain('beta : 0 propriétaire')->assertFailed();
+        $this->artisan('pereniq:restore-complete')->expectsOutputToContain('beta : 0 propriétaire')->assertFailed();
     }
 
     public function test_a_missing_state_row_is_treated_as_restored(): void
@@ -109,9 +109,9 @@ final class RestoreTest extends TestCase
         $this->neutralize();
         self::assertSame(401, $this->login($owner, World::PASSWORD));
         foreach ([$viewer, $admin, 'inconnu@alpha.example'] as $email) {
-            $this->artisan('guardian:recover-admin', ['email' => $email])->expectsOutputToContain('Aucun propriétaire')->assertFailed();
+            $this->artisan('pereniq:recover-admin', ['email' => $email])->expectsOutputToContain('Aucun propriétaire')->assertFailed();
         }
-        self::assertSame(1, Artisan::call('guardian:recover-admin', ['email' => $owner, '--no-interaction' => true]));
+        self::assertSame(1, Artisan::call('pereniq:recover-admin', ['email' => $owner, '--no-interaction' => true]));
         $this->recover($owner, 'beta')->assertFailed();
         $this->recover($owner)->expectsQuestion('Motif, conservé dans l\'audit', 'x')->assertFailed();
         $this->recover($owner)->expectsQuestion('Motif, conservé dans l\'audit', 'motif valable')

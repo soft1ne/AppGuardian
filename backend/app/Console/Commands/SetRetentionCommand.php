@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 final class SetRetentionCommand extends Command
 {
-    protected $signature = 'guardian:retention {organization : UUID} {--reports= : jours, inventaires détaillés (7 à 365)} {--evidence= : jours, SBOM et preuves (90 à 3650)}';
+    protected $signature = 'pereniq:retention {organization : UUID} {--reports= : jours, inventaires détaillés (7 à 365)} {--evidence= : jours, SBOM et preuves (90 à 3650)}';
 
     protected $description = 'Affiche ou fixe les durées de conservation d\'une organisation';
 

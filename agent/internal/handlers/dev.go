@@ -8,10 +8,10 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
-	"github.com/soft1ne/appguardian/agent/internal/executor"
-	"github.com/soft1ne/appguardian/agent/internal/scan"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/executor"
+	"github.com/soft1ne/pereniq/agent/internal/scan"
 )
 
 // Development distingue le binaire de développement (ADR-020).

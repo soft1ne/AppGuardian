@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/support-catalogue.v1.json",
+  "$id": "https://schemas.pereniq.invalid/support-catalogue.v1.json",
   "title": "SupportCatalogue",
   "description": "Fins de support, dans payload/catalog/eol.json d'un bundle signé. Une date absente signifie « inconnue », jamais « sans fin ».",
   "type": "object",

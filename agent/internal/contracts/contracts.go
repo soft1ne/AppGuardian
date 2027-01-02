@@ -20,7 +20,7 @@ import (
 //go:embed schemas
 var files embed.FS
 
-const base = "https://schemas.appguardian.invalid/"
+const base = "https://schemas.pereniq.invalid/"
 
 // Limits borne les ressources d'une mission.
 type Limits struct {

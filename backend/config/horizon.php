@@ -1,12 +1,12 @@
 <?php
 
 return [
-    'name' => 'AppGuardian',
+    'name' => 'Pereniq',
     // Le tableau de bord Horizon est désactivé (voir AppServiceProvider) : aucune route exposée.
     'domain' => null,
     'path' => 'horizon',
     'use' => 'default',
-    'prefix' => 'ag:'.env('GUARDIAN_INSTALLATION', 'default').':horizon:',
+    'prefix' => 'ag:'.env('PERENIQ_INSTALLATION', 'default').':horizon:',
     'middleware' => ['web'],
     'waits' => ['redis:default' => 60],
     'trim' => ['recent' => 60, 'pending' => 60, 'completed' => 60, 'recent_failed' => 1440, 'failed' => 1440, 'monitored' => 1440],

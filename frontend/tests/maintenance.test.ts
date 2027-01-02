@@ -139,7 +139,7 @@ describe('alertes et accès CI', () => {
     serve({ '/machine-tokens': [{ id: ID, name: 'ci', application_id: ID, application_name: 'Portail', pool_id: ID, abilities: ['sbom.write', 'deployment.write'], token: null, status: 'active', last_used_at: null, expires_at: T, created_at: T }], '/applications': [application], '/pools': [{ id: ID, name: 'pool' }] });
     const w = await render(CiAccess, { org: ORG });
     expect(w.get('[data-testid=tokens]').text()).toContain('Envoyer un inventaire, Annoncer un déploiement');
-    expect(w.get('[data-testid=example]').text()).toContain('$APPGUARDIAN_TOKEN');
+    expect(w.get('[data-testid=example]').text()).toContain('$PERENIQ_TOKEN');
     expect(w.html()).not.toContain('agc_');
   });
 });

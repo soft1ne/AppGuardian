@@ -1,10 +1,10 @@
-# Copier en /etc/guardian/resolver.yaml, root:root 0600. Service distinct du lanceur de scanners (ADR-035).
-socket: /run/guardian-resolver/resolve.sock
+# Copier en /etc/pereniq/resolver.yaml, root:root 0600. Service distinct du lanceur de scanners (ADR-035).
+socket: /run/pereniq-resolver/resolve.sock
 agent_uid: 10001
 runsc: /usr/local/bin/runsc
-runtimes_dir: /opt/guardian-runtimes # extrait par deploy/scripts/export-runtimes.sh, empreinte vérifiée au démarrage
-relay_socket: /run/guardian-relay/relay.sock
-# relay_exception_socket: /run/guardian-relay/exception.sock
-state_dir: /var/lib/guardian-resolver
+runtimes_dir: /opt/pereniq-runtimes # extrait par deploy/scripts/export-runtimes.sh, empreinte vérifiée au démarrage
+relay_socket: /run/pereniq-relay/relay.sock
+# relay_exception_socket: /run/pereniq-relay/exception.sock
+state_dir: /var/lib/pereniq-resolver
 memory_bytes: 2147483648
 timeout: 4m

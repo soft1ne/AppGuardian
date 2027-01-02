@@ -2,7 +2,7 @@
 
 Statut : **accepté** (roadmap validée), avec les précisions du 2 janvier 2027.
 
-| Niveau | AppGuardian… | Lot |
+| Niveau | Pereniq… | Lot |
 |---|---|---|
 | L0 Observer | Inventorie, surveille, alerte | **M1** |
 | L1 Recommander | Dit quoi faire, pourquoi, avec quelle certitude | **M1** |

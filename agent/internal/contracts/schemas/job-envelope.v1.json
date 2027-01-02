@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/job-envelope.v1.json",
+  "$id": "https://schemas.pereniq.invalid/job-envelope.v1.json",
   "title": "JobEnvelope",
   "description": "Mission typée délivrée avec un bail. Aucun champ ne peut porter une commande, un script, une URL de rappel, un chemin absolu ou un secret d'intégration.",
   "type": "object",

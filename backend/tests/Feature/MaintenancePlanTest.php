@@ -34,7 +34,7 @@ final class MaintenancePlanTest extends TestCase
         $bundle = new SignedBundle($sequence, $products);
         file_put_contents($archive = tempnam(sys_get_temp_dir(), 'b'), $bundle->archive());
         file_put_contents($keys = tempnam(sys_get_temp_dir(), 'k'), json_encode(['synthetic-key' => base64_encode($bundle->public)]));
-        self::assertSame(0, $this->asMigrator(fn () => Artisan::call('guardian:bundle:import', ['archive' => $archive, '--keys' => $keys])), Artisan::output());
+        self::assertSame(0, $this->asMigrator(fn () => Artisan::call('pereniq:bundle:import', ['archive' => $archive, '--keys' => $keys])), Artisan::output());
     }
 
     private static function day(int $offset): string

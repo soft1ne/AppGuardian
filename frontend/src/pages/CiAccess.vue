@@ -59,16 +59,16 @@ async function copy(): Promise<void> {
 }
 const origin = window.location.origin;
 // Syft et Trivy relisent l'image par son empreinte : le document dit alors de quelle image il parle.
-const example = `# APPGUARDIAN_TOKEN : variable masquée et protégée. IMAGE, DIGEST (sha256:…) et COMMIT viennent de l'étape de construction.
+const example = `# PERENIQ_TOKEN : variable masquée et protégée. IMAGE, DIGEST (sha256:…) et COMMIT viennent de l'étape de construction.
 syft "registry:$IMAGE@$DIGEST" -o cyclonedx-json@1.6=sbom.json
 curl --fail-with-body --proto '=https' \\
-  -H "Authorization: Bearer $APPGUARDIAN_TOKEN" -H "Content-Type: application/octet-stream" \\
+  -H "Authorization: Bearer $PERENIQ_TOKEN" -H "Content-Type: application/octet-stream" \\
   -H "X-Content-SHA256: $(sha256sum sbom.json | cut -d' ' -f1)" -H "X-Content-Size: $(stat -c %s sbom.json)" \\
   --data-binary @sbom.json "${origin}/api/v1/ci/sboms?image=$IMAGE&digest=$DIGEST&commit=$COMMIT"
 
 # Après une mise en ligne réussie
 curl --fail-with-body --proto '=https' \\
-  -H "Authorization: Bearer $APPGUARDIAN_TOKEN" -H "Content-Type: application/json" -H "Idempotency-Key: $(cat /proc/sys/kernel/random/uuid)" \\
+  -H "Authorization: Bearer $PERENIQ_TOKEN" -H "Content-Type: application/json" -H "Idempotency-Key: $(cat /proc/sys/kernel/random/uuid)" \\
   -d "{\\"environment\\":\\"production\\",\\"resources\\":[{\\"component\\":\\"app\\",\\"image\\":\\"$IMAGE\\",\\"digest\\":\\"$DIGEST\\"}]}" \\
   "${origin}/api/v1/ci/deployments"`;
 </script>

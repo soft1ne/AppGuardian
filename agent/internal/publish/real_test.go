@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/remediate"
-	"github.com/soft1ne/appguardian/agent/internal/source"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/remediate"
+	"github.com/soft1ne/pereniq/agent/internal/source"
 )
 
 // Publication sur un vrai hôte, avec un dépôt jetable qui contient tests/fixtures/correction-npm-composer sur main.

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
 )
 
 func TestStore(t *testing.T) {

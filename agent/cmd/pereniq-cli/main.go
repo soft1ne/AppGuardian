@@ -1,4 +1,4 @@
-// guardian-cli vérifie localement la configuration et les missions, sans contacter le serveur.
+// pereniq-cli vérifie localement la configuration et les missions, sans contacter le serveur.
 package main
 
 import (
@@ -10,19 +10,19 @@ import (
 	"os"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
-	"github.com/soft1ne/appguardian/agent/internal/executor"
-	"github.com/soft1ne/appguardian/agent/internal/handlers"
-	"github.com/soft1ne/appguardian/agent/internal/isolate"
-	"github.com/soft1ne/appguardian/agent/internal/policy"
-	"github.com/soft1ne/appguardian/agent/internal/scan"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/executor"
+	"github.com/soft1ne/pereniq/agent/internal/handlers"
+	"github.com/soft1ne/pereniq/agent/internal/isolate"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/scan"
 )
 
 const usage = `usage :
-  guardian-cli check-config --config FICHIER
-  guardian-cli check-job    --config FICHIER mission.json   (décision locale, sans exécution)
-  guardian-cli run-job      --config FICHIER mission.json   (handlers compilés dans ce binaire uniquement)`
+  pereniq-cli check-config --config FICHIER
+  pereniq-cli check-job    --config FICHIER mission.json   (décision locale, sans exécution)
+  pereniq-cli run-job      --config FICHIER mission.json   (handlers compilés dans ce binaire uniquement)`
 
 func main() {
 	isolate.Main(scan.Roles())
@@ -37,7 +37,7 @@ func run(args []string) error {
 		return errors.New(usage)
 	}
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
-	path := flags.String("config", "/etc/guardian/agent.yaml", "configuration locale")
+	path := flags.String("config", "/etc/pereniq/agent.yaml", "configuration locale")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}

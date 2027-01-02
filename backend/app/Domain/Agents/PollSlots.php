@@ -22,8 +22,8 @@ final class PollSlots
     {
         try {
             if (! $this->take("agent:{$identity->agentId}:", 1)
-                || ! $this->take("org:{$identity->organizationId}:", (int) config('guardian.polling.per_organization'))
-                || ! $this->take('total:', (int) config('guardian.polling.total'))) {
+                || ! $this->take("org:{$identity->organizationId}:", (int) config('pereniq.polling.per_organization'))
+                || ! $this->take('total:', (int) config('pereniq.polling.total'))) {
                 return false;
             }
             $wait();
@@ -37,7 +37,7 @@ final class PollSlots
     private function take(string $prefix, int $places): bool
     {
         return DB::selectOne(
-            "SELECT i FROM generate_series(1, ?::int) i WHERE pg_try_advisory_lock(hashtextextended('guardian-poll:' || ? || i, 0)) LIMIT 1",
+            "SELECT i FROM generate_series(1, ?::int) i WHERE pg_try_advisory_lock(hashtextextended('pereniq-poll:' || ? || i, 0)) LIMIT 1",
             [$places, $prefix],
         ) !== null;
     }

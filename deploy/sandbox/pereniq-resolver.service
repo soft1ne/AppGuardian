@@ -1,16 +1,16 @@
 # Résolveur de dépendances (ADR-035) : npm et Composer sous gVisor, sans script, sans dépôt client, sans autre réseau que le relais. Service distinct des scanners.
 [Unit]
-Description=AppGuardian : résolveur de dépendances sous gVisor
-After=local-fs.target guardian-relay.service
-Requires=guardian-relay.service
+Description=Pereniq : résolveur de dépendances sous gVisor
+After=local-fs.target pereniq-relay.service
+Requires=pereniq-relay.service
 
 [Service]
-ExecStart=/usr/local/bin/guardian-sandbox resolve-serve --config /etc/guardian/resolver.yaml
+ExecStart=/usr/local/bin/pereniq-sandbox resolve-serve --config /etc/pereniq/resolver.yaml
 Restart=on-failure
 RestartSec=10
-RuntimeDirectory=guardian-resolver
+RuntimeDirectory=pereniq-resolver
 RuntimeDirectoryMode=0755
-StateDirectory=guardian-resolver
+StateDirectory=pereniq-resolver
 StateDirectoryMode=0700
 UMask=0077
 # Aucun réseau : ce service ne parle qu'à des sockets Unix.
@@ -18,7 +18,7 @@ PrivateNetwork=true
 RestrictAddressFamilies=AF_UNIX AF_NETLINK
 ProtectHome=true
 ProtectSystem=strict
-ReadWritePaths=/var/lib/guardian-resolver /run/guardian-resolver /sys/fs/cgroup
+ReadWritePaths=/var/lib/pereniq-resolver /run/pereniq-resolver /sys/fs/cgroup
 PrivateTmp=true
 ProtectClock=true
 ProtectKernelLogs=true

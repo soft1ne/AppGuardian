@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/results/remediation.verify.v1.json",
+  "$id": "https://schemas.pereniq.invalid/results/remediation.verify.v1.json",
   "title": "RemediationVerification",
   "description": "Faits relevés sur une correction. Le verdict appartient au serveur. Rien ici ne porte sur le fonctionnement de l'application.",
   "type": "object",

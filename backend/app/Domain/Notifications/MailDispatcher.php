@@ -94,8 +94,8 @@ final class MailDispatcher
         }
         $lines[] = '';
         $lines[] = "Plan de maintenance : {$this->url}/o/{$row->organization_id}/applications/{$row->application_id}";
-        $email = (new Email)->from(Address::create($this->from))->to(new Address($row->email))->subject(mb_substr("[AppGuardian] {$title}", 0, 200))->text(implode("\n", $lines)."\n");
-        $email->getHeaders()->addIdHeader('Message-ID', "{$row->event_id}.{$row->channel_id}@appguardian");
+        $email = (new Email)->from(Address::create($this->from))->to(new Address($row->email))->subject(mb_substr("[Pereniq] {$title}", 0, 200))->text(implode("\n", $lines)."\n");
+        $email->getHeaders()->addIdHeader('Message-ID', "{$row->event_id}.{$row->channel_id}@pereniq");
 
         return $email;
     }

@@ -191,7 +191,7 @@ final class WatchTest extends TestCase
 
         return (new MailDispatcher(app(TenantContext::class), app(TenantDirectory::class), function (Email $e) use (&$sent, $fail): void {
             $fail ? throw new \RuntimeException('SYNTHETIC smtp') : $sent[] = $e;
-        }, 'AppGuardian <guardian@synthetic.test>', 'https://guardian.synthetic.test'))->run();
+        }, 'Pereniq <pereniq@synthetic.test>', 'https://pereniq.synthetic.test'))->run();
     }
 
     public function test_mail_goes_once_to_members_who_asked_and_carries_no_evidence(): void

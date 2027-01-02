@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 final class MigrateCommand extends Command
 {
-    protected $signature = 'guardian:migrate';
+    protected $signature = 'pereniq:migrate';
 
     protected $description = 'Applique les migrations sous verrou advisory, avec le rôle guardian_migrator';
 

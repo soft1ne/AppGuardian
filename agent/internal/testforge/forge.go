@@ -19,7 +19,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/config"
 )
 
 const (

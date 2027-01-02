@@ -87,7 +87,7 @@ func (r runner) output(args ...string) (string, error) {
 func (r runner) run(ctx context.Context, c command, out io.Writer) (err error) {
 	var random [16]byte
 	_, _ = rand.Read(random[:])
-	id := "guardian-" + hex.EncodeToString(random[:])
+	id := "pereniq-" + hex.EncodeToString(random[:])
 	bundle := filepath.Join(r.state, id)
 	if err := os.Mkdir(bundle, 0o700); err != nil {
 		return err
@@ -171,7 +171,7 @@ func (r runner) spec(id string, c command) object {
 		"root":   object{"path": c.rootfs, "readonly": true},
 		"mounts": mounts,
 		"linux": object{
-			"cgroupsPath": "/guardian-sandbox/" + id,
+			"cgroupsPath": "/pereniq-sandbox/" + id,
 			"namespaces":  []object{{"type": "pid"}, {"type": "network"}, {"type": "ipc"}, {"type": "uts"}, {"type": "mount"}},
 			"resources": object{
 				"memory": object{"limit": r.memory, "swap": r.memory},

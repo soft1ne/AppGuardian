@@ -23,4 +23,4 @@ one() {
 }
 export -f one
 printf '%s\n' "$@" | xargs -P3 -I{} bash -c 'one "$1"' _ {}
-cd "$ROOT/agent" && GUARDIAN_QUALIFY=$OUT/r TRIVY=$OUT/tools/trivy go test -count=1 -v -run TestQualification ./internal/scan | grep -v '^=== \|PASS'
+cd "$ROOT/agent" && PERENIQ_QUALIFY=$OUT/r TRIVY=$OUT/tools/trivy go test -count=1 -v -run TestQualification ./internal/scan | grep -v '^=== \|PASS'

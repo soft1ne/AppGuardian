@@ -114,7 +114,7 @@ final class RemediationController
         $this->audit->user('remediations.patch_downloaded', 'remediation', $r->id, ['revision' => (int) $r->revision]);
         $name = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower("{$r->package}-{$r->to_version}")), '-');
 
-        return new Response($content, 200, ['Content-Type' => 'text/x-diff; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"appguardian-{$name}.diff\"", 'X-Content-Type-Options' => 'nosniff', 'X-Content-SHA256' => $artifact->sha256, 'Cache-Control' => 'private, no-store']);
+        return new Response($content, 200, ['Content-Type' => 'text/x-diff; charset=UTF-8', 'Content-Disposition' => "attachment; filename=\"pereniq-{$name}.diff\"", 'X-Content-Type-Options' => 'nosniff', 'X-Content-SHA256' => $artifact->sha256, 'Cache-Control' => 'private, no-store']);
     }
 
     public function policy(): JsonResponse

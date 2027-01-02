@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/jobs/diagnostic.ping.v1.json",
+  "$id": "https://schemas.pereniq.invalid/jobs/diagnostic.ping.v1.json",
   "title": "diagnostic.ping",
   "description": "DÉVELOPPEMENT UNIQUEMENT. Retourne un nonce. Absent des binaires et images de production (ADR-020).",
   "type": "object",

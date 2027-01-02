@@ -23,7 +23,7 @@ La copier hors du serveur, sur un support que le serveur ne peut ni modifier ni 
 ## Préparer la clé (une fois, hors du serveur)
 
 ```bash
-openssl req -x509 -newkey rsa:3072 -days 3650 -subj "/CN=AppGuardian sauvegarde" -keyout sauvegarde-prive.pem -out sauvegarde-public.pem
+openssl req -x509 -newkey rsa:3072 -days 3650 -subj "/CN=Pereniq sauvegarde" -keyout sauvegarde-prive.pem -out sauvegarde-public.pem
 ```
 
 Copier seulement `sauvegarde-public.pem` sur le serveur.
@@ -33,11 +33,11 @@ Copier seulement `sauvegarde-public.pem` sur le serveur.
 `pipefail` est indispensable : sans lui, un `pg_dump` interrompu produirait un fichier chiffré valide mais tronqué.
 
 ```bash
-set -o pipefail; docker compose -p guardian exec -T db pg_dump -Fc -U guardian_bootstrap guardian | openssl cms -encrypt -binary -stream -aes-256-gcm -outform DER -recip sauvegarde-public.pem -out base.cms
+set -o pipefail; docker compose -p pereniq exec -T db pg_dump -Fc -U guardian_bootstrap guardian | openssl cms -encrypt -binary -stream -aes-256-gcm -outform DER -recip sauvegarde-public.pem -out base.cms
 ```
 
 ```bash
-set -o pipefail; docker compose -p guardian exec -T api tar -c -C /var/lib/guardian/artifacts . | openssl cms -encrypt -binary -stream -aes-256-gcm -outform DER -recip sauvegarde-public.pem -out artefacts.cms
+set -o pipefail; docker compose -p pereniq exec -T api tar -c -C /var/lib/pereniq/artifacts . | openssl cms -encrypt -binary -stream -aes-256-gcm -outform DER -recip sauvegarde-public.pem -out artefacts.cms
 ```
 
 Le dump utilise `guardian_bootstrap` : la RLS forcée s'applique aussi au propriétaire des tables, qui ne verrait aucune ligne.
@@ -48,7 +48,7 @@ Le dump utilise `guardian_bootstrap` : la RLS forcée s'applique aussi au propri
 2. Démarrer seulement la base et Valkey :
 
    ```bash
-   docker compose -p guardian up -d --wait db redis
+   docker compose -p pereniq up -d --wait db redis
    ```
 
 3. Déchiffrer **entièrement** dans un fichier et vérifier le code de sortie avant d'utiliser le résultat :
@@ -60,47 +60,47 @@ Le dump utilise `guardian_bootstrap` : la RLS forcée s'applique aussi au propri
 4. Restaurer la base en une transaction :
 
    ```bash
-   docker compose -p guardian exec -T db pg_restore --exit-on-error --single-transaction -U guardian_bootstrap -d guardian < base.dump
+   docker compose -p pereniq exec -T db pg_restore --exit-on-error --single-transaction -U guardian_bootstrap -d guardian < base.dump
    ```
 
 5. **Neutraliser les accès ressuscités, avant de démarrer l'API :**
 
    ```bash
-   docker compose -p guardian exec -T db psql -U guardian_bootstrap -d guardian < deploy/scripts/after-restore.sql
+   docker compose -p pereniq exec -T db psql -U guardian_bootstrap -d guardian < deploy/scripts/after-restore.sql
    ```
 
 6. Déchiffrer `artefacts.cms` de la même façon, puis :
 
    ```bash
-   docker compose -p guardian run --rm -T --no-deps api tar -x -C /var/lib/guardian/artifacts < artefacts.tar
+   docker compose -p pereniq run --rm -T --no-deps api tar -x -C /var/lib/pereniq/artifacts < artefacts.tar
    ```
 
 7. Supprimer les fichiers déchiffrés et démarrer le reste (`make up`).
 8. L'étape 5 a fermé tous les comptes et refuse tous les agents. Rendre d'abord l'accès à **un propriétaire par organisation** :
 
    ```bash
-   docker compose -p guardian exec api php artisan guardian:recover-admin proprietaire@exemple
+   docker compose -p pereniq exec api php artisan pereniq:recover-admin proprietaire@exemple
    ```
 
    La commande demande l'identifiant de l'organisation, un motif conservé dans l'audit et un nouveau mot de passe. Elle refuse tout compte
    qui n'est pas déjà propriétaire. Sert aussi, hors restauration, si le seul propriétaire a perdu son mot de passe.
 9. Rouvrir les autres comptes légitimes, un par un. Comparer les rôles affichés avec la situation actuelle, et rabaisser ceux qui avaient été
-   réduits depuis (`guardian:set-member`). Laisser fermé tout compte dont la légitimité est incertaine.
+   réduits depuis (`pereniq:set-member`). Laisser fermé tout compte dont la légitimité est incertaine.
 
    ```bash
-   docker compose -p guardian exec api php artisan guardian:disable-user personne@exemple --undo --new-password
+   docker compose -p pereniq exec api php artisan pereniq:disable-user personne@exemple --undo --new-password
    ```
 
 10. Vérifier la connexion, l'isolation et les missions en attente (annuler celles qui ne doivent pas reprendre), puis rouvrir aux agents :
 
     ```bash
-    docker compose -p guardian exec api php artisan guardian:restore-complete
+    docker compose -p pereniq exec api php artisan pereniq:restore-complete
     ```
 
     Refusé tant qu'une organisation n'a pas de propriétaire actif ou qu'une ancienne identité d'agent reste admise.
 11. Rouvrir le réseau et réenregistrer chaque agent.
 
-Adapter `-p guardian` et les fichiers `-f` à votre installation.
+Adapter `-p pereniq` et les fichiers `-f` à votre installation.
 
 ## Pourquoi l'étape 5 est obligatoire
 

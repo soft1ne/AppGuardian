@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import Ajv from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-const base = 'https://schemas.appguardian.invalid/';
+const base = 'https://schemas.pereniq.invalid/';
 const dir = new URL('../schemas/', import.meta.url);
 const ajv = addFormats(new Ajv({ strict: true, strictRequired: false, strictTypes: false, allErrors: true }));
 for (const f of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.json'))) ajv.addSchema(JSON.parse(readFileSync(new URL(f, dir))));

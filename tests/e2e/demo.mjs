@@ -8,12 +8,12 @@ import { chromium } from 'playwright';
 const root = resolve(import.meta.dirname, '../..');
 const work = `${root}/.cache/e2e`;
 const origin = 'http://127.0.0.1:18080';
-const project = 'guardian-e2e';
+const project = 'pereniq-e2e';
 const password = `SYNTHETIC-${crypto.randomUUID()}`;
 const versions = Object.fromEntries(readFileSync(`${root}/versions.lock`, 'utf8').split('\n').filter((l) => /^[A-Z]/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
 const env = {
-  ...process.env, ...versions, GUARDIAN_BIND: '127.0.0.1:18080', GUARDIAN_URL: origin, GUARDIAN_SECRETS_DIR: `${work}/secrets`, GUARDIAN_INSTALLATION: 'e2e',
-  GUARDIAN_LEASE_SECONDS: '6', GUARDIAN_RETRY_DELAYS: '1,1', GUARDIAN_RETRY_JITTER: '0', GUARDIAN_OUTBOX_REDISPATCH: '8',
+  ...process.env, ...versions, PERENIQ_BIND: '127.0.0.1:18080', PERENIQ_URL: origin, PERENIQ_SECRETS_DIR: `${work}/secrets`, PERENIQ_INSTALLATION: 'e2e',
+  PERENIQ_LEASE_SECONDS: '6', PERENIQ_RETRY_DELAYS: '1,1', PERENIQ_RETRY_JITTER: '0', PERENIQ_OUTBOX_REDISPATCH: '8',
 };
 const exec = (cmd, args, { input, check = true } = {}) => {
   const r = spawnSync(cmd, args, { env, input, encoding: 'utf8', maxBuffer: 64 << 20 });
@@ -41,16 +41,16 @@ const until = async (label, probe, seconds = 40) => {
 const agents = [];
 const agentLogs = [];
 function agentConfig(name) {
-  writeFileSync(`${work}/${name}.yaml`, `server_url: http://web:8080\nallow_insecure_http: true\nagent_name: ${name}\ntoken_file: /var/lib/guardian-agent/token\nconcurrency: 2\nshutdown_grace: 5s\nsecurity:\n  allowed_job_types: [diagnostic.ping]\nnetwork: {offline: true}\n`);
+  writeFileSync(`${work}/${name}.yaml`, `server_url: http://web:8080\nallow_insecure_http: true\nagent_name: ${name}\ntoken_file: /var/lib/pereniq-agent/token\nconcurrency: 2\nshutdown_grace: 5s\nsecurity:\n  allowed_job_types: [diagnostic.ping]\nnetwork: {offline: true}\n`);
   chmodSync(`${work}/${name}.yaml`, 0o644);
 }
-const agentArgs = (name) => ['--network', `${project}_edge`, '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '-v', `${work}/${name}.yaml:/etc/guardian/agent.yaml:ro`, '-v', `${project}-${name}:/var/lib/guardian-agent`];
+const agentArgs = (name) => ['--network', `${project}_edge`, '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '-v', `${work}/${name}.yaml:/etc/pereniq/agent.yaml:ro`, '-v', `${project}-${name}:/var/lib/pereniq-agent`];
 function enrollAgent(name, token) {
   agentConfig(name);
   agents.push(name);
-  return exec('docker', ['run', '--rm', '-i', ...agentArgs(name), 'appguardian/agent:demo', 'enroll'], { input: `${token}\n`, check: false });
+  return exec('docker', ['run', '--rm', '-i', ...agentArgs(name), 'pereniq/agent:demo', 'enroll'], { input: `${token}\n`, check: false });
 }
-const startAgent = (name) => exec('docker', ['run', '-d', '--name', `${project}-${name}`, ...agentArgs(name), 'appguardian/agent:demo']);
+const startAgent = (name) => exec('docker', ['run', '-d', '--name', `${project}-${name}`, ...agentArgs(name), 'pereniq/agent:demo']);
 const removeAgent = (name) => { agentLogs.push(exec('docker', ['logs', `${project}-${name}`], { check: false }).out); exec('docker', ['rm', '-f', `${project}-${name}`], { check: false }); };
 const machine = async (token, path, body) => {
   const r = await fetch(`${origin}/api/v1/agents/${path}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
@@ -73,10 +73,10 @@ async function main() {
   compose('down', '-v', '--remove-orphans', '-t', '1');
   compose('up', '-d', '--wait', '--wait-timeout', '120');
   ok(true, 'pile démarrée, migrations appliquées, services sains');
-  const seed = compose('run', '--rm', '-T', '-e', `GUARDIAN_DEMO_PASSWORD=${password}`, 'horizon', 'php', 'artisan', 'db:seed', '--class=DemoSeeder', '--force').out;
+  const seed = compose('run', '--rm', '-T', '-e', `PERENIQ_DEMO_PASSWORD=${password}`, 'horizon', 'php', 'artisan', 'db:seed', '--class=DemoSeeder', '--force').out;
   const tenant = (slug) => { const m = seed.match(new RegExp(`${slug} organization=(\\S+) pool=(\\S+)`)); return { org: m[1], pool: m[2] }; };
   const [a, b] = [tenant('alpha'), tenant('beta')];
-  const ping = (t, seconds) => compose('exec', '-T', 'api', 'php', 'artisan', 'guardian:dev:ping', t.org, t.pool, `--work=${seconds}`).stdout.split('\n').pop().trim();
+  const ping = (t, seconds) => compose('exec', '-T', 'api', 'php', 'artisan', 'pereniq:dev:ping', t.org, t.pool, `--work=${seconds}`).stdout.split('\n').pop().trim();
 
   for (const service of ['api', 'db', 'redis', 'horizon', 'scheduler', 'web']) {
     const routes = compose('exec', '-T', service, 'cat', '/proc/net/route').stdout;

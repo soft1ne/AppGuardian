@@ -19,9 +19,9 @@ final class DemoSeeder extends Seeder
 {
     public function run(Directory $directory, TenantContext $context): void
     {
-        $password = (string) getenv('GUARDIAN_DEMO_PASSWORD');
+        $password = (string) getenv('PERENIQ_DEMO_PASSWORD');
         if (! app()->environment('local') || strlen($password) < 12) {
-            throw new RuntimeException('DemoSeeder exige APP_ENV=local et GUARDIAN_DEMO_PASSWORD (12 caractères minimum).');
+            throw new RuntimeException('DemoSeeder exige APP_ENV=local et PERENIQ_DEMO_PASSWORD (12 caractères minimum).');
         }
         foreach (['alpha', 'beta'] as $slug) {
             $owner = $directory->createUser("owner@{$slug}.example", $password);

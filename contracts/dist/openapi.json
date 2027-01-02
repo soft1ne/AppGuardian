@@ -1,7 +1,7 @@
 {
  "openapi": "3.1.0",
  "info": {
-  "title": "AppGuardian API",
+  "title": "Pereniq API",
   "version": "1.2.0-m2",
   "license": {
    "name": "Propriétaire",
@@ -2636,7 +2636,7 @@
     "tags": [
      "correction"
     ],
-    "description": "Ouvre une demande de modification en brouillon, jamais fusionnée par AppGuardian. 409 si l'approbation ne correspond plus.",
+    "description": "Ouvre une demande de modification en brouillon, jamais fusionnée par Pereniq. 409 si l'approbation ne correspond plus.",
     "parameters": [
      {
       "$ref": "#/components/parameters/IdempotencyKey"
@@ -4928,7 +4928,7 @@
    "session": {
     "type": "apiKey",
     "in": "cookie",
-    "name": "guardian_session"
+    "name": "pereniq_session"
    },
    "agent": {
     "type": "http",
@@ -8394,7 +8394,7 @@
        "declared",
        "unknown"
       ],
-      "description": "declared : production annoncée par une personne ou la CI. AppGuardian ne l'observe pas."
+      "description": "declared : production annoncée par une personne ou la CI. Pereniq ne l'observe pas."
      },
      "history": {
       "type": "array",
@@ -9058,7 +9058,7 @@
     "properties": {
      "type": {
       "type": "string",
-      "pattern": "^urn:appguardian:problem:[a-z-]+$"
+      "pattern": "^urn:pereniq:problem:[a-z-]+$"
      },
      "title": {
       "type": "string"

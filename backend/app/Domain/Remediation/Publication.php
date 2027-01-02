@@ -86,6 +86,6 @@ final class Publication
     private function ready(string $poolId, string $connectionId): int
     {
         return (int) DB::selectOne("SELECT count(*) AS n FROM agents WHERE pool_id = ? AND status = 'active' AND capabilities @> jsonb_build_array('git.publish.v1', ?::text)
-            AND last_seen_at > clock_timestamp() - make_interval(secs => ?)", [$poolId, ConnectionRegistry::capability($connectionId), (int) config('guardian.agents.offline_after')])->n;
+            AND last_seen_at > clock_timestamp() - make_interval(secs => ?)", [$poolId, ConnectionRegistry::capability($connectionId), (int) config('pereniq.agents.offline_after')])->n;
     }
 }

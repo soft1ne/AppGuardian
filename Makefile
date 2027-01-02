@@ -8,7 +8,7 @@ ROOT := $(CURDIR)
 PROXY_CA_FILE ?= /dev/null
 BUILD_NETWORK ?= default
 DOCKER_BUILD = docker build -q --network $(BUILD_NETWORK) --secret id=proxy_ca,src=$(PROXY_CA_FILE) --build-arg HTTPS_PROXY --build-arg HTTP_PROXY --build-arg NO_PROXY
-PHP = docker run --rm --network host --user $(shell id -u):$(shell id -g) --tmpfs /tmp:mode=1777 --env-file .cache/dev-services.env -v $(ROOT):/repo -w /repo/backend appguardian-php-dev
+PHP = docker run --rm --network host --user $(shell id -u):$(shell id -g) --tmpfs /tmp:mode=1777 --env-file .cache/dev-services.env -v $(ROOT):/repo -w /repo/backend pereniq-php-dev
 COMPOSER = docker run --rm --network $(subst default,bridge,$(BUILD_NETWORK)) --user $(shell id -u):$(shell id -g) -e COMPOSER_HOME=/tmp/composer -e HTTPS_PROXY -e SSL_CERT_FILE=$(if $(filter /dev/null,$(PROXY_CA_FILE)),,/ca.pem) -v $(PROXY_CA_FILE):/ca.pem:ro -v $(ROOT)/backend:/app -w /app $(COMPOSER_IMAGE) composer
 COMPOSE = docker compose -f deploy/compose.yaml
 .PHONY: help doctor setup services contracts lint test test-contract test-backend test-agent test-frontend test-e2e demo demo-scan demo-maintenance demo-remediation restore-check test-sandbox test-resolver build build-demo check-images up down spike licences
@@ -26,7 +26,7 @@ doctor: ## Vérifie les outils et l'épinglage des versions
 setup: ## Installe les dépendances verrouillées et l'image PHP de développement
 	pnpm install --frozen-lockfile
 	$(COMPOSER) install --no-interaction --no-progress --no-scripts
-	$(DOCKER_BUILD) -f deploy/images/server.Dockerfile --target dev -t appguardian-php-dev --build-arg FRANKENPHP_IMAGE --build-arg COMPOSER_IMAGE --build-arg LIBPQ_IMAGE --build-arg POSTGRES_IMAGE .
+	$(DOCKER_BUILD) -f deploy/images/server.Dockerfile --target dev -t pereniq-php-dev --build-arg FRANKENPHP_IMAGE --build-arg COMPOSER_IMAGE --build-arg LIBPQ_IMAGE --build-arg POSTGRES_IMAGE .
 	cd agent && go mod download
 
 services: ## Démarre PostgreSQL et Valkey jetables pour les tests
@@ -84,6 +84,7 @@ test-e2e: check-images demo restore-check ## Images, démonstration, restauratio
 	tests/e2e/install.sh
 
 up: ## Démarre le serveur (crée les secrets manquants)
+	deploy/scripts/former-project.sh
 	deploy/scripts/init-secrets.sh
 	$(COMPOSE) up -d --wait
 

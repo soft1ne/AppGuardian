@@ -22,7 +22,7 @@ final class Retention
     {
         $row = DB::selectOne('SELECT report_days, evidence_days FROM retention_settings WHERE organization_id = ?', [$this->context->id()]);
 
-        return ['report_days' => (int) ($row->report_days ?? config('guardian.retention.report_days')), 'evidence_days' => (int) ($row->evidence_days ?? config('guardian.retention.evidence_days'))];
+        return ['report_days' => (int) ($row->report_days ?? config('pereniq.retention.report_days')), 'evidence_days' => (int) ($row->evidence_days ?? config('pereniq.retention.evidence_days'))];
     }
 
     /** La nouvelle durée vaut aussi pour les preuves déjà conservées, comptée depuis leur création. Retourne leur nombre. */

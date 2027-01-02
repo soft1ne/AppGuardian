@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/results/sbom-evaluation.v1.json",
+  "$id": "https://schemas.pereniq.invalid/results/sbom-evaluation.v1.json",
   "title": "SbomEvaluation v1",
   "description": "Résultat de sbom.rescan. L'agent décrit le document, les conversions faites et ce qu'il n'a pas pu évaluer. Le serveur décide seul si la combinaison est qualifiée.",
   "type": "object",

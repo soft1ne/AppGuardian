@@ -17,7 +17,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
 )
 
 // Contenus connus.

@@ -18,8 +18,8 @@ final class ErrorPolicy
     public static function delay(int $attemptsDone): int
     {
         /** @var non-empty-list<int> $delays */
-        $delays = config('guardian.jobs.retry_delays');
+        $delays = config('pereniq.jobs.retry_delays');
 
-        return $delays[min(max($attemptsDone, 1), count($delays)) - 1] + random_int(0, (int) config('guardian.jobs.retry_jitter'));
+        return $delays[min(max($attemptsDone, 1), count($delays)) - 1] + random_int(0, (int) config('pereniq.jobs.retry_jitter'));
     }
 }

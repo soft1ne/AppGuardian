@@ -1,9 +1,9 @@
 -- À exécuter par guardian_bootstrap juste après une restauration, AVANT d'ouvrir l'accès réseau.
 -- Une sauvegarde ressuscite ce qui a été révoqué depuis : agents, jetons, sessions, comptes fermés, anciens mots de passe, droits retirés.
 -- On ne peut pas savoir lesquels : tout est fermé, et les agents sont refusés jusqu'à la fin du contrôle. Ensuite, dans l'ordre :
---   guardian:recover-admin <propriétaire>                  un par organisation
---   guardian:disable-user <e-mail> --undo --new-password   autres comptes légitimes, un par un
---   guardian:restore-complete                              contrôle, puis réouverture aux agents
+--   pereniq:recover-admin <propriétaire>                  un par organisation
+--   pereniq:disable-user <e-mail> --undo --new-password   autres comptes légitimes, un par un
+--   pereniq:restore-complete                              contrôle, puis réouverture aux agents
 \set ON_ERROR_STOP on
 BEGIN;
 INSERT INTO installation_state (mode) VALUES ('restored') ON CONFLICT (singleton) DO UPDATE SET mode = 'restored', changed_at = clock_timestamp();

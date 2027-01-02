@@ -18,7 +18,7 @@ final class AuthTest extends TestCase
         $this->postJson('/api/v1/auth/login', ['email' => ' OWNER@alpha.example', 'password' => World::PASSWORD])->assertStatus(422);
         $login = $this->postJson('/api/v1/auth/login', ['email' => 'OWNER@alpha.example', 'password' => World::PASSWORD])->assertOk()
             ->assertJsonPath('data.organizations', [['id' => $a->id, 'slug' => 'alpha', 'name' => 'Alpha', 'role' => 'owner']]);
-        $cookie = collect($login->headers->getCookies())->first(fn ($c) => $c->getName() === 'guardian_session');
+        $cookie = collect($login->headers->getCookies())->first(fn ($c) => $c->getName() === 'pereniq_session');
         self::assertTrue($cookie->isSecure() && $cookie->isHttpOnly() && $cookie->getSameSite() === 'strict');
         $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.user.email', 'owner@alpha.example');
         $this->getJson('/api/v1/organizations')->assertOk()->assertJsonCount(1, 'data');
@@ -82,7 +82,7 @@ final class AuthTest extends TestCase
         $this->postJson('/api/v1/auth/login', ['email' => $tenant->owner->email, 'password' => World::PASSWORD])->assertOk();
         $this->app['auth']->forgetGuards();
         $this->getJson('/api/v1/me')->assertOk();
-        $this->artisan('guardian:disable-user', ['email' => $tenant->owner->email])->assertSuccessful();
+        $this->artisan('pereniq:disable-user', ['email' => $tenant->owner->email])->assertSuccessful();
         foreach (['/api/v1/me', $tenant->url('applications')] as $url) {
             $this->app['auth']->forgetGuards();
             $this->getJson($url)->assertUnauthorized();
@@ -97,8 +97,8 @@ final class AuthTest extends TestCase
         $tenant = $this->world->tenant('alpha');
         $email = $tenant->owner->email;
         $login = fn (string $password): int => $this->postJson('/api/v1/auth/login', ['email' => $email, 'password' => $password])->getStatusCode();
-        $this->artisan('guardian:disable-user', ['email' => $email])->assertSuccessful();
-        $reopen = fn (string $first) => $this->artisan('guardian:disable-user', ['email' => $email, '--undo' => true, '--new-password' => true])
+        $this->artisan('pereniq:disable-user', ['email' => $email])->assertSuccessful();
+        $reopen = fn (string $first) => $this->artisan('pereniq:disable-user', ['email' => $email, '--undo' => true, '--new-password' => true])
             ->expectsQuestion('Nouveau mot de passe (12 caractères minimum)', $first);
         $reopen('court')->assertFailed();
         $reopen('SYNTHETIC-nouveau')->expectsQuestion('Confirmation', 'SYNTHETIC-autre')->assertFailed();

@@ -50,7 +50,7 @@ final class AttemptProtocol
             $attempt = $this->guard->lock($proof);
             $this->guard->assertLive($attempt);
             // Après une demande d'annulation, le bail court jusqu'à son terme sans être prolongé.
-            $extend = $attempt->job->cancellation_requested_at === null ? (int) config('guardian.jobs.lease_seconds') : 0;
+            $extend = $attempt->job->cancellation_requested_at === null ? (int) config('pereniq.jobs.lease_seconds') : 0;
             DB::update(
                 'UPDATE job_attempts SET last_heartbeat_at = clock_timestamp(), phase = COALESCE(?, phase), progress = COALESCE(?, progress),
                  lease_expires_at = GREATEST(lease_expires_at, LEAST(clock_timestamp() + make_interval(secs => ?), hard_deadline_at)) WHERE id = ?',

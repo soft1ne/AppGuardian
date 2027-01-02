@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/results/inventory-line.v1.json",
+  "$id": "https://schemas.pereniq.invalid/results/inventory-line.v1.json",
   "title": "InventoryLine",
   "description": "Une ligne de l'artefact inventory.ndjson : un en-tête, puis les composants, puis les constats.",
   "oneOf": [

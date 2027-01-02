@@ -46,7 +46,7 @@ final class AgentProtocolController
     {
         $body = $request->attributes->get('contract.body');
         $deadline = hrtime(true) + ($body->wait_seconds ?? 25) * 1_000_000_000;
-        $interval = (int) config('guardian.jobs.poll_interval_ms');
+        $interval = (int) config('pereniq.jobs.poll_interval_ms');
         // Une transaction courte par essai : aucune ne reste ouverte pendant l'attente.
         $try = fn (): ?array => $claimer->claim($this->identity($request), $body->job_types, $body->capabilities, $body->supported_schema_versions);
         $envelope = $try();

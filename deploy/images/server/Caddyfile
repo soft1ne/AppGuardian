@@ -3,8 +3,8 @@
 	auto_https off
 	persist_config off
 	frankenphp {
-		num_threads {$GUARDIAN_HTTP_THREADS:16}
-		max_threads {$GUARDIAN_HTTP_MAX_THREADS:64}
+		num_threads {$PERENIQ_HTTP_THREADS:16}
+		max_threads {$PERENIQ_HTTP_MAX_THREADS:64}
 	}
 	servers {
 		timeouts {

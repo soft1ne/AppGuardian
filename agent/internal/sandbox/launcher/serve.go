@@ -17,7 +17,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
 )
 
 const (

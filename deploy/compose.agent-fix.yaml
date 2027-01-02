@@ -2,4 +2,4 @@
 services:
   agent:
     volumes:
-      - /run/guardian-resolver:/run/guardian-resolver:ro
+      - /run/pereniq-resolver:/run/pereniq-resolver:ro

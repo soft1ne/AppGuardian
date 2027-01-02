@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 final class SetStorageQuotaCommand extends Command
 {
-    protected $signature = 'guardian:storage-quota {organization : UUID} {mebibytes? : nouvelle limite en Mio ; sans valeur, affiche l\'occupation}';
+    protected $signature = 'pereniq:storage-quota {organization : UUID} {mebibytes? : nouvelle limite en Mio ; sans valeur, affiche l\'occupation}';
 
     protected $description = 'Affiche ou fixe la limite de stockage des artefacts d\'une organisation';
 

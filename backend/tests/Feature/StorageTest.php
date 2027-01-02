@@ -52,7 +52,7 @@ final class StorageTest extends TestCase
     /** @return list<string> */
     private function files(): array
     {
-        return glob(config('guardian.storage_path').'/org/*/jobs/*/attempts/*/*') ?: [];
+        return glob(config('pereniq.storage_path').'/org/*/jobs/*/attempts/*/*') ?: [];
     }
 
     public function test_quota_is_exact_under_concurrency(): void
@@ -95,9 +95,9 @@ final class StorageTest extends TestCase
         // Refus définitif et visible : réessayer ne libère pas de place.
         self::assertSame(['aborted', 'STORAGE_QUOTA_EXCEEDED'], array_values((array) World::root()->selectOne('SELECT status, error_code FROM scans')));
         self::assertSame('ingested', $this->scan($rb, Report::make())->status);
-        self::assertSame(0, Artisan::call('guardian:storage-quota', ['organization' => $this->a->id, 'mebibytes' => '100']));
+        self::assertSame(0, Artisan::call('pereniq:storage-quota', ['organization' => $this->a->id, 'mebibytes' => '100']));
         self::assertSame('ingested', $this->scan($this->r, Report::make())->status);
-        self::assertSame(1, Artisan::call('guardian:storage-quota', ['organization' => 'x']));
+        self::assertSame(1, Artisan::call('pereniq:storage-quota', ['organization' => 'x']));
     }
 
     public function test_evidence_expires_by_kind_and_releases_space(): void
@@ -137,7 +137,7 @@ final class StorageTest extends TestCase
     {
         $this->scan($this->r, Report::make());
         $artifact = World::root()->selectOne("SELECT id, object_key FROM artifacts WHERE kind = 'sbom'");
-        file_put_contents(config('guardian.storage_path').'/'.$artifact->object_key, str_replace('1.6', '1.5', Report::SBOM));
+        file_put_contents(config('pereniq.storage_path').'/'.$artifact->object_key, str_replace('1.6', '1.5', Report::SBOM));
         $this->actingAs($this->a->owner)->getJson($this->a->url("artifacts/{$artifact->id}/download"))->assertStatus(503)->assertJsonPath('code', 'ARTIFACT_CORRUPTED');
     }
 
@@ -153,7 +153,7 @@ final class StorageTest extends TestCase
         $theirs = $this->repository($other);
         $this->scan($theirs, Report::make());
         $this->scan($this->r, Report::make());
-        $set = fn (array $options) => $this->artisan('guardian:retention', ['organization' => $this->a->id] + $options);
+        $set = fn (array $options) => $this->artisan('pereniq:retention', ['organization' => $this->a->id] + $options);
         foreach ([['--reports' => '6'], ['--reports' => '366'], ['--evidence' => '89'], ['--evidence' => '3651'], ['--reports' => '200', '--evidence' => '100'], ['--reports' => '-30'], ['--evidence' => 'toujours']] as $bad) {
             $set($bad)->assertFailed();
         }

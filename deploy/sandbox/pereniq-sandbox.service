@@ -1,15 +1,15 @@
 # Lanceur de scanners (ADR-024). Service de l'hôte : gVisor a besoin de root pour créer la sandbox, pas pour l'exécuter.
 [Unit]
-Description=AppGuardian : lanceur de scanners sous gVisor
+Description=Pereniq : lanceur de scanners sous gVisor
 After=local-fs.target
 
 [Service]
-ExecStart=/usr/local/bin/guardian-sandbox serve --config /etc/guardian/sandbox.yaml
+ExecStart=/usr/local/bin/pereniq-sandbox serve --config /etc/pereniq/sandbox.yaml
 Restart=on-failure
 RestartSec=10
-RuntimeDirectory=guardian-sandbox
+RuntimeDirectory=pereniq-sandbox
 RuntimeDirectoryMode=0755
-StateDirectory=guardian-sandbox
+StateDirectory=pereniq-sandbox
 StateDirectoryMode=0700
 UMask=0077
 # Aucun réseau : ce service ne parle qu'à un socket Unix.
@@ -17,7 +17,7 @@ PrivateNetwork=true
 RestrictAddressFamilies=AF_UNIX AF_NETLINK
 ProtectHome=true
 ProtectSystem=strict
-ReadWritePaths=/var/lib/guardian-sandbox /run/guardian-sandbox /sys/fs/cgroup
+ReadWritePaths=/var/lib/pereniq-sandbox /run/pereniq-sandbox /sys/fs/cgroup
 PrivateTmp=true
 ProtectClock=true
 ProtectKernelLogs=true

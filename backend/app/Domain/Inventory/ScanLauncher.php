@@ -24,7 +24,7 @@ final class ScanLauncher
         ) ?? throw Problem::invalid(['resource_id' => ['dépôt non rattaché à cette application']]);
         // Compte exact même avec des demandes simultanées.
         DB::select("SELECT pg_advisory_xact_lock(hashtextextended('launch:' || ?, 0))", [$this->context->id()]);
-        if (DB::table('scans')->where('status', 'pending')->count() >= (int) config('guardian.inventory.max_active_scans')) {
+        if (DB::table('scans')->where('status', 'pending')->count() >= (int) config('pereniq.inventory.max_active_scans')) {
             throw new Problem(429, 'TOO_MANY_SCANS', 'Trop d\'analyses en cours dans cette organisation');
         }
         $ref ??= $target->default_ref;

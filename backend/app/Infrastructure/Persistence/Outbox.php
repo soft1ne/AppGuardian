@@ -50,7 +50,7 @@ final class Outbox
                 'UPDATE outbox_events SET attempt_count = attempt_count + 1, available_at = clock_timestamp() + make_interval(secs => ?)
                  WHERE id IN (SELECT id FROM outbox_events WHERE published_at IS NULL AND available_at <= clock_timestamp() ORDER BY available_at LIMIT 200 FOR UPDATE SKIP LOCKED)
                  RETURNING id',
-                [(int) config('guardian.outbox.redispatch_after')],
+                [(int) config('pereniq.outbox.redispatch_after')],
             ));
             foreach ($events as $event) {
                 try {

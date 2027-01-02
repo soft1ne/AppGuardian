@@ -15,14 +15,14 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/api"
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
-	"github.com/soft1ne/appguardian/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/api"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
 )
 
 const conf = `
-server_url: https://guardian.example
+server_url: https://pereniq.example
 agent_name: test
 token_file: /token
 concurrency: 2

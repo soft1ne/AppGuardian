@@ -42,7 +42,7 @@ Sur le dépôt privé non protégé, la première exécution doit **refuser**. A
 
 ## Après
 
-Fermer les demandes, supprimer les branches `appguardian/…`, désinstaller les Apps, supprimer leurs clés et les dépôts.
+Fermer les demandes, supprimer les branches `pereniq/…`, désinstaller les Apps, supprimer leurs clés et les dépôts.
 
 ## Résultats
 

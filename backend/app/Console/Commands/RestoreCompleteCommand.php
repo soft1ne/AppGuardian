@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 /** Dernière étape d'une restauration : montre ce qui va redevenir actif, puis rouvre l'installation aux agents (ADR-031). */
 final class RestoreCompleteCommand extends Command
 {
-    protected $signature = 'guardian:restore-complete';
+    protected $signature = 'pereniq:restore-complete';
 
     protected $description = 'Contrôle l\'état après restauration, puis rouvre l\'installation aux agents (interactif, audité)';
 
@@ -40,7 +40,7 @@ final class RestoreCompleteCommand extends Command
         });
         // Une organisation illisible compte comme un refus, jamais comme un contrôle réussi.
         if ($problems > 0 || $reviewed !== DB::table('tenant_registry')->count()) {
-            $this->error('Refusé : chaque organisation doit avoir un propriétaire actif (guardian:recover-admin) et aucun ancien agent admis (after-restore.sql).');
+            $this->error('Refusé : chaque organisation doit avoir un propriétaire actif (pereniq:recover-admin) et aucun ancien agent admis (after-restore.sql).');
 
             return self::FAILURE;
         }

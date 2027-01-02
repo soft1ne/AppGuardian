@@ -12,7 +12,7 @@ final class ContractsTest extends TestCase
 {
     public function test_shared_schema_fixtures(): void
     {
-        $fixtures = json_decode((string) file_get_contents(config('guardian.contracts_path').'/fixtures/schema-cases.json'));
+        $fixtures = json_decode((string) file_get_contents(config('pereniq.contracts_path').'/fixtures/schema-cases.json'));
         self::assertGreaterThan(10, count($fixtures->cases));
         foreach ($fixtures->cases as $case) {
             self::assertSame($case->valid, app(Contracts::class)->validateSchema($case->schema, $case->document) === [], "{$case->schema} — {$case->name}");
@@ -21,7 +21,7 @@ final class ContractsTest extends TestCase
 
     public function test_routes_and_openapi_describe_the_same_api(): void
     {
-        $openapi = json_decode((string) file_get_contents(config('guardian.contracts_path').'/dist/openapi.json'), true);
+        $openapi = json_decode((string) file_get_contents(config('pereniq.contracts_path').'/dist/openapi.json'), true);
         $contract = [];
         foreach ($openapi['paths'] as $path => $operations) {
             foreach (array_intersect(array_keys($operations), ['get', 'post', 'put', 'patch', 'delete']) as $method) {

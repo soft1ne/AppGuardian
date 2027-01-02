@@ -48,7 +48,7 @@ export async function startGitLab({ work, host, port, address, token, writeToken
     if (push) seen.writes++;
     const project = [...projects.values()].find((p) => decodeURIComponent(url.pathname).startsWith(`/${p.path}.git/`));
     const before = push && project ? refs(project) : null;
-    const cgi = spawn(backend, [], { env: { ...gitEnv, GUARDIAN_HTTP: '1', GIT_PROJECT_ROOT: `${work}/bare`, GIT_HTTP_EXPORT_ALL: '1', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'safe.directory', GIT_CONFIG_VALUE_0: '*', REQUEST_METHOD: req.method, PATH_INFO: decodeURIComponent(url.pathname), QUERY_STRING: url.search.slice(1), CONTENT_TYPE: req.headers['content-type'] ?? '', HTTP_CONTENT_ENCODING: req.headers['content-encoding'] ?? '', GIT_PROTOCOL: req.headers['git-protocol'] ?? '', REMOTE_ADDR: '127.0.0.1', ...(req.headers['content-length'] ? { CONTENT_LENGTH: req.headers['content-length'] } : {}) } });
+    const cgi = spawn(backend, [], { env: { ...gitEnv, PERENIQ_HTTP: '1', GIT_PROJECT_ROOT: `${work}/bare`, GIT_HTTP_EXPORT_ALL: '1', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'safe.directory', GIT_CONFIG_VALUE_0: '*', REQUEST_METHOD: req.method, PATH_INFO: decodeURIComponent(url.pathname), QUERY_STRING: url.search.slice(1), CONTENT_TYPE: req.headers['content-type'] ?? '', HTTP_CONTENT_ENCODING: req.headers['content-encoding'] ?? '', GIT_PROTOCOL: req.headers['git-protocol'] ?? '', REMOTE_ADDR: '127.0.0.1', ...(req.headers['content-length'] ? { CONTENT_LENGTH: req.headers['content-length'] } : {}) } });
     req.pipe(cgi.stdin).on('error', () => undefined);
     let head = Buffer.alloc(0);
     cgi.stdout.on('data', function parse(chunk) {
@@ -87,8 +87,8 @@ export async function startGitLab({ work, host, port, address, token, writeToken
       git(source, 'init', '-q', '-b', 'main');
       git(work, 'init', '-q', '--bare', bare);
       for (const [k, v] of [['http.receivepack', 'true'], ['receive.advertisePushOptions', 'true']]) git(bare, 'config', k, v);
-      // GUARDIAN_HTTP n'existe que pour une poussée par le réseau : main y est protégée.
-      writeFileSync(`${bare}/hooks/pre-receive`, '#!/bin/sh\n[ -z "$GUARDIAN_HTTP" ] && exit 0\nwhile read -r o n ref; do [ "$ref" != refs/heads/main ] || exit 1; done\ni=0; : > "$GIT_DIR/options"\nwhile [ $i -lt ${GIT_PUSH_OPTION_COUNT:-0} ]; do eval "printf \'%s\\n\' \\"\\$GIT_PUSH_OPTION_$i\\"" >> "$GIT_DIR/options"; i=$((i+1)); done\n', { mode: 0o755 });
+      // PERENIQ_HTTP n'existe que pour une poussée par le réseau : main y est protégée.
+      writeFileSync(`${bare}/hooks/pre-receive`, '#!/bin/sh\n[ -z "$PERENIQ_HTTP" ] && exit 0\nwhile read -r o n ref; do [ "$ref" != refs/heads/main ] || exit 1; done\ni=0; : > "$GIT_DIR/options"\nwhile [ $i -lt ${GIT_PUSH_OPTION_COUNT:-0} ]; do eval "printf \'%s\\n\' \\"\\$GIT_PUSH_OPTION_$i\\"" >> "$GIT_DIR/options"; i=$((i+1)); done\n', { mode: 0o755 });
       projects.set(id, { id: Number(id), path, bare, requests: [] });
     }
     for (const [name, content] of Object.entries(files)) {
@@ -111,7 +111,7 @@ export async function startGitLab({ work, host, port, address, token, writeToken
     git(source, 'push', '-q', project.bare, 'main');
     return Object.assign(request, { state: 'merged', merge_commit_sha: git(source, 'rev-parse', 'HEAD'), merged_at: new Date().toISOString() }).merge_commit_sha;
   };
-  /** Vue directe sur l'hôte, pour vérifier ce qui a été écrit sans passer par AppGuardian. */
+  /** Vue directe sur l'hôte, pour vérifier ce qui a été écrit sans passer par Pereniq. */
   const inspect = async (id) => { const p = projects.get(id); return { refs: refs(p), requests: p.requests }; };
   const changed = async (id, from, to) => git(projects.get(id).bare, 'diff', '--name-only', from, to).split('\n');
   return { commit, merge, inspect, changed, key: (id) => id, path: (id) => projects.get(id).path, remote: (id) => projects.get(id).bare, name: 'API GitLab simulée, vrai serveur Git', seen, ca: `${work}/ca.pem`, close: () => { server.closeAllConnections(); server.close(); } };

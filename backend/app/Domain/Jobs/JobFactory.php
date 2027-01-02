@@ -43,7 +43,7 @@ final class JobFactory
              VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT (organization_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING',
             [$id, $this->context->id(), $poolId, $applicationId, $type, $definition->schemaVersion, $payload, $hash, $priority,
-                $definition->timeoutSeconds, (int) config('guardian.jobs.max_attempts'), (int) config('guardian.jobs.max_deliveries'), $idempotencyKey, $resourceId, $capability, Auth::id()],
+                $definition->timeoutSeconds, (int) config('pereniq.jobs.max_attempts'), (int) config('pereniq.jobs.max_deliveries'), $idempotencyKey, $resourceId, $capability, Auth::id()],
         );
         if ($inserted === 0) {
             $existing = DB::selectOne('SELECT id, payload_hash FROM jobs WHERE idempotency_key = ?', [$idempotencyKey]);

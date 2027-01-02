@@ -1,5 +1,5 @@
-// Package publish propose un changement approuvé sur une branche nouvelle (ADR-036). Seul guardian-publisher le contient.
-// Il ne sait que créer une référence sous appguardian/ et ouvrir une demande : ni déplacer, ni supprimer, ni fusionner, ni déployer.
+// Package publish propose un changement approuvé sur une branche nouvelle (ADR-036). Seul pereniq-publisher le contient.
+// Il ne sait que créer une référence sous pereniq/ et ouvrir une demande : ni déplacer, ni supprimer, ni fusionner, ni déployer.
 package publish
 
 import (
@@ -24,16 +24,16 @@ import (
 	githttp "github.com/go-git/go-git/v5/plumbing/transport/http"
 	"github.com/go-git/go-git/v5/storage/filesystem"
 
-	"github.com/soft1ne/appguardian/agent/internal/api"
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
-	"github.com/soft1ne/appguardian/agent/internal/deps"
-	"github.com/soft1ne/appguardian/agent/internal/isolate"
-	"github.com/soft1ne/appguardian/agent/internal/lease"
-	"github.com/soft1ne/appguardian/agent/internal/policy"
-	"github.com/soft1ne/appguardian/agent/internal/remediate"
-	"github.com/soft1ne/appguardian/agent/internal/scan"
-	"github.com/soft1ne/appguardian/agent/internal/source"
+	"github.com/soft1ne/pereniq/agent/internal/api"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/deps"
+	"github.com/soft1ne/pereniq/agent/internal/isolate"
+	"github.com/soft1ne/pereniq/agent/internal/lease"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/remediate"
+	"github.com/soft1ne/pereniq/agent/internal/scan"
+	"github.com/soft1ne/pereniq/agent/internal/source"
 )
 
 func Roles() map[string]isolate.Role {
@@ -59,10 +59,16 @@ type request struct {
 	Registries deps.Registries   `json:"registries"`
 	Dir        string            `json:"dir"`
 	MaxBytes   int64             `json:"max_bytes"`
+	// Former : la branche approuvée existe déjà sous l'ancien nom du produit (ADR-045). On la retrouve, on n'en crée jamais.
+	Former bool `json:"former"`
 }
 
 func (q request) branch() plumbing.ReferenceName {
-	return plumbing.NewBranchReferenceName(remediate.Branch(q.Target))
+	name := remediate.Branch(q.Target)
+	if q.Former {
+		name = remediate.FormerBranch(name)
+	}
+	return plumbing.NewBranchReferenceName(name)
 }
 
 type built struct {
@@ -71,6 +77,7 @@ type built struct {
 	Present bool `json:"present"`
 	// Unopened : sur GitHub, la branche est là mais la demande n'a jamais été ouverte. GitLab crée les deux en une seule écriture.
 	Unopened bool `json:"unopened"`
+	Former   bool `json:"former"`
 }
 
 // target applique la configuration locale au dépôt tel que l'hôte le nomme.
@@ -134,15 +141,21 @@ func buildRole(ctx context.Context, raw json.RawMessage, _ io.Reader, _ io.Write
 	if len(c.Violations) > 0 || !c.Reached {
 		return nil, refuse("LOCAL_POLICY_DENIED", "le contenu dépasse le changement de version annoncé")
 	}
+	existing, err := git.Branch(ctx, p, q.branch().Short())
+	if err == nil && existing == nil {
+		q.Former = true
+		existing, err = git.Branch(ctx, p, q.branch().Short())
+		q.Former = existing != nil
+	}
+	if err != nil {
+		return nil, err
+	}
 	commit, pack, err := Commit(tree.Snapshot, set, q)
 	if err != nil {
 		return nil, err
 	}
-	out := built{Commit: commit}
-	existing, err := git.Branch(ctx, p, q.branch().Short())
+	out := built{Commit: commit, Former: q.Former}
 	switch {
-	case err != nil:
-		return nil, err
 	case existing != nil && existing.Commit != commit:
 		return nil, refuse("BRANCH_CONFLICT", "une branche de ce nom existe avec un autre contenu ; elle n'est pas modifiée")
 	case existing != nil:
@@ -200,8 +213,12 @@ func Commit(s *source.Snapshot, set deps.ChangeSet, q request) (string, []byte, 
 			return "", nil, err
 		}
 	}
-	who := object.Signature{Name: "AppGuardian", Email: "appguardian@noreply.invalid", When: q.ApprovedAt.UTC().Truncate(time.Second)}
-	h, err := save(&object.Commit{Author: who, Committer: who, Message: title(q.Target) + "\n\nProposé par AppGuardian après approbation. Fonctionnement non testé.\n", TreeHash: hash, ParentHashes: []plumbing.Hash{plumbing.NewHash(q.Locator.Commit)}})
+	name := "Pereniq"
+	if q.Former { // le commit d'une proposition déjà envoyée doit garder son identifiant
+		name = "AppGuardian"
+	}
+	who := object.Signature{Name: name, Email: strings.ToLower(name) + "@noreply.invalid", When: q.ApprovedAt.UTC().Truncate(time.Second)}
+	h, err := save(&object.Commit{Author: who, Committer: who, Message: title(q.Target) + "\n\nProposé par " + name + " après approbation. Fonctionnement non testé.\n", TreeHash: hash, ParentHashes: []plumbing.Hash{plumbing.NewHash(q.Locator.Commit)}})
 	if err != nil {
 		return "", nil, err
 	}
@@ -239,10 +256,10 @@ func title(t remediate.Target) string {
 
 // description dit ce qui a été vérifié et ce qui ne l'a pas été. Elle tient sur une ligne : GitLab la reçoit ainsi.
 func description(q request) string {
-	return fmt.Sprintf("**Proposition d'AppGuardian, approuvée par une personne.** Change la version de `%s`. Paquets modifiés : %d. Failles connues corrigées : %d ; restantes dans ces fichiers : %d."+
+	return fmt.Sprintf("**Proposition de Pereniq, approuvée par une personne.** Change la version de `%s`. Paquets modifiés : %d. Failles connues corrigées : %d ; restantes dans ces fichiers : %d."+
 		"<br><br>**Vérifié** : seuls des fichiers de dépendances changent, sources et empreintes contrôlées, nouvelle recherche de failles effectuée."+
 		"<br>**Non vérifié** : le fonctionnement de l'application. Le risque de régression n'est pas évalué. Testez avant de fusionner."+
-		"<br>AppGuardian ne fusionne et ne déploie jamais.<br><br>Empreinte approuvée : `%s`", q.Target.Package, q.Summary.Changed, q.Summary.Fixed, q.Summary.Remaining, q.Digest)
+		"<br>Pereniq ne fusionne et ne déploie jamais.<br><br>Empreinte approuvée : `%s`", q.Target.Package, q.Summary.Changed, q.Summary.Fixed, q.Summary.Remaining, q.Digest)
 }
 
 type pushRequest struct {
@@ -357,7 +374,7 @@ func open(ctx context.Context, q pushRequest, p source.Project, t config.Target,
 			return nil, err
 		}
 		req.Header.Set("Accept", "application/vnd.github+json")
-		req.Header.Set("User-Agent", "guardian-publisher")
+		req.Header.Set("User-Agent", "pereniq-publisher")
 		remote.Authorize(req.Header)
 		resp, err := remote.HTTP.Do(req)
 		if err != nil {
@@ -413,12 +430,13 @@ func (h Handler) Execute(ctx context.Context, job contracts.Job) (any, error) {
 	if err := remediate.Download(ctx, h.Store, job, p, dir); err != nil {
 		return nil, err
 	}
-	q := request{conn, p.Locator, p.Target, p.Digest, more.ApprovedAt, more.Summary, h.Config.Registries, dir, job.Limits.MaxInputBytes}
+	q := request{conn, p.Locator, p.Target, p.Digest, more.ApprovedAt, more.Summary, h.Config.Registries, dir, job.Limits.MaxInputBytes, false}
 	limits := isolate.Limits{Memory: h.Config.Sandbox.HelperMemoryBytes, FileBytes: job.Limits.MaxInputBytes, CPUSeconds: max(job.Limits.CPUSeconds, 1)}
 	var b built
 	if err := isolate.Run(ctx, "build", limits, q, nil, nil, &b); err != nil {
 		return nil, err
 	}
+	q.Former = b.Former
 	var out Receipt
 	if b.Present && !b.Unopened {
 		out = Receipt{SchemaVersion: 1, Outcome: "already_present", Branch: q.branch().Short(), Commit: b.Commit}

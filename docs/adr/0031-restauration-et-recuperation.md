@@ -9,9 +9,9 @@ et la garantie qu'aucun agent ne travaille avant la fin du contrôle.
 ## Décision
 - `after-restore.sql` place l'installation dans l'état `restored`. Toutes les routes des agents répondent alors `503 INSTALLATION_RESTORED`, enrôlement compris.
   Un agent réessaie plus tard sans perdre son identité. Une ligne d'état absente vaut « restaurée ».
-- `guardian:recover-admin` rend l'accès à un propriétaire **existant** : commande interactive, confirmation de l'organisation, motif audité, nouveau mot de passe saisi
+- `pereniq:recover-admin` rend l'accès à un propriétaire **existant** : commande interactive, confirmation de l'organisation, motif audité, nouveau mot de passe saisi
   deux fois et jamais passé en argument. Ses sessions et ses jetons d'enrôlement non utilisés sont fermés. Aucun compte ni droit n'est créé.
-- `guardian:restore-complete` montre ce qui redeviendra actif, refuse s'il manque un propriétaire ou si une ancienne identité d'agent reste admise, puis rouvre après
+- `pereniq:restore-complete` montre ce qui redeviendra actif, refuse s'il manque un propriétaire ou si une ancienne identité d'agent reste admise, puis rouvre après
   une confirmation exacte, auditée.
 
 ## Limites assumées

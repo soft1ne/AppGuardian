@@ -1,6 +1,6 @@
-# AppGuardian sur un hôte unique (phases 1 à 3). Lancer avec : make up
+# Pereniq sur un hôte unique (phases 1 à 3). Lancer avec : make up
 # Les images de base et leurs digests viennent de versions.lock.
-name: guardian
+name: pereniq
 
 x-hardening: &hardening
   restart: unless-stopped
@@ -12,7 +12,7 @@ x-hardening: &hardening
 
 x-server: &server
   <<: *hardening
-  image: ${GUARDIAN_SERVER_IMAGE:-appguardian/server:local}
+  image: ${PERENIQ_SERVER_IMAGE:-${GUARDIAN_SERVER_IMAGE:-pereniq/server:local}}
   tmpfs: ["/tmp:mode=1777,size=128m", "/app/storage/framework:uid=10001,gid=10001,mode=0700,size=64m"]
   networks: [data]
   mem_limit: 1g
@@ -20,15 +20,15 @@ x-server: &server
 
 x-environment: &environment
   APP_ENV: production
-  APP_URL: ${GUARDIAN_URL:-https://guardian.invalid}
+  APP_URL: ${PERENIQ_URL:-${GUARDIAN_URL:-https://pereniq.invalid}}
   APP_KEY_FILE: /run/secrets/app_key
   DB_HOST: db
   DB_PASSWORD_FILE: /run/secrets/db_app_password
   REDIS_HOST: redis
   REDIS_PASSWORD_FILE: /run/secrets/redis_password
-  GUARDIAN_INSTALLATION: ${GUARDIAN_INSTALLATION:-default}
-  GUARDIAN_SCAN_INTERVAL_HOURS: ${GUARDIAN_SCAN_INTERVAL_HOURS:-24}
-  GUARDIAN_OBSERVE_MINUTES: ${GUARDIAN_OBSERVE_MINUTES:-15}
+  PERENIQ_INSTALLATION: ${PERENIQ_INSTALLATION:-${GUARDIAN_INSTALLATION:-default}}
+  PERENIQ_SCAN_INTERVAL_HOURS: ${PERENIQ_SCAN_INTERVAL_HOURS:-${GUARDIAN_SCAN_INTERVAL_HOURS:-24}}
+  PERENIQ_OBSERVE_MINUTES: ${PERENIQ_OBSERVE_MINUTES:-${GUARDIAN_OBSERVE_MINUTES:-15}}
 
 services:
   db:
@@ -50,7 +50,7 @@ services:
     networks: [data]
     shm_size: 256m
     healthcheck:
-      test: [CMD, pg_isready, -q, -h, 127.0.0.1, -U, guardian_bootstrap, -d, guardian]
+      test: [CMD, pg_isready, -q, -h, 127.0.0.1, -U, guardian_bootstrap, -d, pereniq]
       interval: 3s
       timeout: 3s
       retries: 40
@@ -76,19 +76,19 @@ services:
   migrate:
     <<: *server
     restart: "no"
-    command: [guardian-migrate]
+    command: [pereniq-migrate]
     environment: {<<: *environment, DB_USERNAME: guardian_migrator, DB_PASSWORD_FILE: /run/secrets/db_migrator_password, CACHE_STORE: array}
     secrets: [app_key, db_migrator_password, redis_password]
     depends_on: {db: {condition: service_healthy}}
 
   api:
     <<: *server
-    environment: {<<: *environment, GUARDIAN_TRUSTED_PROXIES: REMOTE_ADDR}
+    environment: {<<: *environment, PERENIQ_TRUSTED_PROXIES: REMOTE_ADDR}
     secrets: [app_key, db_app_password, redis_password]
-    volumes: [artifacts:/var/lib/guardian/artifacts]
+    volumes: [artifacts:/var/lib/pereniq/artifacts]
     networks: [data, front]
     depends_on: {migrate: {condition: service_completed_successfully}, redis: {condition: service_healthy}}
-    healthcheck: {test: [CMD, guardian-api-health], interval: 5s, timeout: 5s, retries: 12}
+    healthcheck: {test: [CMD, pereniq-api-health], interval: 5s, timeout: 5s, retries: 12}
 
   horizon:
     <<: *server
@@ -97,7 +97,7 @@ services:
     stop_grace_period: 310s
     environment: *environment
     secrets: [app_key, db_app_password, redis_password]
-    volumes: [artifacts:/var/lib/guardian/artifacts:ro]
+    volumes: [artifacts:/var/lib/pereniq/artifacts:ro]
     depends_on: {migrate: {condition: service_completed_successfully}, redis: {condition: service_healthy}}
     healthcheck: {test: [CMD-SHELL, "php artisan horizon:status | grep -q running"], interval: 30s, timeout: 10s, retries: 3, start_period: 20s}
 
@@ -105,19 +105,19 @@ services:
   scheduler:
     <<: *server
     command: [php, artisan, schedule:work]
-    healthcheck: {test: [CMD, guardian-scheduler-health], interval: 10s, timeout: 5s, retries: 6, start_period: 20s}
+    healthcheck: {test: [CMD, pereniq-scheduler-health], interval: 10s, timeout: 5s, retries: 6, start_period: 20s}
     environment: {<<: *environment, CACHE_STORE: array}
     secrets: [app_key, db_app_password, redis_password]
-    volumes: [artifacts:/var/lib/guardian/artifacts]
+    volumes: [artifacts:/var/lib/pereniq/artifacts]
     depends_on: {migrate: {condition: service_completed_successfully}}
 
   web:
     <<: *hardening
-    image: ${GUARDIAN_WEB_IMAGE:-appguardian/web:local}
+    image: ${PERENIQ_WEB_IMAGE:-${GUARDIAN_WEB_IMAGE:-pereniq/web:local}}
     tmpfs: ["/tmp:mode=1777,size=64m"]
-    volumes: ["${GUARDIAN_TRUSTED_PROXY_CONF:-./images/web/no-trusted-proxy.conf}:/etc/nginx/trusted/proxy.conf:ro"]
+    volumes: ["${PERENIQ_TRUSTED_PROXY_CONF:-${GUARDIAN_TRUSTED_PROXY_CONF:-./images/web/no-trusted-proxy.conf}}:/etc/nginx/trusted/proxy.conf:ro"]
     # Boucle locale par défaut : un reverse proxy TLS de l'exploitant est obligatoire devant (docs/runbooks/installation.md).
-    ports: ["${GUARDIAN_BIND:-127.0.0.1:8080}:8080"]
+    ports: ["${PERENIQ_BIND:-${GUARDIAN_BIND:-127.0.0.1:8080}}:8080"]
     networks: [front, edge]
     depends_on: {api: {condition: service_healthy}}
     mem_limit: 128m
@@ -134,8 +134,8 @@ volumes:
   artifacts: {}
 
 secrets:
-  app_key: {file: "${GUARDIAN_SECRETS_DIR:-./secrets}/app_key"}
-  db_bootstrap_password: {file: "${GUARDIAN_SECRETS_DIR:-./secrets}/db_bootstrap_password"}
-  db_migrator_password: {file: "${GUARDIAN_SECRETS_DIR:-./secrets}/db_migrator_password"}
-  db_app_password: {file: "${GUARDIAN_SECRETS_DIR:-./secrets}/db_app_password"}
-  redis_password: {file: "${GUARDIAN_SECRETS_DIR:-./secrets}/redis_password"}
+  app_key: {file: "${PERENIQ_SECRETS_DIR:-${GUARDIAN_SECRETS_DIR:-./secrets}}/app_key"}
+  db_bootstrap_password: {file: "${PERENIQ_SECRETS_DIR:-${GUARDIAN_SECRETS_DIR:-./secrets}}/db_bootstrap_password"}
+  db_migrator_password: {file: "${PERENIQ_SECRETS_DIR:-${GUARDIAN_SECRETS_DIR:-./secrets}}/db_migrator_password"}
+  db_app_password: {file: "${PERENIQ_SECRETS_DIR:-${GUARDIAN_SECRETS_DIR:-./secrets}}/db_app_password"}
+  redis_password: {file: "${PERENIQ_SECRETS_DIR:-${GUARDIAN_SECRETS_DIR:-./secrets}}/redis_password"}

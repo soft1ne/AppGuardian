@@ -1,4 +1,6 @@
-# AGENTS.md — règles de travail sur AppGuardian
+# AGENTS.md — règles de travail sur Pereniq
+
+Anciennement AppGuardian. Ce qui garde l'ancien nom et pourquoi : ADR-045.
 
 Référentiel : `AppGuardian_Dossier_Conception_Technique.md`. Décisions : `docs/adr/`. Suivi : `docs/backlog.md`.
 

@@ -3,7 +3,7 @@
 Statut : **accepté** (principe validé le 1er janvier 2027 avec le rapport de revue). Complète l'ADR-013.
 
 ## Décision
-`guardian-sandbox` est un service de l'hôte, distinct de l'agent. Il exécute Syft, Trivy et Gitleaks sous gVisor.
+`pereniq-sandbox` est un service de l'hôte, distinct de l'agent. Il exécute Syft, Trivy et Gitleaks sous gVisor.
 
 | Choix | Raison |
 |---|---|

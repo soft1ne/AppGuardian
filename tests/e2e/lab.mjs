@@ -15,22 +15,22 @@ export const name = basename(process.argv[1], '.mjs');
 export const port = { scan: 18084, maintenance: 18086, remediation: 18088 }[name];
 const simulatedPort = { scan: 18443, maintenance: 18445, remediation: 18447 }[name];
 export const work = `${root}/.cache/${name}`;
-export const demo = process.env.GUARDIAN_DEMO_DIR;
+export const demo = process.env.PERENIQ_DEMO_DIR;
 export const origin = `http://127.0.0.1:${port}`;
-export const project = `guardian-${name}`;
+export const project = `pereniq-${name}`;
 export const password = `SYNTHETIC-${crypto.randomUUID()}`;
 export const hex = () => crypto.randomUUID().replaceAll('-', '');
 // Canaris assemblés à l'exécution : aucune valeur ressemblant à un secret dans le dépôt.
 export const canary = `glpat-${hex().slice(0, 20)}`;
-// GUARDIAN_DEMO_GITLAB=dossier : la démonstration des corrections passe par un vrai GitLab jetable (tests/gitlab/README.md).
-const real = name === 'remediation' && process.env.GUARDIAN_DEMO_GITLAB ? realGitLab(process.env.GUARDIAN_DEMO_GITLAB) : null;
+// PERENIQ_DEMO_GITLAB=dossier : la démonstration des corrections passe par un vrai GitLab jetable (tests/gitlab/README.md).
+const real = name === 'remediation' && process.env.PERENIQ_DEMO_GITLAB ? realGitLab(process.env.PERENIQ_DEMO_GITLAB) : null;
 export let gitToken = `SYNTHETIC-lecture-${hex()}`;
 export let writeToken = `SYNTHETIC-ecriture-${hex()}`;
 export const gitHost = real?.host ?? 'gitlab.synthetic.test';
 export const gitPort = real?.port ?? simulatedPort;
 let gitAddress;
 export const versions = Object.fromEntries(readFileSync(`${root}/versions.lock`, 'utf8').split('\n').filter((l) => /^[A-Z]/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
-export const env = { ...process.env, ...versions, GUARDIAN_BIND: `127.0.0.1:${port}`, GUARDIAN_URL: origin, GUARDIAN_SECRETS_DIR: `${work}/secrets`, GUARDIAN_INSTALLATION: name, GUARDIAN_LEASE_SECONDS: '20', GUARDIAN_RETRY_DELAYS: '1,1', GUARDIAN_RETRY_JITTER: '0', GUARDIAN_OUTBOX_REDISPATCH: '20', GUARDIAN_OBSERVE_MINUTES: '1' };
+export const env = { ...process.env, ...versions, PERENIQ_BIND: `127.0.0.1:${port}`, PERENIQ_URL: origin, PERENIQ_SECRETS_DIR: `${work}/secrets`, PERENIQ_INSTALLATION: name, PERENIQ_LEASE_SECONDS: '20', PERENIQ_RETRY_DELAYS: '1,1', PERENIQ_RETRY_JITTER: '0', PERENIQ_OUTBOX_REDISPATCH: '20', PERENIQ_OBSERVE_MINUTES: '1' };
 export const exec = (cmd, args, { input, check = true } = {}) => {
   const r = spawnSync(cmd, args, { env, input, encoding: 'utf8', maxBuffer: 256 << 20 });
   if (check && r.status !== 0) throw new Error(`${cmd} ${args.slice(0, 6).join(' ')} → ${r.status}\n${r.stdout}${r.stderr}`);
@@ -57,8 +57,8 @@ export let launcher;
 export let launcherLog = '';
 export const socketDir = `${demo}/run`;
 export async function startLauncher(database, maxAge = '8760h') {
-  writeFileSync(`${demo}/sandbox.yaml`, `socket: ${socketDir}/scan.sock\nagent_uid: 10001\nrunsc: ${process.env.GUARDIAN_DEMO_RUNSC}\ntools_dir: ${demo}/tools\ntrivy_db_dir: ${demo}/${database}\nstate_dir: ${demo}/state\nmax_db_age: ${maxAge}\nconcurrency: 2\n`, { mode: 0o600 });
-  launcher = spawn(`${demo}/guardian-sandbox`, ['serve', '--config', `${demo}/sandbox.yaml`], { stdio: ['ignore', 'ignore', 'pipe'] });
+  writeFileSync(`${demo}/sandbox.yaml`, `socket: ${socketDir}/scan.sock\nagent_uid: 10001\nrunsc: ${process.env.PERENIQ_DEMO_RUNSC}\ntools_dir: ${demo}/tools\ntrivy_db_dir: ${demo}/${database}\nstate_dir: ${demo}/state\nmax_db_age: ${maxAge}\nconcurrency: 2\n`, { mode: 0o600 });
+  launcher = spawn(`${demo}/pereniq-sandbox`, ['serve', '--config', `${demo}/sandbox.yaml`], { stdio: ['ignore', 'ignore', 'pipe'] });
   const process_ = launcher;
   launcher.stderr.on('data', (d) => { launcherLog += d; });
   await until('lanceur prêt', async () => {
@@ -80,8 +80,8 @@ export function configure(name, snippet, projects, extra = '', { types = ['conne
   const dir = `${work}/${name}`;
   mkdirSync(dir, { recursive: true });
   // Le bloc « security » copié de l'interface est complété par les seuls réglages propres à l'hôte.
-  const config = snippet.replace('security:\n', `security:\n  allowed_job_types: [${types.join(', ')}]\n${extra}`).replace('projects: [groupe/projet]', `projects: [${projects}]\n    ca_file: /etc/guardian/gitlab-ca.pem`);
-  writeFileSync(`${dir}/agent.yaml`, `server_url: http://web:8080\nallow_insecure_http: true\nagent_name: ${name}\ntoken_file: /var/lib/guardian-agent/token\nconcurrency: 2\nshutdown_grace: 5s\nnetwork: {offline: true}\nsandbox: {socket: /run/guardian-sandbox/scan.sock}\n${config}\n${tail}`);
+  const config = snippet.replace('security:\n', `security:\n  allowed_job_types: [${types.join(', ')}]\n${extra}`).replace('projects: [groupe/projet]', `projects: [${projects}]\n    ca_file: /etc/pereniq/gitlab-ca.pem`);
+  writeFileSync(`${dir}/agent.yaml`, `server_url: http://web:8080\nallow_insecure_http: true\nagent_name: ${name}\ntoken_file: /var/lib/pereniq-agent/token\nconcurrency: 2\nshutdown_grace: 5s\nnetwork: {offline: true}\nsandbox: {socket: /run/pereniq-sandbox/scan.sock}\n${config}\n${tail}`);
   secure(dir, gitToken);
 }
 function secure(dir, token) {
@@ -97,13 +97,13 @@ export function configurePublisher(name, { connection, id, targets }) {
   mkdirSync(dir, { recursive: true });
   rmSync(`${dir}/agent.yaml`, { force: true });
   publishers.add(name);
-  writeFileSync(`${dir}/agent.yaml`, `server_url: http://web:8080\nallow_insecure_http: true\nagent_name: ${name}\ntoken_file: /var/lib/guardian-agent/token\nconcurrency: 1\nshutdown_grace: 5s\nsecurity:\n  allowed_job_types: [change.publish]\n  allow_repository_write: true\n  allowed_connections: [${connection}]\n  allowed_git_hosts: ["${gitHost}:${gitPort}"]\nconnections:\n  ${connection}:\n    id: ${id}\n    kind: git\n    provider: gitlab\n    host: "${gitHost}:${gitPort}"\n    ca_file: /etc/guardian/gitlab-ca.pem\n    publish_targets: [{project: ${targets}, branch: main}]\ncredentials:\n  ${connection}: /run/secrets/gitlab_read_token\n`);
+  writeFileSync(`${dir}/agent.yaml`, `server_url: http://web:8080\nallow_insecure_http: true\nagent_name: ${name}\ntoken_file: /var/lib/pereniq-agent/token\nconcurrency: 1\nshutdown_grace: 5s\nsecurity:\n  allowed_job_types: [change.publish]\n  allow_repository_write: true\n  allowed_connections: [${connection}]\n  allowed_git_hosts: ["${gitHost}:${gitPort}"]\nconnections:\n  ${connection}:\n    id: ${id}\n    kind: git\n    provider: gitlab\n    host: "${gitHost}:${gitPort}"\n    ca_file: /etc/pereniq/gitlab-ca.pem\n    publish_targets: [{project: ${targets}, branch: main}]\ncredentials:\n  ${connection}: /run/secrets/gitlab_read_token\n`);
   for (const f of ['gitlab_read_token', 'gitlab-ca.pem']) rmSync(`${dir}/${f}`, { force: true });
   secure(dir, writeToken);
 }
-const image = (name) => `appguardian/${publishers.has(name) ? 'publisher' : 'agent'}:demo`;
+const image = (name) => `pereniq/${publishers.has(name) ? 'publisher' : 'agent'}:demo`;
 export const agentArgs = (name) => ['--network', `${project}_edge`, '--add-host', `${gitHost}:${gitAddress}`, '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--memory', '2g', '--pids-limit', '256',
-  '-v', `${work}/${name}/agent.yaml:/etc/guardian/${publishers.has(name) ? 'publisher' : 'agent'}.yaml:ro`, '-v', `${work}/${name}/gitlab-ca.pem:/etc/guardian/gitlab-ca.pem:ro`, '-v', `${work}/${name}/gitlab_read_token:/run/secrets/gitlab_read_token:ro`, ...(publishers.has(name) ? [] : ['-v', `${socketDir}:/run/guardian-sandbox:ro`]), ...(remediation && !publishers.has(name) ? ['-v', `${demo}/resolver:/run/guardian-resolver:ro`] : []), '-v', `${project}-${name}:/var/lib/guardian-agent`];
+  '-v', `${work}/${name}/agent.yaml:/etc/pereniq/${publishers.has(name) ? 'publisher' : 'agent'}.yaml:ro`, '-v', `${work}/${name}/gitlab-ca.pem:/etc/pereniq/gitlab-ca.pem:ro`, '-v', `${work}/${name}/gitlab_read_token:/run/secrets/gitlab_read_token:ro`, ...(publishers.has(name) ? [] : ['-v', `${socketDir}:/run/pereniq-sandbox:ro`]), ...(remediation && !publishers.has(name) ? ['-v', `${demo}/resolver:/run/pereniq-resolver:ro`] : []), '-v', `${project}-${name}:/var/lib/pereniq-agent`];
 export function enroll(name, token) {
   agents.add(name);
   exec('docker', ['run', '--rm', '-i', ...agentArgs(name), image(name), 'enroll'], { input: `${token}\n` });
@@ -178,7 +178,7 @@ export async function boot(repositories, database = 'trivy', { mail = false } = 
     const address = exec('docker', ['network', 'inspect', network, '-f', '{{(index .IPAM.Config 0).Gateway}}']).stdout;
     relay = await startRelay(address, 2525);
     writeFileSync(`${work}/secrets/mail_dsn`, `smtp://${address}:2525`, { mode: 0o644 });
-    Object.assign(env, { GUARDIAN_MAIL_NETWORK: network, GUARDIAN_MAIL_FROM: 'appguardian@synthetic.test' });
+    Object.assign(env, { PERENIQ_MAIL_NETWORK: network, PERENIQ_MAIL_FROM: 'pereniq@synthetic.test' });
     overlays.push('-f', `${root}/deploy/compose.mail.yaml`);
   }
   gitlab = real ?? await startGitLab({ work: `${work}/gitlab`, host: gitHost, port: gitPort, address: gateway(), token: gitToken, writeToken });
@@ -188,7 +188,7 @@ export async function boot(repositories, database = 'trivy', { mail = false } = 
   compose(['up', '-d', '--wait', '--wait-timeout', '120']); // synchrone : jamais pendant une attente
   gitAddress = real ? real.attach(`${project}_edge`) : gateway();
   await startLauncher(database);
-  const seed = compose(['run', '--rm', '-T', '-e', `GUARDIAN_DEMO_PASSWORD=${password}`, 'horizon', 'php', 'artisan', 'db:seed', '--class=DemoSeeder', '--force']).out;
+  const seed = compose(['run', '--rm', '-T', '-e', `PERENIQ_DEMO_PASSWORD=${password}`, 'horizon', 'php', 'artisan', 'db:seed', '--class=DemoSeeder', '--force']).out;
   const tenant = (slug) => { const m = seed.match(new RegExp(`${slug} organization=(\\S+) pool=(\\S+)`)); return { org: m[1], pool: m[2] }; };
   ok(true, 'serveur, lanceur gVisor et hôte Git démarrés');
   return { a: tenant('alpha'), b: tenant('beta'), commits };

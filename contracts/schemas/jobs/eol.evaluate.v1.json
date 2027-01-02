@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/jobs/eol.evaluate.v1.json",
+  "$id": "https://schemas.pereniq.invalid/jobs/eol.evaluate.v1.json",
   "title": "eol.evaluate",
   "description": "Évalue les fins de support d'un snapshot.",
   "type": "object",

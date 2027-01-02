@@ -1,6 +1,6 @@
 // Démonstration de M2 : corrections npm et Composer, de la préparation à la mise en ligne constatée. Lancer par scripts/demo-scan.sh remediation.
 // Réels en plus du banc (lab.mjs) : npm et Composer sous gVisor, relais, documents des registres servis par un miroir interne, publicateur séparé.
-// L'hôte Git est l'API simulée (gitlab.mjs), ou un vrai GitLab si GUARDIAN_DEMO_GITLAB est fourni. Simulée : la mise en production, annoncée par une personne.
+// L'hôte Git est l'API simulée (gitlab.mjs), ou un vrai GitLab si PERENIQ_DEMO_GITLAB est fourni. Simulée : la mise en production, annoncée par une personne.
 import { execFile, spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { a11y } from './a11y.mjs';
@@ -23,15 +23,15 @@ async function startResolver(mirror) {
   exec('chown', ['1:1', `${demo}/relay`]);
   const upstream = (eco, canonical) => `${eco}: {url: ${mirror.url}/${eco}/, canonical_url: ${canonical}, ca_file: ${demo}/miroir-ca.pem}\n`;
   writeFileSync(`${demo}/relay.yaml`, `socket: ${demo}/relay/relay.sock\nexception_socket: ${demo}/relay/exception.sock\nmin_age: 168h\n${upstream('npm', 'https://registry.npmjs.org/')}${upstream('composer', 'https://packagist.org/downloads/')}`, { mode: 0o644 });
-  writeFileSync(`${demo}/resolver.yaml`, `socket: ${demo}/resolver/resolve.sock\nagent_uid: 10001\nrunsc: ${process.env.GUARDIAN_DEMO_RUNSC}\nruntimes_dir: ${demo}/runtimes\nrelay_socket: ${demo}/relay/relay.sock\nrelay_exception_socket: ${demo}/relay/exception.sock\nstate_dir: ${demo}/resolver-state\n`, { mode: 0o600 });
+  writeFileSync(`${demo}/resolver.yaml`, `socket: ${demo}/resolver/resolve.sock\nagent_uid: 10001\nrunsc: ${process.env.PERENIQ_DEMO_RUNSC}\nruntimes_dir: ${demo}/runtimes\nrelay_socket: ${demo}/relay/relay.sock\nrelay_exception_socket: ${demo}/relay/exception.sock\nstate_dir: ${demo}/resolver-state\n`, { mode: 0o600 });
   const serve = async (label, command, args, socket, options = {}) => {
     const p = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH }, ...options });
     for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { serviceLog += d; });
     services.push(() => p.kill('SIGTERM'));
     await until(`${label} prêt`, async () => { if (p.exitCode !== null) throw new Error(`${label} arrêté : ${serviceLog}`); return spawnSync('test', ['-S', socket]).status === 0; }, 90);
   };
-  await serve('relais', `${demo}/guardian-relay`, ['--config', `${demo}/relay.yaml`], `${demo}/relay/relay.sock`, { uid: 1, gid: 1 });
-  await serve('résolveur', `${demo}/guardian-sandbox`, ['resolve-serve', '--config', `${demo}/resolver.yaml`], `${demo}/resolver/resolve.sock`);
+  await serve('relais', `${demo}/pereniq-relay`, ['--config', `${demo}/relay.yaml`], `${demo}/relay/relay.sock`, { uid: 1, gid: 1 });
+  await serve('résolveur', `${demo}/pereniq-sandbox`, ['resolve-serve', '--config', `${demo}/resolver.yaml`], `${demo}/resolver/resolve.sock`);
 }
 
 async function demonstration() {
@@ -70,7 +70,7 @@ async function demonstration() {
   await ui.goto(`${origin}/o/${a.org}/connections`);
   const snippet = await ui.getByTestId('agent-config').textContent();
   const fixes = ['connection.verify', 'repository.scan', 'sbom.rescan', 'remediation.resolve', 'remediation.verify', 'change.observe'];
-  configure('alpha-1', snippet, gitlab.path('42'), '', { types: fixes, tail: 'resolver: {socket: /run/guardian-resolver/resolve.sock}\n' });
+  configure('alpha-1', snippet, gitlab.path('42'), '', { types: fixes, tail: 'resolver: {socket: /run/pereniq-resolver/resolve.sock}\n' });
   enroll('alpha-1', (await post(`/pools/${a.pool}/enrollment-tokens`, {})).body.data.token);
   start('alpha-1');
   await until('agent prêt', async () => (await get(`${base}/connections/${connection}`)).agents_ready === 1);
@@ -255,9 +255,9 @@ async function demonstration() {
   await box.getByLabel('Motif').fill('SYNTHETIC : incident clos');
   await click('Reprendre', box);
   await ui.getByTestId('control').getByText('Les corrections sont permises').waitFor();
-  artisan('guardian:remediations', 'stop', '--reason=SYNTHETIC installation');
+  artisan('pereniq:remediations', 'stop', '--reason=SYNTHETIC installation');
   ok((await prepare('minimist')).body.code === 'REMEDIATION_STOPPED' && (await call(ui, 'POST', `${base}/remediation-control/resume`, { reason: 'SYNTHETIC essai' })) && (await get(`${base}/remediation-control`)).stopped, 'arrêt de toute l\'installation : une organisation ne peut pas le lever');
-  artisan('guardian:remediations', 'resume');
+  artisan('pereniq:remediations', 'resume');
 
   // --- 8. Une personne fusionne : « fusionnée » n'est pas « en ligne »
   const v2 = await gitlab.merge('42', request.iid);

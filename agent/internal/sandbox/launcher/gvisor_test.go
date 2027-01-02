@@ -17,10 +17,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
 )
 
-// Ces tests utilisent de vrais gVisor et scanners : « make test-sandbox » (root, GUARDIAN_TEST_SANDBOX).
+// Ces tests utilisent de vrais gVisor et scanners : « make test-sandbox » (root, PERENIQ_TEST_SANDBOX).
 // Le binaire de test sert aussi de programme enfermé.
 func TestMain(m *testing.M) {
 	if len(os.Args) == 2 && os.Args[1] == "resolve" {
@@ -66,9 +66,9 @@ func TestMain(m *testing.M) {
 
 func config(t *testing.T) Config {
 	t.Helper()
-	file := os.Getenv("GUARDIAN_TEST_SANDBOX")
+	file := os.Getenv("PERENIQ_TEST_SANDBOX")
 	if file == "" {
-		t.Skip("GUARDIAN_TEST_SANDBOX absent : gVisor non testé")
+		t.Skip("PERENIQ_TEST_SANDBOX absent : gVisor non testé")
 	}
 	c, err := LoadConfig(file)
 	if err != nil {
@@ -101,7 +101,7 @@ func TestConfinementWithPositiveControl(t *testing.T) {
 	}
 	defer listener.Close()
 	target := listener.Addr().String()
-	t.Setenv("GUARDIAN_LAUNCHER_SECRET", "SYNTHETIC")
+	t.Setenv("PERENIQ_LAUNCHER_SECRET", "SYNTHETIC")
 	if err := l.verify(context.Background(), []string{target}); err != nil {
 		t.Error("sandbox :", err)
 	}
@@ -115,7 +115,7 @@ func TestConfinementWithPositiveControl(t *testing.T) {
 	if err := json.Unmarshal(out, &p); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(p.Reachable, target) || !slices.Contains(p.Environment, "GUARDIAN_LAUNCHER_SECRET") || !slices.Contains(p.Writable, "/etc") || !p.ExecTmp || !p.CanMount || p.UID != 0 {
+	if !slices.Contains(p.Reachable, target) || !slices.Contains(p.Environment, "PERENIQ_LAUNCHER_SECRET") || !slices.Contains(p.Writable, "/etc") || !p.ExecTmp || !p.CanMount || p.UID != 0 {
 		t.Errorf("témoin aveugle : %+v", p)
 	}
 	kernel, _ := os.ReadFile("/proc/version")
@@ -173,7 +173,7 @@ func TestHostileProcessesAreStoppedAndDestroyed(t *testing.T) {
 	if out, _ := exec.Command("pgrep", "-f", filepath.Join(l.runner.state, "runsc")).Output(); len(out) > 0 {
 		t.Errorf("processus survivants : %s", out)
 	}
-	if left, _ := filepath.Glob(filepath.Join(l.runner.state, "guardian-*")); len(left) > 0 {
+	if left, _ := filepath.Glob(filepath.Join(l.runner.state, "pereniq-*")); len(left) > 0 {
 		t.Error("dossiers survivants", left)
 	}
 }
@@ -287,7 +287,7 @@ func TestScanWithRealToolsOverTheSocket(t *testing.T) {
 	if result.Database == nil || result.Database.ID == "" || !slices.Contains(result.Warnings, "repository_scanner_config_ignored") {
 		t.Error("base ou avertissement absent", result.Database, result.Warnings)
 	}
-	if dir := os.Getenv("GUARDIAN_GOLDEN_DIR"); dir != "" {
+	if dir := os.Getenv("PERENIQ_GOLDEN_DIR"); dir != "" {
 		for name, report := range reports {
 			_ = os.WriteFile(filepath.Join(dir, name+".json"), []byte(report), 0o644)
 		}

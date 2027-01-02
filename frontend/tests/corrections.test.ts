@@ -116,9 +116,9 @@ describe('correction', () => {
     expect(w.get('[data-step=Current]').text()).toContain('Mise en ligne');
   });
   it('donne les preuves complètes à l\'expert', async () => {
-    const w = await show({ publication: { ...correction.publication, branch: 'appguardian/lodash-4-17-21-x-r2', commit: 'c'.repeat(40), number: 7 }, review_url: 'https://gitlab.example.test/equipe/portail/-/merge_requests/7' });
+    const w = await show({ publication: { ...correction.publication, branch: 'pereniq/lodash-4-17-21-x-r2', commit: 'c'.repeat(40), number: 7 }, review_url: 'https://gitlab.example.test/equipe/portail/-/merge_requests/7' });
     await w.get('[data-testid=expert] [role=button]').trigger('click');
-    for (const part of ['b'.repeat(40), HASH, 'refs/heads/main', 'package-lock.json', 'CVE-2021-23337', 'base-2', '0.77.0', 'appguardian/lodash-4-17-21-x-r2']) expect(w.get('[data-testid=expert]').text()).toContain(part);
+    for (const part of ['b'.repeat(40), HASH, 'refs/heads/main', 'package-lock.json', 'CVE-2021-23337', 'base-2', '0.77.0', 'pereniq/lodash-4-17-21-x-r2']) expect(w.get('[data-testid=expert]').text()).toContain(part);
     expect(button(w, 'Ouvrir la demande de modification')?.attributes()).toMatchObject({ rel: 'noopener noreferrer', href: 'https://gitlab.example.test/equipe/portail/-/merge_requests/7' });
   });
 });

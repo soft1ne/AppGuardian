@@ -271,8 +271,8 @@ final class RemediationTest extends TestCase
                 $this->actingAs($this->world->member($t, Role::Viewer))->postJson($t->url('remediation-control/stop'), ['reason' => 'SYNTHETIC incident'])->assertStatus(403);
                 $this->actingAs($this->world->member($t, Role::Maintainer))->postJson($t->url('remediation-control/stop'), ['reason' => 'SYNTHETIC incident'])->assertOk()->assertJsonPath('data.stopped', true);
             } else {
-                $this->artisan('guardian:remediations stop')->assertExitCode(1);
-                $this->artisan('guardian:remediations stop --reason="SYNTHETIC incident"')->assertExitCode(0);
+                $this->artisan('pereniq:remediations stop')->assertExitCode(1);
+                $this->artisan('pereniq:remediations stop --reason="SYNTHETIC incident"')->assertExitCode(0);
             }
             // Dernière question du publicateur avant d'écrire.
             $this->attempt($lease['as'], $lease, 'heartbeat', ['phase' => 'publish'])->assertJsonPath('cancel_requested', true);
@@ -286,7 +286,7 @@ final class RemediationTest extends TestCase
             $this->actingAs($t->owner)->postJson($t->url("remediations/{$m['id']}/revisions"))->assertStatus(409);
             self::assertSame('ingested', $this->scan($r, Report::make()->library('lodash')->cve('CVE-2026-0001'))->status, 'l\'analyse continue');
             $this->app->forgetScopedInstances();
-            $scope === 'organization' ? $this->actingAs($t->owner)->postJson($t->url('remediation-control/resume'), ['reason' => 'SYNTHETIC fin'])->assertOk() : $this->artisan('guardian:remediations resume')->assertExitCode(0);
+            $scope === 'organization' ? $this->actingAs($t->owner)->postJson($t->url('remediation-control/resume'), ['reason' => 'SYNTHETIC fin'])->assertOk() : $this->artisan('pereniq:remediations resume')->assertExitCode(0);
             $this->publishRemediation($t, $m);
         }
     }

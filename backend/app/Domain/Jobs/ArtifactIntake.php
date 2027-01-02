@@ -33,7 +33,7 @@ final class ArtifactIntake
      */
     public function store(LeaseProof $proof, string $key, string $sha256, int $size, $stream): array
     {
-        $max = (int) config('guardian.jobs.limits.max_artifact_bytes');
+        $max = (int) config('pereniq.jobs.limits.max_artifact_bytes');
         if ($size > $max) {
             throw new Problem(413, 'PAYLOAD_TOO_LARGE', 'Contenu trop volumineux');
         }
@@ -144,7 +144,7 @@ final class ArtifactIntake
     {
         return $this->tenants->each('sweep_orphans', function (string $organizationId): int {
             $deleted = 0;
-            foreach ($this->batches($this->storage->olderThan($organizationId, 2 * 3600 * (int) config('guardian.retention.staging_hours'))) as $keys) {
+            foreach ($this->batches($this->storage->olderThan($organizationId, 2 * 3600 * (int) config('pereniq.retention.staging_hours'))) as $keys) {
                 $known = DB::table('artifacts')->whereIn('object_key', $keys)->where('state', '<>', 'expired')->pluck('object_key')->all();
                 foreach (array_diff($keys, $known) as $key) {
                     $this->storage->delete($key);
@@ -201,7 +201,7 @@ final class ArtifactIntake
         DB::insert(
             "INSERT INTO artifacts (id, organization_id, job_attempt_id, artifact_key, object_key, size_bytes, sha256, media_type, expires_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, 'application/octet-stream', clock_timestamp() + make_interval(hours => ?))",
-            [$id, $proof->identity->organizationId, $proof->attemptId, $key, $object, $size, $sha256, (int) config('guardian.retention.staging_hours')],
+            [$id, $proof->identity->organizationId, $proof->attemptId, $key, $object, $size, $sha256, (int) config('pereniq.retention.staging_hours')],
         );
 
         return ['created' => true, 'artifact_id' => $id, 'sha256' => $sha256, 'size_bytes' => $size, 'object_key' => $object, 'artifact_key' => $key];

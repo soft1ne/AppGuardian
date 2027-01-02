@@ -161,7 +161,7 @@ final class Ingestion
         if ($r === null || $r->observe_job_id !== $jobId || ! in_array($r->status, ['publishing', 'published'], true)) {
             return;
         }
-        $minutes = (int) config('guardian.remediation.observe_minutes');
+        $minutes = (int) config('pereniq.remediation.observe_minutes');
         if ($code !== null) { // hôte injoignable : l'incertitude reste affichée, et on relira
             DB::update('UPDATE remediations SET observe_job_id = NULL, next_observe_at = clock_timestamp() + make_interval(mins => ?), updated_at = clock_timestamp() WHERE id = ?', [$minutes, $r->id]);
 

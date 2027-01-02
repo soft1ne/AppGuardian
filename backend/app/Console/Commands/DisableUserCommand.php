@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 /** Réponse à la compromission d'un compte : effet immédiat sur les sessions ouvertes. */
 final class DisableUserCommand extends Command
 {
-    protected $signature = 'guardian:disable-user {email} {--undo : réactive le compte et affiche ses droits} {--new-password : avec --undo, impose un nouveau mot de passe}';
+    protected $signature = 'pereniq:disable-user {email} {--undo : réactive le compte et affiche ses droits} {--new-password : avec --undo, impose un nouveau mot de passe}';
 
     protected $description = 'Désactive un compte, ferme ses sessions et révoque ses jetons d\'enrôlement non utilisés';
 

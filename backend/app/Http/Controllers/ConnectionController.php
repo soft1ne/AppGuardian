@@ -97,6 +97,6 @@ final class ConnectionController
         return Connection::query()->select('connections.*')
             ->selectRaw('(SELECT status FROM jobs j WHERE j.organization_id = connections.organization_id AND j.id = connections.last_job_id) AS job_status')
             ->selectRaw("(SELECT count(*) FROM agents g WHERE g.organization_id = connections.organization_id AND g.pool_id = connections.pool_id AND g.status = 'active'
-                AND g.last_seen_at > clock_timestamp() - make_interval(secs => ?) AND jsonb_exists(g.capabilities, 'connection.' || connections.id)) AS agents_ready", [(int) config('guardian.agents.offline_after')]);
+                AND g.last_seen_at > clock_timestamp() - make_interval(secs => ?) AND jsonb_exists(g.capabilities, 'connection.' || connections.id)) AS agents_ready", [(int) config('pereniq.agents.offline_after')]);
     }
 }

@@ -76,7 +76,7 @@ final class Enrollment
                 $this->entitlements->room(Limit::Agents, fn (): int => Agent::query()->where('status', 'active')->count());
                 $agent = Agent::create([
                     'pool_id' => $token->pool_id, 'name' => $name, 'version' => $version, 'protocol_version' => $protocol,
-                    'capabilities' => $capabilities, 'effective_capacity' => (int) config('guardian.agents.default_capacity'),
+                    'capabilities' => $capabilities, 'effective_capacity' => (int) config('pereniq.agents.default_capacity'),
                 ]);
                 $credential = $this->issueCredential($agent->id);
                 $this->audit->agent($agent->id, 'agents.enrolled', 'agent', $agent->id, ['pool_id' => $token->pool_id, 'enrollment_token_id' => $token->id]);
@@ -123,7 +123,7 @@ final class Enrollment
             );
             DB::update(
                 'UPDATE agent_credentials SET expires_at = LEAST(expires_at, clock_timestamp() + make_interval(secs => ?)) WHERE id = ?',
-                [(int) config('guardian.agents.rotation_grace'), $identity->credentialId],
+                [(int) config('pereniq.agents.rotation_grace'), $identity->credentialId],
             );
             $credential = $this->issueCredential($identity->agentId);
             $this->audit->agent($identity->agentId, 'agents.token_rotated', 'agent', $identity->agentId);
@@ -161,7 +161,7 @@ final class Enrollment
                     FROM (SELECT ?::text AS bundle, ?::timestamptz AS at) n) k
                  WHERE a.id = ? AND p.organization_id = a.organization_id AND p.id = a.pool_id
                  RETURNING clock_timestamp() AS server_time, p.enabled",
-                [$version, json_encode($capabilities, JSON_THROW_ON_ERROR), $capacity, (int) config('guardian.agents.default_capacity'), $bundle, $knowledgeAt, $identity->agentId],
+                [$version, json_encode($capabilities, JSON_THROW_ON_ERROR), $capacity, (int) config('pereniq.agents.default_capacity'), $bundle, $knowledgeAt, $identity->agentId],
             );
             $credential = DB::selectOne('UPDATE agent_credentials SET last_used_at = clock_timestamp() WHERE id = ? RETURNING expires_at', [$identity->credentialId]);
 
@@ -195,7 +195,7 @@ final class Enrollment
         $row = DB::selectOne(
             'INSERT INTO agent_credentials (id, organization_id, agent_id, token_hash, expires_at)
              VALUES (?, ?, ?, ?, clock_timestamp() + make_interval(days => ?)) RETURNING expires_at',
-            [(string) Str::uuid7(), $this->context->id(), $agentId, $token->hash, (int) config('guardian.agents.token_ttl_days')],
+            [(string) Str::uuid7(), $this->context->id(), $agentId, $token->hash, (int) config('pereniq.agents.token_ttl_days')],
         );
 
         return ['token' => $token->plain, 'expires_at' => $row->expires_at];

@@ -1,16 +1,16 @@
 # Relais vers les registres de paquets (ADR-035). Seul service du résolveur qui a le réseau ; aucun privilège, aucun code client.
 [Unit]
-Description=AppGuardian : relais des registres de paquets
+Description=Pereniq : relais des registres de paquets
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=guardian-relay
-Group=guardian-relay
-ExecStart=/usr/local/bin/guardian-relay --config /etc/guardian/relay.yaml
+User=pereniq-relay
+Group=pereniq-relay
+ExecStart=/usr/local/bin/pereniq-relay --config /etc/pereniq/relay.yaml
 Restart=on-failure
 RestartSec=10
-RuntimeDirectory=guardian-relay
+RuntimeDirectory=pereniq-relay
 # Ses sockets ne sont accessibles qu'au résolveur, lancé en root.
 RuntimeDirectoryMode=0700
 UMask=0077

@@ -14,15 +14,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
 )
 
 // TestQualification compare, image par image, l'analyse directe de Trivy et notre relecture d'une SBOM. C'est la preuve exigée avant
 // d'ajouter une combinaison à Qualification.php. Dossier préparé par scripts/qualify-sbom.sh ; TRIVY et TRIVY_DB_DIR requis.
 func TestQualification(t *testing.T) {
-	dir := os.Getenv("GUARDIAN_QUALIFY")
+	dir := os.Getenv("PERENIQ_QUALIFY")
 	if dir == "" {
-		t.Skip("GUARDIAN_QUALIFY absent")
+		t.Skip("PERENIQ_QUALIFY absent")
 	}
 	direct, _ := filepath.Glob(filepath.Join(dir, "*.direct.json"))
 	if len(direct) == 0 {

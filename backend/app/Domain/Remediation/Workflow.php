@@ -238,7 +238,7 @@ final class Workflow
         } catch (Problem) { // pool modifié depuis : l'incertitude reste visible jusqu'à ce que l'observation soit de nouveau permise
             $job = null;
         }
-        DB::update('UPDATE remediations SET observe_job_id = ?, next_observe_at = clock_timestamp() + make_interval(mins => ?) WHERE id = ?', [$job, (int) config('guardian.remediation.observe_minutes'), $r->id]);
+        DB::update('UPDATE remediations SET observe_job_id = ?, next_observe_at = clock_timestamp() + make_interval(mins => ?) WHERE id = ?', [$job, (int) config('pereniq.remediation.observe_minutes'), $r->id]);
     }
 
     private function observe(object $r, object $v, string $poolId): string

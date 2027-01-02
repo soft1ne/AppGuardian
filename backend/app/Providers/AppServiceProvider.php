@@ -31,17 +31,17 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->scoped(OrganizationAccess::class);
         // ADR-044 : une licence signée remplacera cette ligne, sans toucher au métier.
         $this->app->singleton(Entitlements::class, Unrestricted::class);
-        $this->app->singleton(Contracts::class, fn () => new Contracts((string) config('guardian.contracts_path')));
-        $this->app->singleton(ArtifactStorage::class, fn () => new PrivateFilesystem((string) config('guardian.storage_path')));
-        $this->app->singleton(JobTypeRegistry::class, fn () => new JobTypeRegistry((string) $this->app->environment(), (bool) config('guardian.development_job_types')));
+        $this->app->singleton(Contracts::class, fn () => new Contracts((string) config('pereniq.contracts_path')));
+        $this->app->singleton(ArtifactStorage::class, fn () => new PrivateFilesystem((string) config('pereniq.storage_path')));
+        $this->app->singleton(JobTypeRegistry::class, fn () => new JobTypeRegistry((string) $this->app->environment(), (bool) config('pereniq.development_job_types')));
         $this->app->bind(MailDispatcher::class, function (): MailDispatcher {
-            $dsn = config('guardian.mail.dsn');
+            $dsn = config('pereniq.mail.dsn');
             $transport = is_string($dsn) && $dsn !== '' ? Transport::fromDsn($dsn) : null;
 
             return new MailDispatcher(
                 $this->app->make(TenantContext::class), $this->app->make(TenantDirectory::class), $transport === null ? null : function (Email $email) use ($transport): void {
                     $transport->send($email);
-                }, (string) config('guardian.mail.from'), rtrim((string) config('app.url'), '/'),
+                }, (string) config('pereniq.mail.from'), rtrim((string) config('app.url'), '/'),
             );
         });
     }
@@ -54,6 +54,6 @@ final class AppServiceProvider extends ServiceProvider
         foreach (Permission::cases() as $permission) {
             Gate::define($permission->value, fn () => app(OrganizationAccess::class)->allows($permission));
         }
-        TrustProxies::at((array) config('guardian.trusted_proxies'));
+        TrustProxies::at((array) config('pereniq.trusted_proxies'));
     }
 }

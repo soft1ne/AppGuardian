@@ -17,13 +17,13 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
-	"github.com/soft1ne/appguardian/agent/internal/deps"
-	"github.com/soft1ne/appguardian/agent/internal/isolate"
-	"github.com/soft1ne/appguardian/agent/internal/policy"
-	"github.com/soft1ne/appguardian/agent/internal/scan"
-	"github.com/soft1ne/appguardian/agent/internal/source"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/deps"
+	"github.com/soft1ne/pereniq/agent/internal/isolate"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/scan"
+	"github.com/soft1ne/pereniq/agent/internal/source"
 )
 
 // Roles : tout ce qui lit un dépôt ou le résultat du résolveur tourne hors de l'agent.
@@ -565,6 +565,10 @@ func observeRole(ctx context.Context, raw json.RawMessage, _ io.Reader, _ io.Wri
 	if err != nil {
 		return nil, err
 	}
+	return observe(ctx, git, p, q)
+}
+
+func observe(ctx context.Context, git *source.Host, p source.Project, q observeRequest) (any, error) {
 	out := observation{SchemaVersion: 1, Branch: q.Branch}
 	b, err := git.Branch(ctx, p, q.Branch)
 	if err != nil {
@@ -573,8 +577,34 @@ func observeRole(ctx context.Context, raw json.RawMessage, _ io.Reader, _ io.Wri
 	if b != nil {
 		out.Commit = &b.Commit
 	}
-	out.Request, err = git.Request(ctx, p, q.Branch)
-	return out, err
+	if out.Request, err = git.Request(ctx, p, q.Branch); err != nil || b != nil || out.Request != nil {
+		return out, err
+	}
+	// Rien sous le nom actuel : la correction a pu être proposée avant le changement de nom du produit (ADR-045).
+	if old := FormerBranch(q.Branch); old != q.Branch {
+		q.Branch = old
+		return observe(ctx, git, p, q)
+	}
+	return out, nil
+}
+
+// Préfixes des branches du produit. L'ancien n'est plus jamais créé, mais reste reconnu (ADR-045).
+const (
+	branchPrefix       = "pereniq/"
+	formerBranchPrefix = "appguardian/"
+)
+
+// Reserved dit si une branche appartient au produit, sous son nom actuel ou précédent.
+func Reserved(branch string) bool {
+	return strings.HasPrefix(branch, branchPrefix) || strings.HasPrefix(branch, formerBranchPrefix)
+}
+
+// FormerBranch donne le nom qu'avait la même proposition avant le changement de nom.
+func FormerBranch(branch string) string {
+	if rest, ok := strings.CutPrefix(branch, branchPrefix); ok {
+		return formerBranchPrefix + rest
+	}
+	return branch
 }
 
 var notSlug = regexp.MustCompile(`[^a-z0-9]+`)
@@ -583,5 +613,5 @@ var notSlug = regexp.MustCompile(`[^a-z0-9]+`)
 func Branch(t Target) string {
 	slug := strings.Trim(notSlug.ReplaceAllString(strings.ToLower(t.Package), "-"), "-")
 	version := strings.Trim(notSlug.ReplaceAllString(strings.ToLower(t.To), "-"), "-")
-	return fmt.Sprintf("appguardian/%s-%s-%s-r%d", strings.Trim(slug[:min(len(slug), 50)], "-"), strings.Trim(version[:min(len(version), 20)], "-"), t.RemediationID[:8], t.Revision)
+	return branchPrefix + fmt.Sprintf("%s-%s-%s-r%d", strings.Trim(slug[:min(len(slug), 50)], "-"), strings.Trim(version[:min(len(version), 20)], "-"), t.RemediationID[:8], t.Revision)
 }

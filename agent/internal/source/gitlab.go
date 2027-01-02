@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/soft1ne/appguardian/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
 )
 
 type gitLab struct{}

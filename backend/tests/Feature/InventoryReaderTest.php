@@ -36,7 +36,7 @@ final class InventoryReaderTest extends TestCase
             }
         }
         $json = array_map(fn ($d) => json_encode((object) $d, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION), $docs);
-        foreach (json_decode((string) file_get_contents(config('guardian.contracts_path').'/fixtures/schema-cases.json'))->cases as $case) {
+        foreach (json_decode((string) file_get_contents(config('pereniq.contracts_path').'/fixtures/schema-cases.json'))->cases as $case) {
             if ($case->schema === 'results/inventory-line.v1.json') {
                 $json[] = json_encode($case->document, JSON_THROW_ON_ERROR);
             }

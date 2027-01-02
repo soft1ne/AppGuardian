@@ -29,7 +29,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
         $base = config('database.connections.pgsql');
         // « root » : superutilisateur de test, pour préparer et observer hors RLS. Jamais utilisé par le code applicatif.
-        config(['database.connections.root' => ['username' => 'guardian_bootstrap', 'password' => env('GUARDIAN_BOOTSTRAP_PASSWORD')] + $base]);
+        config(['database.connections.root' => ['username' => 'guardian_bootstrap', 'password' => env('PERENIQ_BOOTSTRAP_PASSWORD')] + $base]);
         if (! self::$migrated) {
             // Base de test uniquement : repart d'un schéma vierge, fonctions comprises.
             self::assertMatchesRegularExpression('/^guardian_test(_\d)?$/D', $base['database']);
@@ -40,7 +40,7 @@ abstract class TestCase extends BaseTestCase
         DB::connection('root')->statement('TRUNCATE organizations, users, sessions CASCADE');
         DB::connection('root')->statement("UPDATE installation_state SET mode = 'normal'");
         Redis::connection()->command('flushdb');
-        (new Filesystem)->deleteDirectory((string) config('guardian.storage_path'));
+        (new Filesystem)->deleteDirectory((string) config('pereniq.storage_path'));
         $this->world = new World;
     }
 
@@ -54,7 +54,7 @@ abstract class TestCase extends BaseTestCase
     protected function asMigrator(\Closure $callback): mixed
     {
         $app = config('database.connections.pgsql');
-        config(['database.connections.pgsql' => ['username' => 'guardian_migrator', 'password' => env('GUARDIAN_MIGRATOR_PASSWORD')] + $app]);
+        config(['database.connections.pgsql' => ['username' => 'guardian_migrator', 'password' => env('PERENIQ_MIGRATOR_PASSWORD')] + $app]);
         DB::purge('pgsql');
         try {
             return $callback();

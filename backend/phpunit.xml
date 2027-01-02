@@ -11,9 +11,9 @@
         <!-- Clé SYNTHETIC de test -->
         <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" force="true"/>
         <env name="DB_DATABASE" value="guardian_test" force="true"/>
-        <env name="GUARDIAN_INSTALLATION" value="test" force="true"/>
-        <env name="GUARDIAN_DEVELOPMENT_JOB_TYPES" value="true" force="true"/>
-        <env name="GUARDIAN_STORAGE_PATH" value="/tmp/guardian-test-artifacts" force="true"/>
+        <env name="PERENIQ_INSTALLATION" value="test" force="true"/>
+        <env name="PERENIQ_DEVELOPMENT_JOB_TYPES" value="true" force="true"/>
+        <env name="PERENIQ_STORAGE_PATH" value="/tmp/pereniq-test-artifacts" force="true"/>
         <env name="QUEUE_CONNECTION" value="redis" force="true"/>
         <env name="LOG_CHANNEL" value="null" force="true"/>
         <env name="ARGON_MEMORY" value="1024" force="true"/>

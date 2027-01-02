@@ -27,8 +27,8 @@ async function demonstration() {
   const settled = (label, test, seconds = 150) => until(label, async () => { const p = await plan(); return test(p) && p; }, seconds);
   const production = (p) => p.environments.find((e) => e.slug === 'production');
   const box = ui.getByRole('dialog');
-  const install = (n, config = `${demo}/sandbox.yaml`) => exec(`${demo}/guardian-sandbox`, ['install-bundle', '--config', config, '--keys', `${demo}/bundles/keys.json`, '--archive', `${demo}/bundles/${n}.tar`], { check: false });
-  const catalogue = (n, service = 'migrate') => compose(['run', '--rm', '-T', '-v', `${demo}/bundles/${n}.tar:/bundle.tar:ro`, '-v', `${demo}/bundles/keys.json:/keys.json:ro`, service, 'php', 'artisan', 'guardian:bundle:import', '/bundle.tar', '--keys=/keys.json'], { check: false });
+  const install = (n, config = `${demo}/sandbox.yaml`) => exec(`${demo}/pereniq-sandbox`, ['install-bundle', '--config', config, '--keys', `${demo}/bundles/keys.json`, '--archive', `${demo}/bundles/${n}.tar`], { check: false });
+  const catalogue = (n, service = 'migrate') => compose(['run', '--rm', '-T', '-v', `${demo}/bundles/${n}.tar:/bundle.tar:ro`, '-v', `${demo}/bundles/keys.json:/keys.json:ro`, service, 'php', 'artisan', 'pereniq:bundle:import', '/bundle.tar', '--keys=/keys.json'], { check: false });
 
   // --- 0. Toute sortie vers Internet est bloquée et comptée, avec un témoin : le compteur voit bien une tentative
   const subnet = exec('docker', ['network', 'inspect', `${project}_edge`, '-f', '{{(index .IPAM.Config 0).Subnet}}']).stdout.trim();
@@ -113,7 +113,7 @@ async function demonstration() {
     return exec('docker', ['inspect', '-f', '{{index .RepoDigests 0}}', `${registry}/equipe/boutique:${tag}`]).stdout.split('@')[1];
   };
   const ci = (script, digest, commit, secret = token) => {
-    const r = spawnSync('bash', ['-euo', 'pipefail', '-c', script], { cwd: work, encoding: 'utf8', env: { PATH: `${demo}/tools:${process.env.PATH}`, HOME: work, SYFT_REGISTRY_INSECURE_USE_HTTP: 'true', SYFT_CHECK_FOR_APP_UPDATE: 'false', APPGUARDIAN_TOKEN: secret, IMAGE: `${registry}/equipe/boutique`, DIGEST: digest, COMMIT: commit } });
+    const r = spawnSync('bash', ['-euo', 'pipefail', '-c', script], { cwd: work, encoding: 'utf8', env: { PATH: `${demo}/tools:${process.env.PATH}`, HOME: work, SYFT_REGISTRY_INSECURE_USE_HTTP: 'true', SYFT_CHECK_FOR_APP_UPDATE: 'false', PERENIQ_TOKEN: secret, IMAGE: `${registry}/equipe/boutique`, DIGEST: digest, COMMIT: commit } });
     return { status: r.status, out: r.stdout + r.stderr };
   };
   exec('docker', ['rm', '-f', `${project}-registry`], { check: false });

@@ -23,7 +23,7 @@ Sinon, le constat garde son état et reçoit une observation « sans conclusion 
 
 ## Stockage
 - Un compteur par organisation, verrouillé **en dernier**. L'envoi réserve la taille annoncée avant d'écrire ; un échec ou une purge la rend.
-- Quota de 5 Gio par défaut, modifiable par `guardian:storage-quota`. Conservation : inventaire 30 jours, SBOM 365 jours. Les données normalisées restent après la purge.
+- Quota de 5 Gio par défaut, modifiable par `pereniq:storage-quota`. Conservation : inventaire 30 jours, SBOM 365 jours. Les données normalisées restent après la purge.
 
 ## Écarts au dossier
 | Écart | Raison |

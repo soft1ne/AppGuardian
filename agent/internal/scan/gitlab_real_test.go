@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
-	"github.com/soft1ne/appguardian/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
 )
 
 // Qualification sur un vrai GitLab CE, peuplé par tests/gitlab/seed.sh. Seul le lanceur de scanners est imité.
@@ -42,7 +42,7 @@ func openLab(t *testing.T) lab {
 func (l lab) config(t *testing.T, tokenFile, host, socket string, projects string) config.Config {
 	t.Helper()
 	c, err := config.Parse(fmt.Appendf(nil, `
-server_url: https://guardian.example
+server_url: https://pereniq.example
 agent_name: test
 token_file: /token
 work_dir: %s
@@ -160,9 +160,9 @@ func TestRealGitLab(t *testing.T) {
 		}
 	})
 	t.Run("vrais scanners", func(t *testing.T) {
-		socket := os.Getenv("GUARDIAN_TEST_SOCKET")
+		socket := os.Getenv("PERENIQ_TEST_SOCKET")
 		if socket == "" {
-			t.Skip("GUARDIAN_TEST_SOCKET absent : voir scripts/test-sandbox.sh")
+			t.Skip("PERENIQ_TEST_SOCKET absent : voir scripts/test-sandbox.sh")
 		}
 		c, up := l.config(t, "read", l.host, socket, app), uploads{}
 		out, err := Repository{c, up}.Execute(context.Background(), job(t, c, main))

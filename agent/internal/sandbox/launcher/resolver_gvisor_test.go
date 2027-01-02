@@ -14,16 +14,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/deps"
-	"github.com/soft1ne/appguardian/agent/internal/relay"
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/deps"
+	"github.com/soft1ne/pereniq/agent/internal/relay"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
 )
 
 // Vrais gVisor, npm, Composer et registres publics. Lancé par scripts/test-resolver.sh.
 func TestRealResolution(t *testing.T) {
-	file := os.Getenv("GUARDIAN_TEST_RESOLVER")
+	file := os.Getenv("PERENIQ_TEST_RESOLVER")
 	if file == "" {
-		t.Skip("GUARDIAN_TEST_RESOLVER absent")
+		t.Skip("PERENIQ_TEST_RESOLVER absent")
 	}
 	conf, err := LoadResolverConfig(file)
 	if err != nil {

@@ -1,8 +1,10 @@
-# AppGuardian
+# Pereniq
+
+Anciennement AppGuardian ; installation existante : `docs/runbooks/changement-de-nom.md`.
 
 Suivi des risques logiciels d'un parc applicatif, en SaaS ou On-Premise, y compris sans accès Internet.
 
-**État : V1 close, M1 (plan de maintenance) terminée, à valider.** AppGuardian lit un dépôt GitLab ou GitHub et les images annoncées par la CI. Il en tire un plan : ce qui est à corriger, à mettre à jour, à anticiper, et ce qui n'a pas pu être évalué. Il surveille les nouvelles failles sans activité Git. Il ne modifie rien. Ne pas utiliser en production (voir `docs/backlog.md`).
+**État : V1 close, M1 (plan de maintenance) et M2 (corrections) validées, avec les réserves de `docs/reserves.md`.** Pereniq lit un dépôt GitLab ou GitHub et les images annoncées par la CI. Il en tire un plan : ce qui est à corriger, à mettre à jour, à anticiper, et ce qui n'a pas pu être évalué. Il surveille les nouvelles failles sans activité Git. Il prépare des corrections npm et Composer, proposées en brouillon après l'accord d'une personne ; il ne fusionne et ne déploie jamais. Ne pas utiliser en production (voir `docs/backlog.md`).
 
 | Dossier | Contenu |
 |---|---|
@@ -16,7 +18,7 @@ Suivi des risques logiciels d'un parc applicatif, en SaaS ou On-Premise, y compr
 | `docs/` | Décisions (`adr/`), suivi (`backlog.md`), exploitation (`runbooks/`), spikes |
 | `contracts/` | OpenAPI et schémas JSON, source unique pour PHP, Go et TypeScript |
 | `backend/` | API et tâches Laravel |
-| `agent/` | Agent Go et outil local `guardian-cli` |
+| `agent/` | Agent Go et outil local `pereniq-cli` |
 | `frontend/` | Interface Quasar |
 | `deploy/` | Images, Compose, scripts |
 

@@ -1,10 +1,10 @@
 # Copier en deploy/agent.yaml. Cette configuration locale prime toujours sur les demandes du serveur.
-server_url: https://guardian.internal.example
+server_url: https://pereniq.internal.example
 agent_name: zone-int-01
 # Doit être dans un répertoire modifiable par l'agent : le jeton est renouvelé automatiquement.
-token_file: /var/lib/guardian-agent/token
+token_file: /var/lib/pereniq-agent/token
 tls:
-  ca_file: /etc/guardian/ca.pem
+  ca_file: /etc/pereniq/ca.pem
   # client_cert_file et client_key_file pour mTLS
 concurrency: 2
 shutdown_grace: 30s
@@ -29,14 +29,14 @@ network:
 #     provider: gitlab # ou github
 #     host: gitlab.internal.example
 #     projects: [groupe/projet, equipe/**] # rien d'autre ne sera lu, même si le serveur le demande
-#     ca_file: /etc/guardian/gitlab-ca.pem
+#     ca_file: /etc/pereniq/gitlab-ca.pem
 # credentials:
 #   gitlab-int: /run/secrets/gitlab_read_token # jeton en lecture seule
 # sandbox:
-#   socket: /run/guardian-sandbox/scan.sock # sans lanceur, aucune analyse
+#   socket: /run/pereniq-sandbox/scan.sock # sans lanceur, aucune analyse
 #   helper_memory_bytes: 805306368 # par processus de lecture ; prévoir concurrency fois cette valeur, plus 256 Mio
 # resolver:
-#   socket: /run/guardian-resolver/resolve.sock # sans résolveur, aucune correction
+#   socket: /run/pereniq-resolver/resolve.sock # sans résolveur, aucune correction
 # registries: # adresses admises dans les fichiers de verrouillage ; par défaut, les registres publics. À accorder avec relay.yaml
 #   npm: ["https://miroir.internal.example/npm/"]
 #   composer: ["https://miroir.internal.example/composer/"]

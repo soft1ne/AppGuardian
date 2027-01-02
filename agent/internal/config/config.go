@@ -17,7 +17,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/soft1ne/appguardian/agent/internal/deps"
+	"github.com/soft1ne/pereniq/agent/internal/deps"
 )
 
 // Publish est la seule mission du publicateur, et n'est celle d'aucun autre programme.
@@ -170,7 +170,7 @@ func load(path string, development, publisher bool) (Config, error) {
 func Parse(raw []byte, development bool) (Config, error) { return parse(raw, development, false) }
 
 func parse(raw []byte, development, publisher bool) (Config, error) {
-	c := Config{WorkDir: "/var/lib/guardian-agent/work", Concurrency: 2, ShutdownGrace: 30 * time.Second}
+	c := Config{WorkDir: "/var/lib/pereniq-agent/work", Concurrency: 2, ShutdownGrace: 30 * time.Second}
 	c.Security.MaxInputBytes, c.Security.MaxArtifactBytes = 512<<20, 20<<20
 	c.Sandbox.HelperMemoryBytes = 768 << 20
 	c.Registries = deps.PublicRegistries
@@ -224,8 +224,8 @@ func (c Config) validate(development, publisher bool) error {
 		add(s.AllowRepositoryWrite, "le publicateur exige allow_repository_write: true, écrit de votre main")
 		add(slices.Equal(s.AllowedJobTypes, []string{Publish}), "le publicateur n'accepte que %s dans allowed_job_types", Publish)
 	} else {
-		add(!s.AllowRepositoryWrite, "cet agent n'écrit dans aucun dépôt : allow_repository_write est réservé à guardian-publisher")
-		add(!slices.Contains(s.AllowedJobTypes, Publish), "%s est réservé à guardian-publisher", Publish)
+		add(!s.AllowRepositoryWrite, "cet agent n'écrit dans aucun dépôt : allow_repository_write est réservé à pereniq-publisher")
+		add(!slices.Contains(s.AllowedJobTypes, Publish), "%s est réservé à pereniq-publisher", Publish)
 	}
 	add(!s.UploadRawReports, "upload_raw_reports n'est pas pris en charge dans cette version")
 	add(s.MaxInputBytes > 0 && s.MaxArtifactBytes > 0, "les limites de taille doivent être positives")
@@ -238,14 +238,14 @@ func (c Config) validate(development, publisher bool) error {
 		app := conn.App != App{}
 		add(!app || (conn.Provider == GitHub && conn.App.ID > 0 && conn.App.InstallationID > 0 && c.Credentials[name] != ""), "connexion %q : github_app exige provider: github, app_id, installation_id et sa clé dans credentials", name)
 		add(!app || !slices.ContainsFunc(conn.Projects, func(p string) bool { return strings.HasSuffix(p, "/**") }), "connexion %q : avec github_app, les dépôts sont nommés un par un", name)
-		add(publisher || len(conn.Targets) == 0, "connexion %q : publish_targets est réservé à guardian-publisher", name)
+		add(publisher || len(conn.Targets) == 0, "connexion %q : publish_targets est réservé à pereniq-publisher", name)
 		if publisher {
 			add(len(conn.Projects) == 0 && len(conn.Targets) > 0, "connexion %q : le publicateur utilise publish_targets, et non projects", name)
 			add(c.Credentials[name] != "", "connexion %q : credentials obligatoire", name)
 		}
 		for _, t := range conn.Targets {
 			add(project.MatchString(t.Project) && !strings.Contains(t.Project, "*") && strings.Contains(t.Project, "/"), "connexion %q : dépôt %q invalide (attendu : groupe/projet, sans motif)", name, t.Project)
-			add(branch.MatchString(t.Branch) && !strings.Contains(t.Branch, "..") && !strings.HasPrefix(t.Branch, "appguardian/"), "connexion %q : branche cible %q invalide", name, t.Branch)
+			add(branch.MatchString(t.Branch) && !strings.Contains(t.Branch, "..") && !strings.HasPrefix(t.Branch, "pereniq/") && !strings.HasPrefix(t.Branch, "appguardian/"), "connexion %q : branche cible %q invalide", name, t.Branch)
 		}
 		for _, p := range conn.Projects {
 			add(project.MatchString(p), "connexion %q : projet %q invalide (attendu : groupe/projet, groupe/** ou un identifiant)", name, p)

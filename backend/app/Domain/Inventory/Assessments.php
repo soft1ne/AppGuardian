@@ -35,7 +35,7 @@ final class Assessments
              LEFT JOIN LATERAL (SELECT status, error_code FROM scans WHERE organization_id = a.organization_id AND application_id = a.application_id AND resource_id = a.resource_id
                 AND requested_ref = r.default_ref AND status <> 'pending' ORDER BY created_at DESC, id DESC LIMIT 1) l ON true
              WHERE a.organization_id = ? AND a.application_id = ANY(ARRAY(SELECT jsonb_array_elements_text(?::jsonb)::uuid))",
-            [(int) config('guardian.freshness.scan_days'), (int) config('guardian.freshness.knowledge_days'), $this->context->id(), json_encode($applicationIds, JSON_THROW_ON_ERROR)],
+            [(int) config('pereniq.freshness.scan_days'), (int) config('pereniq.freshness.knowledge_days'), $this->context->id(), json_encode($applicationIds, JSON_THROW_ON_ERROR)],
         );
         foreach ($rows as $row) {
             $out[$row->application_id][$row->resource_id] = [

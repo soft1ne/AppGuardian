@@ -21,7 +21,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/soft1ne/appguardian/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
 )
 
 // Argument désigne un processus interne. Le lancer à la main échoue : il attend sa demande sur un descripteur hérité.

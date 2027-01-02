@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/bundle-manifest.v1.json",
+  "$id": "https://schemas.pereniq.invalid/bundle-manifest.v1.json",
   "title": "BundleManifest",
   "description": "Manifest d'un bundle de connaissances. La signature Ed25519 détachée porte sur les octets exacts du fichier.",
   "type": "object",

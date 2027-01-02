@@ -140,14 +140,14 @@ trait RunsRemediations
 
     protected static function receipt(string $commit = 'c', string $outcome = 'created'): array
     {
-        return ['schema_version' => 1, 'outcome' => $outcome, 'branch' => 'appguardian/lodash-1-0-1-synthetic-r1', 'commit' => str_repeat($commit, 40), 'number' => 7, 'target_moved' => false];
+        return ['schema_version' => 1, 'outcome' => $outcome, 'branch' => 'pereniq/lodash-1-0-1-synthetic-r1', 'commit' => str_repeat($commit, 40), 'number' => 7, 'target_moved' => false];
     }
 
     protected static function seen(?string $state = 'open', ?string $commit = 'c', array $request = []): array
     {
         $sha = $commit === null ? null : str_repeat($commit, 40);
 
-        return ['schema_version' => 1, 'branch' => 'appguardian/lodash-1-0-1-synthetic-r1', 'branch_commit' => $sha, 'request' => $state === null ? null : $request + [
+        return ['schema_version' => 1, 'branch' => 'pereniq/lodash-1-0-1-synthetic-r1', 'branch_commit' => $sha, 'request' => $state === null ? null : $request + [
             'number' => 7, 'state' => $state, 'draft' => true, 'commit' => $sha, 'merge_commit' => $state === 'merged' ? str_repeat('e', 40) : null, 'merged_at' => $state === 'merged' ? gmdate('Y-m-d\TH:i:s\Z', time() - 60) : null,
         ]];
     }

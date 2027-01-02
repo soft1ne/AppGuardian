@@ -1,4 +1,4 @@
-module github.com/soft1ne/appguardian/agent
+module github.com/soft1ne/pereniq/agent
 
 go 1.27
 

@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
 )
 
 // Error est un échec classé. Detail est rédigé par nous et ne contient jamais de donnée de mission.

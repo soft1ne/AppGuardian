@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/jobs/connection.verify.v1.json",
+  "$id": "https://schemas.pereniq.invalid/jobs/connection.verify.v1.json",
   "title": "connection.verify",
   "description": "Vérifie une connexion, lecture seule.",
   "type": "object",

@@ -14,7 +14,7 @@ Complément de l'ADR-044. « Prêt » : le point d'appel existe et est testé, a
 
 ## Ce qui ne change pas
 - Rôles, politiques, approbations, RLS, leases et agents : aucune dépendance à la licence.
-- Quotas de stockage, rétention, files d'attente : restent des réglages d'exploitation (`config/guardian.php`, commandes).
+- Quotas de stockage, rétention, files d'attente : restent des réglages d'exploitation (`config/pereniq.php`, commandes).
 - Données : rien n'est supprimé ni masqué quand un droit disparaît.
 
 ## Ce que le lot L devra traiter

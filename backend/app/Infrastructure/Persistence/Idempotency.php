@@ -44,7 +44,7 @@ final class Idempotency
         // Une requête concurrente de même clé attend ici la fin de la première transaction.
         $inserted = DB::table('idempotency_records')->insertOrIgnore($scope + [
             'request_hash' => $hash,
-            'expires_at' => now()->addHours((int) config('guardian.retention.idempotency_hours')),
+            'expires_at' => now()->addHours((int) config('pereniq.retention.idempotency_hours')),
         ]);
         if ($inserted === 0) {
             $record = DB::table('idempotency_records')->where($scope)->first();

@@ -1,8 +1,8 @@
 # Publicateur : seul composant qui écrit dans Git (ADR-036). Jeton, compte et pool distincts de ceux de l'agent ; de préférence une autre machine.
-name: guardian-publisher
+name: pereniq-publisher
 services:
   publisher:
-    image: ${GUARDIAN_PUBLISHER_IMAGE:-appguardian/publisher:local}
+    image: ${PERENIQ_PUBLISHER_IMAGE:-${GUARDIAN_PUBLISHER_IMAGE:-pereniq/publisher:local}}
     restart: unless-stopped
     init: true
     read_only: true
@@ -12,12 +12,12 @@ services:
     pids_limit: 128
     stop_grace_period: 45s
     volumes:
-      - ${GUARDIAN_PUBLISHER_CONFIG:-./publisher.yaml}:/etc/guardian/publisher.yaml:ro
-      - ${GUARDIAN_AGENT_CA:-./ca.pem}:/etc/guardian/ca.pem:ro
-      - state:/var/lib/guardian-agent
+      - ${PERENIQ_PUBLISHER_CONFIG:-${GUARDIAN_PUBLISHER_CONFIG:-./publisher.yaml}}:/etc/pereniq/publisher.yaml:ro
+      - ${PERENIQ_AGENT_CA:-${GUARDIAN_AGENT_CA:-./ca.pem}}:/etc/pereniq/ca.pem:ro
+      - state:/var/lib/pereniq-agent
     secrets: [git_write]
 volumes:
   state: {}
 secrets:
   # Clé privée de la GitHub App, ou jeton GitLab limité au dépôt. Fichier 0400 appartenant à 10001, jamais versionné.
-  git_write: {file: "${GUARDIAN_GIT_WRITE_FILE:-./secrets/git_write}"}
+  git_write: {file: "${PERENIQ_GIT_WRITE_FILE:-${GUARDIAN_GIT_WRITE_FILE:-./secrets/git_write}}"}

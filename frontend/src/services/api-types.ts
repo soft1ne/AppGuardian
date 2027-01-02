@@ -772,7 +772,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Ouvre une demande de modification en brouillon, jamais fusionnée par AppGuardian. 409 si l'approbation ne correspond plus. */
+        /** @description Ouvre une demande de modification en brouillon, jamais fusionnée par Pereniq. 409 si l'approbation ne correspond plus. */
         post: operations["publishRemediation"];
         delete?: never;
         options?: never;
@@ -2083,7 +2083,7 @@ export interface components {
                 uncertain: boolean;
             };
             /**
-             * @description declared : production annoncée par une personne ou la CI. AppGuardian ne l'observe pas.
+             * @description declared : production annoncée par une personne ou la CI. Pereniq ne l'observe pas.
              * @enum {string}
              */
             deployment: "not_merged" | "waiting" | "declared" | "unknown";

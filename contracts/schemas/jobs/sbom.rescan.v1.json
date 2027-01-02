@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/jobs/sbom.rescan.v1.json",
+  "$id": "https://schemas.pereniq.invalid/jobs/sbom.rescan.v1.json",
   "title": "sbom.rescan",
   "description": "Réévalue une SBOM existante sans nouvelle collecte.",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/results/scan-result.v2.json",
+  "$id": "https://schemas.pereniq.invalid/results/scan-result.v2.json",
   "title": "ScanResult v2",
   "description": "Résultat de repository.scan. Composants et constats voyagent dans l'artefact « inventory » (inventory-line.v1). Aucun état global n'est déclaré : le serveur le calcule. Une valeur secrète n'a aucun champ où figurer.",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/change-set.v1.json",
+  "$id": "https://schemas.pereniq.invalid/change-set.v1.json",
   "title": "ChangeSet",
   "description": "Contenu exact d'une correction. Son empreinte est celle qui est vérifiée, approuvée puis publiée.",
   "type": "object",

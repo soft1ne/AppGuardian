@@ -7,7 +7,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/api"
+	"github.com/soft1ne/pereniq/agent/internal/api"
 )
 
 // state simule un serveur dont l'horloge est décalée d'une heure : seules les durées comptent.

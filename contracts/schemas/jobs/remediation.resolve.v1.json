@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/jobs/remediation.resolve.v1.json",
+  "$id": "https://schemas.pereniq.invalid/jobs/remediation.resolve.v1.json",
   "title": "remediation.resolve v1",
   "description": "Prépare un changement de version d'un seul paquet. L'agent trouve lui-même les fichiers concernés : aucun chemin, aucune commande, aucune adresse.",
   "type": "object",

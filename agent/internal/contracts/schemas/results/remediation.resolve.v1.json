@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/results/remediation.resolve.v1.json",
+  "$id": "https://schemas.pereniq.invalid/results/remediation.resolve.v1.json",
   "title": "RemediationProposal",
   "description": "Correction préparée, ou motif pour lequel elle ne peut pas l'être. Un blocage est une réponse, pas une panne.",
   "type": "object",

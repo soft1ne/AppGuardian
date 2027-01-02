@@ -10,7 +10,7 @@ return [
     'table' => 'sessions',
     'store' => null,
     'lottery' => [2, 100],
-    'cookie' => 'guardian_session',
+    'cookie' => 'pereniq_session',
     'path' => '/',
     'domain' => null,
     // Seul un environnement local explicite peut désactiver Secure.

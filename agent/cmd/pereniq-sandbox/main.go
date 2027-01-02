@@ -1,4 +1,4 @@
-// guardian-sandbox exécute les scanners sous gVisor pour l'agent de la même zone (ADR-024). Service de l'hôte, lancé en root.
+// pereniq-sandbox exécute les scanners sous gVisor pour l'agent de la même zone (ADR-024). Service de l'hôte, lancé en root.
 package main
 
 import (
@@ -12,18 +12,18 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/sandbox/launcher"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox/launcher"
 )
 
 var version = "0.0.0-dev"
 
 const usage = `usage :
-  guardian-sandbox serve --config FICHIER
-  guardian-sandbox check --config FICHIER   (vérifie les outils et le confinement, puis sort)
-  guardian-sandbox resolve-serve|resolve-check --config FICHIER   (résolveur de dépendances, service distinct)
-  guardian-sandbox runtime-sum DOSSIER   (empreinte d'un environnement du résolveur)
-  guardian-sandbox install-bundle --config FICHIER --keys FICHIER --archive FICHIER   (remplace la base de vulnérabilités)
-  guardian-sandbox version`
+  pereniq-sandbox serve --config FICHIER
+  pereniq-sandbox check --config FICHIER   (vérifie les outils et le confinement, puis sort)
+  pereniq-sandbox resolve-serve|resolve-check --config FICHIER   (résolveur de dépendances, service distinct)
+  pereniq-sandbox runtime-sum DOSSIER   (empreinte d'un environnement du résolveur)
+  pereniq-sandbox install-bundle --config FICHIER --keys FICHIER --archive FICHIER   (remplace la base de vulnérabilités)
+  pereniq-sandbox version`
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -56,8 +56,8 @@ func run(args []string) error {
 		return errors.New(usage)
 	}
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
-	path := flags.String("config", "/etc/guardian/sandbox.yaml", "configuration locale")
-	keys := flags.String("keys", "/etc/guardian/bundle-keys.json", "clés publiques approuvées (install-bundle)")
+	path := flags.String("config", "/etc/pereniq/sandbox.yaml", "configuration locale")
+	keys := flags.String("keys", "/etc/pereniq/bundle-keys.json", "clés publiques approuvées (install-bundle)")
 	archive := flags.String("archive", "", "bundle signé (install-bundle)")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err

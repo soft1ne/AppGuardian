@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
-	"github.com/soft1ne/appguardian/agent/internal/deps"
-	"github.com/soft1ne/appguardian/agent/internal/scan"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/deps"
+	"github.com/soft1ne/pereniq/agent/internal/scan"
 )
 
 func files(t *testing.T) map[string][]byte {
@@ -79,15 +79,17 @@ func TestTheAgentFindsTheFilesItself(t *testing.T) {
 func TestWorkflowsAreReportedNeverAssumed(t *testing.T) {
 	for raw, want := range map[string]string{
 		"on: pull_request": "",
-		"on: [push, pull_request]\nx: ${{ secrets.GITHUB_TOKEN }}":                 "",
-		"on: {pull_request_target: {}}":                                            PullRequestTarget,
-		"'on':\n  pull_request:\nx: ${{ secrets.NPM }}":                            RequestSecrets,
-		"on: push\nx: ${{ secrets.NPM }}":                                          PushSecrets,
-		"on: {push: {branches: [main]}}\nx: ${{ secrets.NPM }}":                    "",
-		"on: {push: {branches: ['**']}}\nx: ${{ secrets.NPM }}":                    PushSecrets,
-		"on: {push: {branches-ignore: [main]}}\njobs: {a: {secrets: inherit}}":     PushSecrets,
-		"on: {push: {tags: ['v*']}}\nx: ${{ secrets.NPM }}":                        "",
-		"on: {push: {branches: [main]}}\nx: ${{ secrets['NPM'] }}\ny: appguardian": "",
+		"on: [push, pull_request]\nx: ${{ secrets.GITHUB_TOKEN }}":             "",
+		"on: {pull_request_target: {}}":                                        PullRequestTarget,
+		"'on':\n  pull_request:\nx: ${{ secrets.NPM }}":                        RequestSecrets,
+		"on: push\nx: ${{ secrets.NPM }}":                                      PushSecrets,
+		"on: {push: {branches: [main]}}\nx: ${{ secrets.NPM }}":                "",
+		"on: {push: {branches: ['**']}}\nx: ${{ secrets.NPM }}":                PushSecrets,
+		"on: {push: {branches-ignore: [main]}}\njobs: {a: {secrets: inherit}}": PushSecrets,
+		"on: {push: {tags: ['v*']}}\nx: ${{ secrets.NPM }}":                    "",
+		"on: {push: {branches: [main]}}\nx: ${{ secrets['NPM'] }}\ny: pereniq": "",
+		"on: {push: {branches: [pereniq/x]}}\nx: ${{ secrets.NPM }}":           PushSecrets,
+		"on: {push: {branches: [appguardian/x]}}\nx: ${{ secrets.NPM }}":       PushSecrets,
 		"jobs: {}": Unreadable, "on: [": Unreadable, "": Unreadable,
 	} {
 		if got := strings.Join(Effects(map[string][]byte{".github/workflows/x.yml": []byte(raw)}), ","); got != want {
@@ -127,7 +129,7 @@ func TestComparisonNeedsTheSameCompleteKnowledge(t *testing.T) {
 
 func TestBranchNames(t *testing.T) {
 	for _, x := range []struct{ name, version, want string }{
-		{"@Scope/Lib.js", "1.2.3-beta.1", "appguardian/scope-lib-js-1-2-3-beta-1-01800000-r2"}, {strings.Repeat("a", 90), "1.0.0", "appguardian/" + strings.Repeat("a", 50) + "-1-0-0-01800000-r2"},
+		{"@Scope/Lib.js", "1.2.3-beta.1", "pereniq/scope-lib-js-1-2-3-beta-1-01800000-r2"}, {strings.Repeat("a", 90), "1.0.0", "pereniq/" + strings.Repeat("a", 50) + "-1-0-0-01800000-r2"},
 	} {
 		if got := Branch(Target{RemediationID: "01800000-0000-7000-8000-000000000001", Revision: 2, Package: x.name, To: x.version}); got != x.want {
 			t.Error(got)

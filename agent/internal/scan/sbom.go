@@ -17,8 +17,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/policy"
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
 )
 
 // Une SBOM importée est une donnée hostile. Elle est relue par un processus isolé, réduite à des champs connus, puis réécrite :

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class RecoverAdminCommand extends Command
 {
-    protected $signature = 'guardian:recover-admin {email : propriétaire existant}';
+    protected $signature = 'pereniq:recover-admin {email : propriétaire existant}';
 
     protected $description = 'Rend l\'accès à un propriétaire existant, avec un nouveau mot de passe (interactif, audité)';
 

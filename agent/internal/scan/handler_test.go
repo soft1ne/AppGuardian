@@ -23,12 +23,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
-	"github.com/soft1ne/appguardian/agent/internal/executor"
-	"github.com/soft1ne/appguardian/agent/internal/isolate"
-	"github.com/soft1ne/appguardian/agent/internal/policy"
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/executor"
+	"github.com/soft1ne/pereniq/agent/internal/isolate"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
 )
 
 func TestMain(m *testing.M) {
@@ -132,7 +132,7 @@ func (f *forge) config(t *testing.T, socket string) config.Config {
 	_ = os.WriteFile(filepath.Join(dir, "ca.pem"), pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: f.Certificate().Raw}), 0o600)
 	host := f.Listener.Addr().String()
 	c, err := config.Parse(fmt.Appendf(nil, `
-server_url: https://guardian.example
+server_url: https://pereniq.example
 agent_name: test
 token_file: /token
 work_dir: %s
@@ -498,9 +498,9 @@ func TestVerifyConnection(t *testing.T) {
 
 // Chaîne complète : vrai serveur Git, vrai gVisor, vrais scanners (« make test-sandbox »).
 func TestEndToEndWithRealSandbox(t *testing.T) {
-	socket := os.Getenv("GUARDIAN_TEST_SOCKET")
+	socket := os.Getenv("PERENIQ_TEST_SOCKET")
 	if socket == "" {
-		t.Skip("GUARDIAN_TEST_SOCKET absent")
+		t.Skip("PERENIQ_TEST_SOCKET absent")
 	}
 	// Assemblé à l'exécution : aucune valeur ressemblant à un secret dans le dépôt.
 	canary := "glpat-" + strings.ReplaceAll(contractsID(), "-", "")[12:32]

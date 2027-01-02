@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/results/change.observe.v1.json",
+  "$id": "https://schemas.pereniq.invalid/results/change.observe.v1.json",
   "title": "ChangeObservation",
   "description": "État de la branche et de la demande de modification, lu chez l'hôte Git.",
   "type": "object",
@@ -17,7 +17,7 @@
     },
     "branch": {
       "type": "string",
-      "pattern": "^appguardian/[a-z0-9][a-z0-9-]{0,99}$"
+      "pattern": "^(pereniq|appguardian)/[a-z0-9][a-z0-9-]{0,99}$"
     },
     "branch_commit": {
       "oneOf": [

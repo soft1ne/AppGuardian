@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/jobs/change.publish.v1.json",
+  "$id": "https://schemas.pereniq.invalid/jobs/change.publish.v1.json",
   "title": "change.publish v1",
   "description": "Publie une correction approuvée sur une branche nouvelle et ouvre une demande de modification en brouillon. Ni titre, ni texte, ni nom de branche libres : le publicateur les compose.",
   "type": "object",

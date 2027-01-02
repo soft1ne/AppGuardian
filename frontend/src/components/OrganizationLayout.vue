@@ -32,7 +32,7 @@ async function logout(): Promise<void> {
     <q-header class="bg-primary">
       <q-toolbar>
         <q-btn flat round icon="menu" :aria-label="t('nav.menu')" @click="drawer = !drawer" />
-        <q-toolbar-title>AppGuardian</q-toolbar-title>
+        <q-toolbar-title>Pereniq</q-toolbar-title>
         <q-btn-dropdown flat no-caps :label="session.organization?.name ?? ''" :aria-label="t('nav.organization')">
           <q-list>
             <q-item v-for="o in organizations" :key="o.id" v-close-popup clickable :to="{ name: 'overview', params: { org: o.id } }">

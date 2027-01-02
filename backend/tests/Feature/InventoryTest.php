@@ -284,7 +284,7 @@ final class InventoryTest extends TestCase
         $lease = $this->begin($this->r);
         $this->finish($this->r, $lease, $report->secret());
         $key = World::root()->selectOne("SELECT object_key FROM artifacts WHERE job_attempt_id = ? AND artifact_key = 'inventory.ndjson'", [$lease['attempt_id']])->object_key;
-        $file = config('guardian.storage_path').'/'.$key;
+        $file = config('pereniq.storage_path').'/'.$key;
         file_put_contents($file, str_replace('config.js', 'autre0.js', file_get_contents($file)));
         $this->ingest($this->a);
         self::assertSame('ARTIFACT_CORRUPTED', World::root()->selectOne('SELECT error_code FROM scans WHERE id = ?', [$lease['scan']])->error_code);

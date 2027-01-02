@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/results/connection.verify.v1.json",
+  "$id": "https://schemas.pereniq.invalid/results/connection.verify.v1.json",
   "title": "ConnectionVerification",
   "description": "Constat en lecture seule sur une connexion GitLab ou GitHub. Le jeton lui-même n'a aucun champ où figurer.",
   "type": "object",

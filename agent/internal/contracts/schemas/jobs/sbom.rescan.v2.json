@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/jobs/sbom.rescan.v2.json",
+  "$id": "https://schemas.pereniq.invalid/jobs/sbom.rescan.v2.json",
   "title": "sbom.rescan v2",
   "description": "Réévalue une SBOM conservée, sans nouvelle collecte. Remplace la v1, jamais réalisée : l'agent vérifie l'empreinte du fichier qu'il lit.",
   "type": "object",

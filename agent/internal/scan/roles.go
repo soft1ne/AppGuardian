@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/isolate"
-	"github.com/soft1ne/appguardian/agent/internal/policy"
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
-	"github.com/soft1ne/appguardian/agent/internal/source"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/isolate"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/source"
 )
 
 // Roles liste les traitements exécutés hors du processus de l'agent.

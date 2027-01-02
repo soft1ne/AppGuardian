@@ -20,7 +20,7 @@ cd agent && PUBLISH_PROVIDER=gitlab PUBLISH_HOST=gitlab.lab.test:8929 PUBLISH_RE
 Démonstration complète sur ce GitLab : un dossier contenant `root.token`, `ca.pem` et `demo.json` (`{"url": "https://gitlab.lab.test:8929", "container": "nom-du-conteneur"}`). Elle crée son propre groupe ; le jeton root n'y joue que la personne qui écrit et fusionne.
 
 ```bash
-GUARDIAN_DEMO_GITLAB=/chemin/du/dossier scripts/demo-scan.sh remediation
+PERENIQ_DEMO_GITLAB=/chemin/du/dossier scripts/demo-scan.sh remediation
 ```
 
 ## Versions qualifiées

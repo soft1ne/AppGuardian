@@ -46,3 +46,4 @@ Statuts : V validé, D retenu, H hypothèse, P à prouver.
 | [040](0040-executeur-de-build-et-de-test.md) | Exécuteur de build et de test | Principes acceptés avec réserves ; aucun code avant M3 |
 | [043](0043-fournisseurs-git.md) | Fournisseurs Git en lecture | Accepté, réalisé en M1 |
 | [044](0044-licences-commerciales.md) | Licences commerciales | Architecture cible ; non développé |
+| [045](0045-changement-de-nom.md) | AppGuardian devient Pereniq | Accepté, réalisé |

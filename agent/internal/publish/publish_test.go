@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"net"
 	"net/http"
@@ -14,17 +15,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soft1ne/appguardian/agent/internal/api"
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
-	"github.com/soft1ne/appguardian/agent/internal/deps"
-	"github.com/soft1ne/appguardian/agent/internal/executor"
-	"github.com/soft1ne/appguardian/agent/internal/isolate"
-	"github.com/soft1ne/appguardian/agent/internal/lease"
-	"github.com/soft1ne/appguardian/agent/internal/policy"
-	"github.com/soft1ne/appguardian/agent/internal/remediate"
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
-	"github.com/soft1ne/appguardian/agent/internal/testforge"
+	"github.com/soft1ne/pereniq/agent/internal/api"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/deps"
+	"github.com/soft1ne/pereniq/agent/internal/executor"
+	"github.com/soft1ne/pereniq/agent/internal/isolate"
+	"github.com/soft1ne/pereniq/agent/internal/lease"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/remediate"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/testforge"
 )
 
 func TestMain(m *testing.M) {
@@ -181,7 +182,7 @@ func TestAnApprovedChangeBecomesADraftAndNothingElse(t *testing.T) {
 				t.Fatal(err)
 			}
 			refs := s.forge.Refs()
-			if r.Outcome != "created" || r.TargetMoved || len(refs) != 2 || refs["refs/heads/main"] != s.forge.Commit || refs["refs/heads/"+r.Branch] != r.Commit || r.Branch != "appguardian/lodash-4-17-21-01800000-r1" {
+			if r.Outcome != "created" || r.TargetMoved || len(refs) != 2 || refs["refs/heads/main"] != s.forge.Commit || refs["refs/heads/"+r.Branch] != r.Commit || r.Branch != "pereniq/lodash-4-17-21-01800000-r1" {
 				t.Fatalf("%+v %v", r, refs)
 			}
 			// Un seul commit, sur la base exacte, et deux fichiers.
@@ -227,6 +228,67 @@ func TestAnApprovedChangeBecomesADraftAndNothingElse(t *testing.T) {
 				t.Error(string(seen.(json.RawMessage)), err)
 			}
 		})
+	}
+}
+
+// Une proposition envoyée avant le changement de nom (ADR-045) est retrouvée telle quelle : ni seconde branche, ni seconde demande.
+func TestAProposalMadeUnderTheFormerNameIsRecognised(t *testing.T) {
+	for _, kind := range []string{"gitlab", "github"} {
+		for _, opened := range []bool{true, false} {
+			if kind == "gitlab" && !opened {
+				continue // GitLab crée les deux en une seule écriture
+			}
+			t.Run(fmt.Sprintf("%s demande ouverte %v", kind, opened), func(t *testing.T) {
+				t.Parallel()
+				s := newScene(t, kind, false, nil)
+				r, err := s.publish(nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				// L'hôte est remis dans l'état laissé par l'ancienne version, commit compris.
+				const former = "appguardian/lodash-4-17-21-01800000-r1"
+				git := func(args ...string) string { return s.forge.Git(s.forge.Bare, args...) }
+				body := strings.ReplaceAll(git("cat-file", "commit", r.Commit), "Pereniq <pereniq@noreply.invalid>", "AppGuardian <appguardian@noreply.invalid>")
+				body = strings.ReplaceAll(body, "Proposé par Pereniq après", "Proposé par AppGuardian après") + "\n"
+				path := filepath.Join(t.TempDir(), "commit")
+				if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				commit := git("hash-object", "-t", "commit", "-w", path)
+				git("update-ref", "refs/heads/"+former, commit)
+				git("update-ref", "-d", "refs/heads/"+r.Branch)
+				if opened {
+					q := s.forge.Requests[0]
+					q["head"], q["branch"], q["commit"] = former, former, commit
+				} else {
+					s.forge.Requests = nil
+				}
+				again, err := s.publish(nil)
+				want := map[bool]string{true: "already_present", false: "created"}[opened]
+				if err != nil || again.Outcome != want || again.Branch != former || again.Commit != commit || commit == r.Commit || len(s.forge.Requests) != 1 || len(s.forge.Refs()) != 2 {
+					t.Fatal(again, commit, err, s.forge.Refs(), s.forge.Requests)
+				}
+				conn := s.config.Connections["forge"]
+				conn.Write = false
+				s.config.Connections["forge"] = conn
+				seen, err := remediate.Observe{Config: s.config}.Execute(t.Context(), s.job())
+				if err != nil {
+					t.Fatal(err)
+				}
+				if text := string(seen.(json.RawMessage)); !strings.Contains(text, former) || !strings.Contains(text, commit) || !strings.Contains(text, `"state":"open"`) {
+					t.Error(text)
+				}
+			})
+		}
+	}
+}
+
+// Sous l'ancien nom aussi, un autre contenu n'est jamais pris pour le nôtre.
+func TestAForeignBranchUnderTheFormerNameIsAConflict(t *testing.T) {
+	s := newScene(t, "gitlab", false, nil)
+	s.forge.Git(s.forge.Bare, "update-ref", "refs/heads/appguardian/lodash-4-17-21-01800000-r1", s.forge.Commit)
+	if _, err := s.publish(nil); code(err) != "BRANCH_CONFLICT" || len(s.forge.Refs()) != 2 || len(s.forge.Requests) != 0 {
+		t.Error(err, s.forge.Refs())
 	}
 }
 
@@ -342,12 +404,12 @@ func TestEveryConditionIsCheckedAgainBeforeWriting(t *testing.T) {
 			s.forge.BeforePush = func() {
 				if !done {
 					done = true
-					s.forge.Git(s.forge.Bare, "update-ref", "refs/heads/appguardian/lodash-4-17-21-01800000-r1", s.forge.Commit)
+					s.forge.Git(s.forge.Bare, "update-ref", "refs/heads/pereniq/lodash-4-17-21-01800000-r1", s.forge.Commit)
 				}
 			}
 		}, nil, "AUTH_INVALID"},
 		"branche déjà prise": {"gitlab", nil, func(s *scene) {
-			s.forge.Git(s.forge.Bare, "update-ref", "refs/heads/appguardian/lodash-4-17-21-01800000-r1", s.forge.Commit)
+			s.forge.Git(s.forge.Bare, "update-ref", "refs/heads/pereniq/lodash-4-17-21-01800000-r1", s.forge.Commit)
 		}, nil, "BRANCH_CONFLICT"},
 		"dépôt absent des cibles":    {"gitlab", nil, func(s *scene) { s.config.Connections["forge"].Targets[0].Project = "groupe/autre" }, nil, "LOCAL_POLICY_DENIED"},
 		"autre branche cible":        {"gitlab", nil, func(s *scene) { s.config.Connections["forge"].Targets[0].Branch = "develop" }, nil, "LOCAL_POLICY_DENIED"},
@@ -402,10 +464,10 @@ func TestOnlyThePublisherCanWrite(t *testing.T) {
 		}
 		return string(out)
 	}
-	if !strings.Contains(list("guardian-publisher"), "agent/internal/publish\n") {
+	if !strings.Contains(list("pereniq-publisher"), "agent/internal/publish\n") {
 		t.Fatal("témoin")
 	}
-	for _, p := range []string{"guardian-agent", "guardian-sandbox", "guardian-relay", "guardian-cli"} {
+	for _, p := range []string{"pereniq-agent", "pereniq-sandbox", "pereniq-relay", "pereniq-cli"} {
 		if strings.Contains(list(p), "agent/internal/publish\n") {
 			t.Error(p, "contient le code d'écriture")
 		}

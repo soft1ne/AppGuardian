@@ -129,7 +129,7 @@ final class ConnectionTest extends TestCase
 
     public function test_active_scans_are_bounded_per_organization(): void
     {
-        config(['guardian.inventory.max_active_scans' => 2]);
+        config(['pereniq.inventory.max_active_scans' => 2]);
         $r = $this->repository($this->a);
         $post = fn () => $this->actingAs($this->a->owner)->postJson($this->a->url("applications/{$this->a->applicationId}/scans"), ['resource_id' => $r->resourceId]);
         $post()->assertStatus(202);

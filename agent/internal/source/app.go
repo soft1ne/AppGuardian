@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
 )
 
 func denied(err error) bool {
@@ -93,7 +93,7 @@ func (h *Host) installationToken(key []byte) error {
 		return fail("INVALID_INPUT", "requête impossible", false)
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "guardian-agent")
+	req.Header.Set("User-Agent", "pereniq-agent")
 	h.provider.authorize(req.Header, signed)
 	resp, err := h.http.Do(req)
 	if err != nil {

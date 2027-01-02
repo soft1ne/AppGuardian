@@ -5,7 +5,7 @@ import (
 	"io"
 	"slices"
 
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
 )
 
 // Assessment est ce que Trivy dit de quelques verrous. State vaut complete, partial ou error ; seul complete permet de conclure.

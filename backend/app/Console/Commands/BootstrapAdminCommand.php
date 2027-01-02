@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 final class BootstrapAdminCommand extends Command
 {
-    protected $signature = 'guardian:bootstrap-admin';
+    protected $signature = 'pereniq:bootstrap-admin';
 
     protected $description = 'Crée interactivement la première organisation et son propriétaire (usage initial unique)';
 

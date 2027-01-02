@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/jobs/image.scan.v1.json",
+  "$id": "https://schemas.pereniq.invalid/jobs/image.scan.v1.json",
   "title": "image.scan",
   "description": "Analyse d'une image OCI par digest et plateforme explicites.",
   "type": "object",

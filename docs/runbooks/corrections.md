@@ -9,23 +9,23 @@ Sur l'hôte de l'agent, où le lanceur de scanners fonctionne déjà (`agent.md`
 1. Compiler et installer les programmes, créer le compte du relais :
 
    ```bash
-   cd agent && CGO_ENABLED=0 go build -trimpath -o /usr/local/bin/ ./cmd/guardian-relay ./cmd/guardian-sandbox
+   cd agent && CGO_ENABLED=0 go build -trimpath -o /usr/local/bin/ ./cmd/pereniq-relay ./cmd/pereniq-sandbox
    ```
 
    ```bash
-   useradd --system --no-create-home --shell /usr/sbin/nologin guardian-relay
+   useradd --system --no-create-home --shell /usr/sbin/nologin pereniq-relay
    ```
 
 2. Extraire npm et Composer, épinglés par `versions.lock`. Pour un hôte isolé, extraire ailleurs et copier avec `tar` (droits et propriétaire `root` conservés) :
 
    ```bash
-   deploy/scripts/export-runtimes.sh /opt/guardian-runtimes
+   deploy/scripts/export-runtimes.sh /opt/pereniq-runtimes
    ```
 
-3. Copier `relay.example.yaml` et `resolver.example.yaml` (dossier `deploy/sandbox/`) dans `/etc/guardian/`, puis les deux services. Démarrer le relais, et vérifier le confinement. Une erreur ici ne se contourne pas :
+3. Copier `relay.example.yaml` et `resolver.example.yaml` (dossier `deploy/sandbox/`) dans `/etc/pereniq/`, puis les deux services. Démarrer le relais, et vérifier le confinement. Une erreur ici ne se contourne pas :
 
    ```bash
-   guardian-sandbox resolve-check --config /etc/guardian/resolver.yaml
+   pereniq-sandbox resolve-check --config /etc/pereniq/resolver.yaml
    ```
 
 4. Dans `agent.yaml` : ajouter `remediation.resolve`, `remediation.verify` et `change.observe` à `allowed_job_types`, et `resolver.socket`. Ajouter les mêmes types au pool dans l'interface. Redémarrer l'agent avec `compose.agent-fix.yaml`.
@@ -42,7 +42,7 @@ Le relais s'adresse à des miroirs internes (`npm.url`, `composer.url`). Les mê
 4. Enregistrer le publicateur dans ce pool, puis le démarrer :
 
    ```bash
-   docker compose -f deploy/compose.publisher.yaml run --rm -T publisher enroll --config /etc/guardian/publisher.yaml
+   docker compose -f deploy/compose.publisher.yaml run --rm -T publisher enroll --config /etc/pereniq/publisher.yaml
    ```
 
    ```bash
@@ -56,11 +56,11 @@ Le relais s'adresse à des miroirs internes (`npm.url`, `composer.url`). Les mê
 Dans l'interface, pour une organisation. Pour toute l'installation :
 
 ```bash
-docker compose -f deploy/compose.yaml exec api php artisan guardian:remediations stop --reason="motif"
+docker compose -f deploy/compose.yaml exec api php artisan pereniq:remediations stop --reason="motif"
 ```
 
 ```bash
-docker compose -f deploy/compose.yaml exec api php artisan guardian:remediations resume
+docker compose -f deploy/compose.yaml exec api php artisan pereniq:remediations resume
 ```
 
 Les missions en attente sont annulées, celles en cours s'arrêtent avant leur prochaine écriture, et rien de nouveau ne part. L'analyse continue. Une demande déjà ouverte le reste : la fermer chez l'hôte Git. Pour couper sans le serveur, arrêter le publicateur ou révoquer son jeton.
@@ -78,7 +78,7 @@ Les missions en attente sont annulées, celles en cours s'arrêtent avant leur p
 | `install_scripts_failed` | Un paquet ajouté exécuterait un script : dérogation requise |
 | `base_changed` | La branche a avancé. L'analyse est relancée ; refaire ensuite la correction |
 | `branch_conflict` | Une branche du même nom existe avec un autre contenu. Elle n'est jamais écrasée |
-| Publication « à confirmer » | Issue inconnue : l'agent relit l'hôte Git toutes les 15 minutes (`GUARDIAN_OBSERVE_MINUTES`) |
+| Publication « à confirmer » | Issue inconnue : l'agent relit l'hôte Git toutes les 15 minutes (`PERENIQ_OBSERVE_MINUTES`) |
 | `target_forbidden`, `local_policy_denied` | Dépôt, branche ou protection refusés par `publisher.yaml`. Rien n'a été écrit |
 | `RESOLVER_MISSING` | Aucun agent en service n'a le résolveur, le lanceur et cette connexion |
 | `CORRECTIONS_NOT_ALLOWED` | Le pool n'autorise pas les corrections : page Agents, « Autoriser les corrections » |

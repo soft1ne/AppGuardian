@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 final class SetMemberCommand extends Command
 {
-    protected $signature = 'guardian:set-member {organization : UUID} {email} {role : owner|admin|security|maintainer|viewer}';
+    protected $signature = 'pereniq:set-member {organization : UUID} {email} {role : owner|admin|security|maintainer|viewer}';
 
     protected $description = 'Crée un compte si nécessaire et fixe son rôle dans une organisation';
 

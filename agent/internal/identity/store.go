@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
 )
 
 // Store écrit le jeton de façon atomique : un arrêt brutal laisse l'ancien ou le nouveau, jamais un fichier tronqué.
@@ -52,7 +52,7 @@ func (s Store) Exists() bool {
 }
 
 func (s Store) write(content string, commit bool) (err error) {
-	f, err := os.CreateTemp(filepath.Dir(s.Path), ".guardian-token-*") // créé en 0600
+	f, err := os.CreateTemp(filepath.Dir(s.Path), ".pereniq-token-*") // créé en 0600
 	if err != nil {
 		return fmt.Errorf("répertoire du jeton non modifiable : %w", err)
 	}

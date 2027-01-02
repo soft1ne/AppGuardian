@@ -40,7 +40,7 @@ final class SbomImport
      */
     public function receive(MachineIdentity $machine, array $d, $stream): array
     {
-        if ($d['size'] > (int) config('guardian.jobs.limits.max_artifact_bytes')) {
+        if ($d['size'] > (int) config('pereniq.jobs.limits.max_artifact_bytes')) {
             throw new Problem(413, 'PAYLOAD_TOO_LARGE', 'Contenu trop volumineux');
         }
         $digest = substr($d['digest'], 7);
@@ -97,7 +97,7 @@ final class SbomImport
         DB::insert(
             "INSERT INTO artifacts (id, organization_id, import_id, artifact_key, kind, object_key, size_bytes, sha256, media_type, expires_at)
              VALUES (?, ?, ?, 'sbom.cdx.json', 'sbom', ?, ?, ?, 'application/octet-stream', clock_timestamp() + make_interval(hours => ?))",
-            [$artifact = (string) Str::uuid7(), $organizationId, $id, $key, $d['size'], $d['sha256'], (int) config('guardian.retention.staging_hours')],
+            [$artifact = (string) Str::uuid7(), $organizationId, $id, $key, $d['size'], $d['sha256'], (int) config('pereniq.retention.staging_hours')],
         );
 
         return ['id' => $id, 'artifact_id' => $artifact, 'resource_id' => $resource, 'object_key' => $key];

@@ -1,5 +1,5 @@
 {
-  "name": "@appguardian/e2e",
+  "name": "@pereniq/e2e",
   "private": true,
   "type": "module",
   "scripts": { "test": "node demo.mjs" },

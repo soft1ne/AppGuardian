@@ -85,7 +85,7 @@ type Launcher struct {
 const maxWaiting = 8
 
 // gitleaksConfig fige les règles : sans ce fichier, Gitleaks lirait celles du dépôt analysé.
-const gitleaksConfig = "title = \"AppGuardian\"\n[extend]\nuseDefault = true\n"
+const gitleaksConfig = "title = \"Pereniq\"\n[extend]\nuseDefault = true\n"
 
 // New vérifie les outils et le confinement. Une seule anomalie interdit le démarrage.
 func New(ctx context.Context, c Config, log *slog.Logger) (*Launcher, error) {

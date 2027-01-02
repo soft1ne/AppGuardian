@@ -10,15 +10,15 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
-	"github.com/soft1ne/appguardian/agent/internal/deps"
-	"github.com/soft1ne/appguardian/agent/internal/executor"
-	"github.com/soft1ne/appguardian/agent/internal/isolate"
-	"github.com/soft1ne/appguardian/agent/internal/policy"
-	"github.com/soft1ne/appguardian/agent/internal/relay"
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
-	"github.com/soft1ne/appguardian/agent/internal/scan"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/deps"
+	"github.com/soft1ne/pereniq/agent/internal/executor"
+	"github.com/soft1ne/pereniq/agent/internal/isolate"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/relay"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/scan"
 )
 
 // Parameters réunit ce que les quatre missions ont en commun.

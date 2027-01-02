@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/results/diagnostic.ping.v1.json",
+  "$id": "https://schemas.pereniq.invalid/results/diagnostic.ping.v1.json",
   "title": "DiagnosticPingResult",
   "description": "DÉVELOPPEMENT UNIQUEMENT.",
   "type": "object",

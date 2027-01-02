@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 /** Importe le catalogue de fins de support d'un bundle signé. L'application ne peut pas le faire : elle n'a que la lecture. */
 final class ImportBundleCommand extends Command
 {
-    protected $signature = 'guardian:bundle:import {archive : fichier .tar du bundle} {--keys= : fichier JSON des clés publiques approuvées, {"identifiant": "base64"}}';
+    protected $signature = 'pereniq:bundle:import {archive : fichier .tar du bundle} {--keys= : fichier JSON des clés publiques approuvées, {"identifiant": "base64"}}';
 
     protected $description = 'Vérifie puis active un bundle de connaissances signé, avec le rôle guardian_migrator';
 
@@ -25,7 +25,7 @@ final class ImportBundleCommand extends Command
 
             return self::FAILURE;
         }
-        $keys = $this->keys((string) ($this->option('keys') ?? config('guardian.bundles.keys')));
+        $keys = $this->keys((string) ($this->option('keys') ?? config('pereniq.bundles.keys')));
         $path = (string) $this->argument('archive');
         $archive = is_file($path) ? fopen($path, 'rb') : false;
         if ($keys === [] || $archive === false) {

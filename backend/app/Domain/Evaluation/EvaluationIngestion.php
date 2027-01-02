@@ -108,7 +108,7 @@ final class EvaluationIngestion
     public function failed(string $jobId): bool
     {
         $failures = DB::selectOne("UPDATE evaluations SET ingestion_failures = ingestion_failures + 1, updated_at = clock_timestamp() WHERE job_id = ? AND status = 'pending' RETURNING ingestion_failures AS n", [$jobId])->n ?? 0;
-        if ($failures >= (int) config('guardian.inventory.max_failures')) {
+        if ($failures >= (int) config('pereniq.inventory.max_failures')) {
             $this->abandon($jobId, 'failed', 'INGESTION_FAILED');
         }
 

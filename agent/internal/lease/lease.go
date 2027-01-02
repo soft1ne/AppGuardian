@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/api"
+	"github.com/soft1ne/pereniq/agent/internal/api"
 )
 
 // Causes d'arrêt du travail, lisibles par context.Cause.

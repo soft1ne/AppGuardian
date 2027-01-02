@@ -93,6 +93,6 @@ final class Coverage
 
     public static function staleBefore(CarbonImmutable $at): CarbonImmutable
     {
-        return $at->subDays((int) config('guardian.freshness.knowledge_days'));
+        return $at->subDays((int) config('pereniq.freshness.knowledge_days'));
     }
 }

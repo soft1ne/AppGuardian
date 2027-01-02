@@ -176,12 +176,12 @@ run(async () => {
   ok(sql(`SELECT count(*) FROM artifacts WHERE job_attempt_id = '${lease.attempt_id}' AND state = 'ready'`) === '0' && usage() === 't', `envoi interrompu : rien de publié, stockage exact (${before} octets avant)`);
 
   // --- 7. Quota et purge
-  artisan('guardian:storage-quota', b.org, '1');
+  artisan('pereniq:storage-quota', b.org, '1');
   const q1 = await settled(beta, b, (await launch(beta, b, appB, largeB)).body.data.id);
   const a8 = await settled(ui, a, (await launch(ui, a, appA, portalA)).body.data.id);
   ok(q1.error_code === 'STORAGE_QUOTA_EXCEEDED' && a8.status === 'ingested', 'quota de B atteint : refus explicite pour B, aucun effet sur A');
-  artisan('guardian:storage-quota', b.org, '5120');
-  const files = () => Number(compose(['exec', '-T', 'api', 'sh', '-c', 'find /var/lib/guardian/artifacts -type f | wc -l']).stdout);
+  artisan('pereniq:storage-quota', b.org, '5120');
+  const files = () => Number(compose(['exec', '-T', 'api', 'sh', '-c', 'find /var/lib/pereniq/artifacts -type f | wc -l']).stdout);
   const ready = () => Number(sql("SELECT count(*) FROM artifacts WHERE state <> 'expired'"));
   sql("UPDATE artifacts SET expires_at = clock_timestamp() WHERE kind = 'inventory'");
   const expiring = Number(sql("SELECT count(*) FROM artifacts WHERE kind = 'inventory' AND state = 'ready'"));
@@ -198,7 +198,7 @@ run(async () => {
 
   // --- 8. Canaris : base, fichiers, journaux, réponses
   const dump = compose(['exec', '-T', 'db', 'pg_dump', '-U', 'guardian_bootstrap', 'guardian']).stdout;
-  const stored = (needle) => compose(['exec', '-T', 'api', 'grep', '-rlF', needle, '/var/lib/guardian/artifacts'], { check: false }).stdout;
+  const stored = (needle) => compose(['exec', '-T', 'api', 'grep', '-rlF', needle, '/var/lib/pereniq/artifacts'], { check: false }).stdout;
   const logs = compose(['logs', '--no-color']).out + agentLogs() + launcherOutput();
   const api = JSON.stringify([await all(ui, `${base(a)}/findings`), await all(beta, `${base(b)}/findings`), await all(ui, `${base(a)}/applications/${appA}/components?q=lodash`), s1, s2, s6]);
   ok(dump.includes('src/config.py') && logs.length > 5000, 'témoins : la recherche porte bien sur des contenus réels');

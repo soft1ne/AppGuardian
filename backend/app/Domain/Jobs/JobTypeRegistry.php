@@ -9,7 +9,7 @@ use App\Domain\Jobs\Development\DiagnosticPing;
 /** Types exécutables sur cette installation. Un type absent n'est jamais créé ni distribué. */
 final class JobTypeRegistry
 {
-    /** Seul type qui écrit hors d'AppGuardian : toujours dans un pool à part (ADR-036). */
+    /** Seul type qui écrit hors de Pereniq : toujours dans un pool à part (ADR-036). */
     public const string PUBLISH = 'change.publish';
 
     /** Types P0 du contrat, autorisables sur un pool avant la livraison de leur handler. */

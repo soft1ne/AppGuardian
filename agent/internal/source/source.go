@@ -16,9 +16,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
-	"github.com/soft1ne/appguardian/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
 )
 
 func fail(code, detail string, retryable bool) error {
@@ -185,7 +185,7 @@ func (h *Host) get(ctx context.Context, path, accept string, out any) (http.Head
 	if accept != "" {
 		req.Header.Set("Accept", accept)
 	}
-	req.Header.Set("User-Agent", "guardian-agent")
+	req.Header.Set("User-Agent", "pereniq-agent")
 	h.provider.authorize(req.Header, h.token.Reveal())
 	resp, err := h.http.Do(req)
 	if err != nil {

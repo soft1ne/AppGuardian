@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 /** DÉVELOPPEMENT UNIQUEMENT (ADR-020) : absent de l'image de production. */
 final class PingCommand extends Command
 {
-    protected $signature = 'guardian:dev:ping {organization} {pool} {--work=0} {--count=1}';
+    protected $signature = 'pereniq:dev:ping {organization} {pool} {--work=0} {--count=1}';
 
     protected $description = '[DEV] Crée des missions diagnostic.ping';
 

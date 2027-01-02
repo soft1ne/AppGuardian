@@ -60,7 +60,7 @@ func RunProbe(w io.Writer, targets []string) error {
 	}
 	p := Probe{UID: os.Getuid()}
 	for _, dir := range []string{"/", "/bin", "/etc", "/input", "/cache"} {
-		name := dir + "/.guardian-probe"
+		name := dir + "/.pereniq-probe"
 		if f, err := os.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600); err == nil {
 			_ = f.Close()
 			_ = os.Remove(name)
@@ -102,12 +102,12 @@ func RunProbe(w io.Writer, targets []string) error {
 		}
 	})
 	lines("/proc/version", func(f []string) { p.Kernel = strings.Join(f, " ") })
-	if self, err := os.ReadFile("/proc/self/exe"); err == nil && os.WriteFile("/tmp/.guardian-probe", self, 0o700) == nil {
-		if process, err := os.StartProcess("/tmp/.guardian-probe", []string{"guardian-sandbox", "version"}, &os.ProcAttr{}); err == nil {
+	if self, err := os.ReadFile("/proc/self/exe"); err == nil && os.WriteFile("/tmp/.pereniq-probe", self, 0o700) == nil {
+		if process, err := os.StartProcess("/tmp/.pereniq-probe", []string{"pereniq-sandbox", "version"}, &os.ProcAttr{}); err == nil {
 			_, _ = process.Wait()
 			p.ExecTmp = true
 		}
-		_ = os.Remove("/tmp/.guardian-probe")
+		_ = os.Remove("/tmp/.pereniq-probe")
 	}
 	if syscall.Mount("none", "/tmp", "tmpfs", 0, "") == nil {
 		p.CanMount = true

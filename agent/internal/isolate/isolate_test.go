@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
 )
 
 func TestMain(m *testing.M) {
@@ -120,7 +120,7 @@ func TestHostileWorkOnlyEndsItself(t *testing.T) {
 }
 
 func TestNothingLeaksToTheChildCommandLineAndCancellationKills(t *testing.T) {
-	t.Setenv("GUARDIAN_SECRET", "SYNTHETIC")
+	t.Setenv("PERENIQ_SECRET", "SYNTHETIC")
 	var report struct {
 		Request   map[string]string
 		Env, Args []string

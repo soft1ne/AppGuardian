@@ -35,7 +35,7 @@ async function submit(): Promise<void> {
     <q-page-container>
       <q-page class="flex flex-center q-pa-md">
         <q-form class="full-width" style="max-width: 360px" @submit="submit">
-          <h1 class="text-h5 text-weight-medium">AppGuardian</h1>
+          <h1 class="text-h5 text-weight-medium">Pereniq</h1>
           <ErrorBanner :error="error" />
           <q-input v-model="email" outlined type="email" autocomplete="username" autofocus :label="t('login.email')" :rules="[(v: string) => !!v || t('common.required')]" />
           <q-input v-model="password" outlined type="password" autocomplete="current-password" :label="t('login.password')" :rules="[(v: string) => !!v || t('common.required')]" />

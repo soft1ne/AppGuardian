@@ -4,11 +4,11 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
-	"github.com/soft1ne/appguardian/agent/internal/executor"
-	"github.com/soft1ne/appguardian/agent/internal/isolate"
-	"github.com/soft1ne/appguardian/agent/internal/remediate"
-	"github.com/soft1ne/appguardian/agent/internal/scan"
+	"github.com/soft1ne/pereniq/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/executor"
+	"github.com/soft1ne/pereniq/agent/internal/isolate"
+	"github.com/soft1ne/pereniq/agent/internal/remediate"
+	"github.com/soft1ne/pereniq/agent/internal/scan"
 )
 
 // product : sans connexion Git autorisée, rien à vérifier ; sans lanceur configuré, l'agent n'annonce pas savoir analyser.

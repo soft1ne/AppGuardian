@@ -6,10 +6,10 @@ import (
 )
 
 const valid = `
-server_url: https://guardian.internal.example
+server_url: https://pereniq.internal.example
 agent_name: zone-int-01
-token_file: /var/lib/guardian/token
-tls: {ca_file: /etc/guardian/ca.pem}
+token_file: /var/lib/pereniq/token
+tls: {ca_file: /etc/pereniq/ca.pem}
 concurrency: 2
 security:
   allowed_job_types: [connection.verify, repository.scan, image.scan]
@@ -39,7 +39,7 @@ func TestRefusals(t *testing.T) {
 		"http":                   {"https://", "http://"},
 		"identifiants dans url":  {"https://", "https://u:p@"},
 		"chemin dans url":        {"internal.example\nagent", "internal.example/x\nagent"},
-		"jeton relatif":          {"/var/lib/guardian/token", "token"},
+		"jeton relatif":          {"/var/lib/pereniq/token", "token"},
 		"exécution de code":      {"allow_code_execution: false", "allow_code_execution: true"},
 		"écriture de dépôt":      {"allow_code_execution: false", "allow_repository_write: true"},
 		"déploiement":            {"allow_code_execution: false", "allow_production_deploy: true"},
@@ -47,7 +47,7 @@ func TestRefusals(t *testing.T) {
 		"connexion non déclarée": {"[gitlab-int, artifactory-int]", "[gitlab-int, inconnue]"},
 		"http explicite en prod": {"concurrency: 2", "concurrency: 2\nallow_insecure_http: true"},
 		"concurrence nulle":      {"concurrency: 2", "concurrency: 0"},
-		"certificat sans clé":    {"{ca_file: /etc/guardian/ca.pem}", "{client_cert_file: /a}"},
+		"certificat sans clé":    {"{ca_file: /etc/pereniq/ca.pem}", "{client_cert_file: /a}"},
 		"toute l'instance":       {"equipe/**", "'**'"},
 		"joker au milieu":        {"equipe/**", "equipe/*/x"},
 		"projet avec traversée":  {"equipe/**", "equipe/../x"},

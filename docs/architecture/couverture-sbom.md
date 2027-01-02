@@ -1,6 +1,6 @@
 # Couverture des SBOM : ce qui est prouvé, ce qui ne l'est pas
 
-Une SBOM relue par Trivy ne donne pas toujours les mêmes failles que l'analyse directe de la même image. Ce document fixe les combinaisons dont l'équivalence a été **mesurée**. Hors de cette liste, AppGuardian annonce une couverture partielle.
+Une SBOM relue par Trivy ne donne pas toujours les mêmes failles que l'analyse directe de la même image. Ce document fixe les combinaisons dont l'équivalence a été **mesurée**. Hors de cette liste, Pereniq annonce une couverture partielle.
 
 - Outils : Trivy 0.77.0, Syft 1.58.0, base Trivy du 31 décembre 2026.
 - Code : `agent/internal/scan/sbom.go` (conversions), `backend/app/Domain/Evaluation/Qualification.php` (combinaisons admises).
@@ -30,7 +30,7 @@ La comparaison porte sur la faille, le paquet et la version. « Perdu » : vu pa
 
 | Images | Constats comparés | Perdus |
 |---|---|---|
-| php:8.4-cli, appguardian/server (Debian) | 2 249 par image | 0 |
+| php:8.4-cli, pereniq/server (Debian) | 2 249 par image | 0 |
 | postgres:18-trixie (Debian, avec un binaire Go) | 471 système, 66 Go | 0 |
 | composer:2, node:22-alpine, golang, nginx, Valkey, Redis (Alpine) | 14, 12 + 67 npm, 135, 18, 12, 0 | 0 |
 | Deux images **SYNTHETIC** avec bibliothèques installées (Debian, Alpine) | Composer 1 835, Ruby 1 091, npm 769 et 836, NuGet 4 106, Python 1 191 | 0 |

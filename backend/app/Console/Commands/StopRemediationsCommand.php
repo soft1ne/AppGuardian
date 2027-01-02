@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 /** Arrêt d'urgence des corrections pour toute l'installation (ADR-037). Sans confirmation : en urgence, arrêter est toujours permis. */
 final class StopRemediationsCommand extends Command
 {
-    protected $signature = 'guardian:remediations {action : stop ou resume} {--reason= : motif, obligatoire pour stop}';
+    protected $signature = 'pereniq:remediations {action : stop ou resume} {--reason= : motif, obligatoire pour stop}';
 
     protected $description = 'Arrête ou reprend les corrections et publications de toutes les organisations (audité)';
 
@@ -19,7 +19,7 @@ final class StopRemediationsCommand extends Command
         $action = $this->argument('action');
         $reason = trim((string) $this->option('reason'));
         if (! in_array($action, ['stop', 'resume'], true) || ($action === 'stop' && ($reason === '' || mb_strlen($reason) > 500))) {
-            $this->error('Usage : guardian:remediations stop --reason="motif" (500 caractères au plus), ou guardian:remediations resume');
+            $this->error('Usage : pereniq:remediations stop --reason="motif" (500 caractères au plus), ou pereniq:remediations resume');
 
             return self::FAILURE;
         }

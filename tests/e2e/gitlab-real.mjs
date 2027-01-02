@@ -1,5 +1,5 @@
 // Vrai GitLab jetable, même interface que gitlab.mjs. Dossier attendu : root.token, ca.pem et lab/lab.json (tests/gitlab/README.md).
-// Le jeton root ne sert qu'à jouer la personne qui écrit du code et fusionne. AppGuardian ne reçoit que deux jetons de projet, lecture et publication.
+// Le jeton root ne sert qu'à jouer la personne qui écrit du code et fusionne. Pereniq ne reçoit que deux jetons de projet, lecture et publication.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { request } from 'node:https';

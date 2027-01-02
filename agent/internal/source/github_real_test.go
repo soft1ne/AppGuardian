@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/soft1ne/appguardian/agent/internal/config"
+	"github.com/soft1ne/pereniq/agent/internal/config"
 )
 
 // Qualification sur le vrai github.com, en lecture seule. GITHUB_REPOSITORY=proprietaire/depot ; GITHUB_TOKEN_FILE facultatif
@@ -64,7 +64,7 @@ func TestRealGitHub(t *testing.T) {
 		}
 		t.Logf("%s : %s, %d fichiers", ref, commit, len(content.Paths))
 	}
-	if _, err := h.Commit(ctx, p, "refs/heads/appguardian-absente"); errorCode(err) != "INVALID_INPUT" {
+	if _, err := h.Commit(ctx, p, "refs/heads/pereniq-absente"); errorCode(err) != "INVALID_INPUT" {
 		t.Error("branche absente", err)
 	}
 	if _, err := h.Fetch(ctx, p, strings.Repeat("7", 40), t.TempDir(), 1<<20); errorCode(err) != "INVALID_INPUT" {

@@ -1,9 +1,9 @@
 # Copier en deploy/publisher.yaml. Rien n'est publié hors de publish_targets, même si le serveur le demande ou est compromis.
-server_url: https://guardian.internal.example
+server_url: https://pereniq.internal.example
 agent_name: publicateur-01
-token_file: /var/lib/guardian-agent/token
+token_file: /var/lib/pereniq-agent/token
 tls:
-  ca_file: /etc/guardian/ca.pem
+  ca_file: /etc/pereniq/ca.pem
 concurrency: 1
 security:
   allowed_job_types: [change.publish] # aucun autre type n'est accepté

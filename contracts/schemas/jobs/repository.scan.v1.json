@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/jobs/repository.scan.v1.json",
+  "$id": "https://schemas.pereniq.invalid/jobs/repository.scan.v1.json",
   "title": "repository.scan",
   "description": "Analyse d'un dépôt à un commit exact ou une ref à résoudre par l'agent.",
   "type": "object",

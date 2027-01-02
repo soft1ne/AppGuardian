@@ -126,7 +126,7 @@ Critères : une licence falsifiée, expirée, d'une autre installation ou plus a
 
 ## Phase 6 — Gouvernance
 
-- [ ] Cycle de vie des findings, politiques, exceptions, notifications, jetons machine, `guardian-cli gate`
+- [ ] Cycle de vie des findings, politiques, exceptions, notifications, jetons machine, `pereniq-cli gate`
 - [ ] AC-14, AC-17 complet, AC-20 complet
 
 ## Phase 7 — Pilote

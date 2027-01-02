@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/policy"
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/policy"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
 )
 
 // ReportInvalid : le rapport existe mais ne respecte pas le format attendu de la version épinglée.

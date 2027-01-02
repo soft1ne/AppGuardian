@@ -111,7 +111,7 @@ final class JobClaimer
              FROM (SELECT clock_timestamp() AS now) t
              RETURNING claimed_at, lease_expires_at, hard_deadline_at',
             [$attemptId, $identity->organizationId, $job->id, $identity->agentId, $generation, $token->hash,
-                $job->timeout_seconds, (int) config('guardian.jobs.lease_seconds'), $job->timeout_seconds],
+                $job->timeout_seconds, (int) config('pereniq.jobs.lease_seconds'), $job->timeout_seconds],
         );
         DB::update(
             "UPDATE jobs SET status = 'leased', current_attempt_id = ?, lease_generation = ?, updated_at = clock_timestamp() WHERE id = ?",
@@ -132,7 +132,7 @@ final class JobClaimer
             'server_time' => $attempt->claimed_at,
             'required_capabilities' => array_values(array_filter([...$this->types->get($job->type)->capabilities ?? [], $job->required_capability])),
             'parameters' => json_decode($job->parameters, false, 64, JSON_THROW_ON_ERROR),
-            'limits' => config('guardian.jobs.limits'),
+            'limits' => config('pereniq.jobs.limits'),
         ];
     }
 }

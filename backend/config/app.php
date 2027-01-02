@@ -3,7 +3,7 @@
 use App\Infrastructure\Crypto\SecretEnv;
 
 return [
-    'name' => 'AppGuardian',
+    'name' => 'Pereniq',
     'env' => env('APP_ENV', 'production'),
     'debug' => (bool) env('APP_DEBUG', false),
     'url' => env('APP_URL', 'http://localhost'),

@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
 )
 
 // fake remplace runsc par un script : ces tests portent sur le service, pas sur gVisor. $W est le dossier d'état.

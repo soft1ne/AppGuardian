@@ -88,7 +88,9 @@ func reachesOurBranches(filter *yaml.Node) bool {
 			return false
 		}
 		if key == "branches" {
-			return slices.ContainsFunc(names, func(n string) bool { return strings.ContainsAny(n, "*?[+") || strings.HasPrefix(n, "appguardian") })
+			return slices.ContainsFunc(names, func(n string) bool {
+				return strings.ContainsAny(n, "*?[+") || strings.HasPrefix(n, "pereniq") || strings.HasPrefix(n, "appguardian")
+			})
 		}
 	}
 	return true

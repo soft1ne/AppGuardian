@@ -25,7 +25,7 @@ final class Agent extends TenantModel
         return self::query()->select('agents.*')->selectRaw(
             "CASE WHEN last_seen_at IS NULL THEN 'never_seen'
                   WHEN last_seen_at > clock_timestamp() - make_interval(secs => ?) THEN 'online' ELSE 'offline' END AS connectivity",
-            [(int) config('guardian.agents.offline_after')],
+            [(int) config('pereniq.agents.offline_after')],
         );
     }
 }

@@ -7,7 +7,7 @@ L'agent ouvre toutes les connexions ; aucun port entrant n'est nécessaire. Sa c
 3. Enregistrer l'agent ; le jeton se colle sur l'entrée standard, jamais en argument :
 
    ```bash
-   docker compose -f deploy/compose.agent.yaml run --rm -T agent enroll --config /etc/guardian/agent.yaml
+   docker compose -f deploy/compose.agent.yaml run --rm -T agent enroll --config /etc/pereniq/agent.yaml
    ```
 
 4. Démarrer :
@@ -16,7 +16,7 @@ L'agent ouvre toutes les connexions ; aucun port entrant n'est nécessaire. Sa c
    docker compose -f deploy/compose.agent.yaml up -d
    ```
 
-Vérifier une configuration ou une mission sans contacter le serveur : `guardian-cli check-config`, `guardian-cli check-job`.
+Vérifier une configuration ou une mission sans contacter le serveur : `pereniq-cli check-config`, `pereniq-cli check-job`.
 
 | Situation | Action |
 |---|---|
@@ -39,20 +39,20 @@ L'analyse demande un hôte Linux dédié à la zone, avec gVisor. L'agent reste 
 2. Extraire les scanners épinglés, puis les copier si l'hôte est isolé :
 
    ```bash
-   deploy/scripts/export-scanners.sh /opt/guardian-scanners
+   deploy/scripts/export-scanners.sh /opt/pereniq-scanners
    ```
 
-3. Installer la base Trivy dans `/var/lib/guardian-trivy/db` avec un bundle signé (`maintenance.md`), ou y copier `trivy.db` et `metadata.json`.
-4. Compiler le lanceur, puis installer `deploy/sandbox/sandbox.example.yaml` et `deploy/sandbox/guardian-sandbox.service` :
+3. Installer la base Trivy dans `/var/lib/pereniq-trivy/db` avec un bundle signé (`maintenance.md`), ou y copier `trivy.db` et `metadata.json`.
+4. Compiler le lanceur, puis installer `deploy/sandbox/sandbox.example.yaml` et `deploy/sandbox/pereniq-sandbox.service` :
 
    ```bash
-   cd agent && CGO_ENABLED=0 go build -trimpath -o /usr/local/bin/guardian-sandbox ./cmd/guardian-sandbox
+   cd agent && CGO_ENABLED=0 go build -trimpath -o /usr/local/bin/pereniq-sandbox ./cmd/pereniq-sandbox
    ```
 
 5. Vérifier outils et confinement. Une erreur ici ne se contourne pas :
 
    ```bash
-   guardian-sandbox check --config /etc/guardian/sandbox.yaml
+   pereniq-sandbox check --config /etc/pereniq/sandbox.yaml
    ```
 
 6. Dans l'interface, page Connexions, déclarer l'adresse de GitLab ou de GitHub (`github.md`). Copier le bloc affiché dans `agent.yaml`, y lister les dépôts autorisés, puis ajouter `sandbox.socket`, et `ca_file` si l'hôte utilise une AC privée. L'interface ne demande jamais le jeton.

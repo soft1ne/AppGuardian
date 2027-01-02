@@ -1,4 +1,4 @@
-# AppGuardian — versions et digests épinglés (index multi-arch).
+# Pereniq — versions et digests épinglés (index multi-arch).
 # Format KEY=VALUE, lisible par sh et make. Aucun tag « latest ».
 # Toute modification passe par scripts/check-versions.sh et une revue (ADR-012, ADR-016, ADR-017).
 

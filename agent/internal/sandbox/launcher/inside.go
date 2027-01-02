@@ -13,8 +13,8 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/relay"
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/relay"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
 )
 
 // Ce fichier tourne DANS la sandbox de résolution. Tout ce qu'il rend est recontrôlé dehors.

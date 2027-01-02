@@ -100,7 +100,7 @@ final class LeaseProtocolTest extends TestCase
     /** @return list<string> */
     private function storedFiles(): array
     {
-        $root = config('guardian.storage_path');
+        $root = config('pereniq.storage_path');
         $files = [];
         if (is_dir($root)) {
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
@@ -209,7 +209,7 @@ final class LeaseProtocolTest extends TestCase
 
     public function test_long_polls_are_bounded_per_organization_and_globally(): void
     {
-        config(['guardian.polling.per_organization' => 2, 'guardian.polling.total' => 3]);
+        config(['pereniq.polling.per_organization' => 2, 'pereniq.polling.total' => 3]);
         $b = $this->world->tenant('beta');
         $agents = [...array_map(fn () => $this->world->agent($this->a), range(1, 4)), ...array_map(fn () => $this->world->agent($b), range(1, 2))];
         $durations = Race::run(6, fn (int $i) => $this->timedClaim($agents[$i], 3));
@@ -217,7 +217,7 @@ final class LeaseProtocolTest extends TestCase
         self::assertSame(3, count(array_filter($waiting)), 'plafond global');
         self::assertLessThanOrEqual(2, count(array_filter(array_slice($waiting, 0, 4))), 'plafond par organisation');
         // Sans place d'attente, une mission disponible est tout de même distribuée.
-        config(['guardian.polling.total' => 0]);
+        config(['pereniq.polling.total' => 0]);
         $this->world->job($this->a);
         $this->claim($agents[0]);
     }

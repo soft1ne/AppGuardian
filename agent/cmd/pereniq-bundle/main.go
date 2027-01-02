@@ -1,4 +1,4 @@
-// guardian-bundle fabrique les bundles de connaissances signés (ADR-033), sur un poste relié à Internet. Il n'est livré dans aucune image.
+// pereniq-bundle fabrique les bundles de connaissances signés (ADR-033), sur un poste relié à Internet. Il n'est livré dans aucune image.
 package main
 
 import (
@@ -21,14 +21,14 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/soft1ne/appguardian/agent/internal/bundle"
-	"github.com/soft1ne/appguardian/agent/internal/contracts"
+	"github.com/soft1ne/pereniq/agent/internal/bundle"
+	"github.com/soft1ne/pereniq/agent/internal/contracts"
 )
 
 const usage = `usage :
-  guardian-bundle keygen    --key-id ID --private FICHIER              (affiche la clé publique à approuver)
-  guardian-bundle catalogue --from DOSSIER --updated DATE --out FICHIER  (pages « products » d'endoflife.date)
-  guardian-bundle build     --key-id ID --private FICHIER --sequence N [--days 30] --catalogue FICHIER --trivy-db DOSSIER --out FICHIER`
+  pereniq-bundle keygen    --key-id ID --private FICHIER              (affiche la clé publique à approuver)
+  pereniq-bundle catalogue --from DOSSIER --updated DATE --out FICHIER  (pages « products » d'endoflife.date)
+  pereniq-bundle build     --key-id ID --private FICHIER --sequence N [--days 30] --catalogue FICHIER --trivy-db DOSSIER --out FICHIER`
 
 const notice = `Contenu tiers de ce bundle
 - payload/catalog/eol.json : dates issues de https://endoflife.date (licence MIT, Copyright (c) 2020 endoflife.date contributors).
@@ -102,7 +102,7 @@ func build(id, private string, sequence int64, days int, eol, db, out string) er
 		return errors.New("clé privée invalide")
 	}
 	now := time.Now().UTC().Truncate(time.Second)
-	m := bundle.Manifest{SchemaVersion: 1, BundleID: fmt.Sprintf("guardian-%s-%d", now.Format("20060102"), sequence), Sequence: sequence, IssuedAt: now, ExpiresAt: now.AddDate(0, 0, days), SigningKeyID: id,
+	m := bundle.Manifest{SchemaVersion: 1, BundleID: fmt.Sprintf("pereniq-%s-%d", now.Format("20060102"), sequence), Sequence: sequence, IssuedAt: now, ExpiresAt: now.AddDate(0, 0, days), SigningKeyID: id,
 		Compatibility: bundle.Compatibility{AgentProtocol: []int{bundle.Protocol}, ScannerVersions: map[string][]string{"trivy": {"0.77.0"}}}}
 	files := map[string]string{bundle.Catalogue: eol, bundle.TrivyMetadata: filepath.Join(db, "metadata.json"), bundle.TrivyDB: out + ".db.gz"}
 	defer os.Remove(files[bundle.TrivyDB])

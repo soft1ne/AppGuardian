@@ -18,12 +18,12 @@ RUN set -eux; \
     docker-php-ext-configure pdo_pgsql --with-pdo-pgsql=/tmp/pg; \
     docker-php-ext-install -j"$(nproc)" pdo_pgsql pcntl; \
     rm -rf /tmp/pg; mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
-COPY deploy/images/server/php.ini /usr/local/etc/php/conf.d/zz-guardian.ini
+COPY deploy/images/server/php.ini /usr/local/etc/php/conf.d/zz-pereniq.ini
 WORKDIR /app
 
 # Outils de développement : jamais livré.
 FROM base AS dev
-ENV GUARDIAN_OPCACHE_VALIDATE=1
+ENV PERENIQ_OPCACHE_VALIDATE=1
 
 # Composer tourne dans son image officielle ; config.platform fixe PHP 8.4 et les extensions cibles.
 FROM composer AS vendor
@@ -51,16 +51,17 @@ COPY contracts/schemas /contracts/schemas
 COPY deploy/images/server/Caddyfile /etc/caddy/Caddyfile
 COPY deploy/images/server/bin/ /usr/local/bin/
 RUN setcap -r /usr/local/bin/frankenphp; \
-    chmod 0755 /usr/local/bin/guardian-*; \
-    mkdir -p /var/lib/guardian/artifacts; \
-    chown -R 10001:10001 /var/lib/guardian; \
-    chmod 0700 /var/lib/guardian/artifacts
-ENV GUARDIAN_OPCACHE_VALIDATE=0 GUARDIAN_CONTRACTS_PATH=/contracts GUARDIAN_STORAGE_PATH=/var/lib/guardian/artifacts \
+    chmod 0755 /usr/local/bin/pereniq-*; \
+    mkdir -p /var/lib/pereniq/artifacts; \
+    chown -R 10001:10001 /var/lib/pereniq; \
+    chmod 0700 /var/lib/pereniq/artifacts; \
+    ln -s pereniq /var/lib/guardian # chemin des scripts de sauvegarde écrits avant le changement de nom (ADR-045)
+ENV PERENIQ_OPCACHE_VALIDATE=0 PERENIQ_CONTRACTS_PATH=/contracts PERENIQ_STORAGE_PATH=/var/lib/pereniq/artifacts \
     XDG_CONFIG_HOME=/tmp/caddy XDG_DATA_HOME=/tmp/caddy
 # Chaque service déclare sa propre sonde dans compose.yaml.
 HEALTHCHECK NONE
 EXPOSE 8080
-CMD ["guardian-http"]
+CMD ["pereniq-http"]
 
 FROM runtime AS demo
 COPY --from=vendor-demo /app /app

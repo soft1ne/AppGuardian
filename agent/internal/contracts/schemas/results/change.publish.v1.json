@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/results/change.publish.v1.json",
+  "$id": "https://schemas.pereniq.invalid/results/change.publish.v1.json",
   "title": "PublicationReceipt",
   "description": "Ce que le publicateur a fait. « Publié » n'est affirmé qu'après l'observation indépendante.",
   "type": "object",
@@ -25,7 +25,7 @@
     },
     "branch": {
       "type": "string",
-      "pattern": "^appguardian/[a-z0-9][a-z0-9-]{0,99}$"
+      "pattern": "^(pereniq|appguardian)/[a-z0-9][a-z0-9-]{0,99}$"
     },
     "commit": {
       "type": "string",

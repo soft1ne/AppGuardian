@@ -1,4 +1,4 @@
-// guardian-relay est le seul composant du résolveur qui joint un registre de paquets (ADR-035). Service sans privilège.
+// pereniq-relay est le seul composant du résolveur qui joint un registre de paquets (ADR-035). Service sans privilège.
 package main
 
 import (
@@ -17,7 +17,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/soft1ne/appguardian/agent/internal/relay"
+	"github.com/soft1ne/pereniq/agent/internal/relay"
 )
 
 func main() {
@@ -28,7 +28,7 @@ func main() {
 }
 
 func run() error {
-	file := flag.String("config", "/etc/guardian/relay.yaml", "configuration locale")
+	file := flag.String("config", "/etc/pereniq/relay.yaml", "configuration locale")
 	flag.Parse()
 	raw, err := os.ReadFile(*file)
 	if err != nil {

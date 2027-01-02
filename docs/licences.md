@@ -7,7 +7,7 @@ Les licences des dépendances applicatives se listent avec `make licences`.
 |---|---|---|---|
 | Trivy, Syft, gVisor | Apache-2.0 | Permise avec notices | — |
 | Gitleaks (binaire et règles par défaut) | MIT | Permise avec notices | — |
-| **Base Trivy (`trivy-db`)** | Agrégat de sources (NVD, GHSA, distributions…) aux conditions propres | **Incertaine** | Juridique : droit d'inclure la base dans un bundle payant. En M1, chaque exploitant construit son bundle ; AppGuardian n'en distribue pas |
+| **Base Trivy (`trivy-db`)** | Agrégat de sources (NVD, GHSA, distributions…) aux conditions propres | **Incertaine** | Juridique : droit d'inclure la base dans un bundle payant. En M1, chaque exploitant construit son bundle ; Pereniq n'en distribue pas |
 | PostgreSQL | PostgreSQL License | Permise | — |
 | Valkey 9 | BSD-3-Clause | Permise | Retenu à la place de Redis (ADR-017) |
 | Redis ≥ 8 | RSALv2 / SSPLv1 / AGPLv3 au choix | Contraignante | Non distribué |

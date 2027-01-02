@@ -51,7 +51,7 @@ final class JobEvents
     {
         $type = DB::table('jobs')->where('id', $payload['job_id'] ?? null)->value('type');
         if (in_array($type, self::REMEDIATION, true)) {
-            if ($attempts >= (int) config('guardian.inventory.max_failures')) {
+            if ($attempts >= (int) config('pereniq.inventory.max_failures')) {
                 $this->remediations->apply($type, $payload['job_id'], null, 'INGESTION_FAILED');
             }
 
@@ -61,7 +61,7 @@ final class JobEvents
             return;
         }
         $failures = DB::selectOne("UPDATE scans SET ingestion_failures = ingestion_failures + 1, updated_at = clock_timestamp() WHERE job_id = ? AND status = 'pending' RETURNING ingestion_failures AS n", [$payload['job_id'] ?? null])->n ?? 0;
-        if ($failures >= (int) config('guardian.inventory.max_failures')) {
+        if ($failures >= (int) config('pereniq.inventory.max_failures')) {
             $this->scans->abandon($payload['job_id'], 'failed', 'INGESTION_FAILED');
         }
     }

@@ -12,6 +12,7 @@ use App\Domain\Maintenance\Versions;
 use App\Infrastructure\Crypto\OpaqueToken;
 use App\Infrastructure\Crypto\Redactor;
 use App\Infrastructure\Persistence\CanonicalJson;
+use App\Support\FormerName;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -55,6 +56,28 @@ final class PureLogicTest extends TestCase
         self::assertMatchesRegularExpression('/^agt_[A-Za-z0-9_-]{43}$/', $a->plain);
         self::assertSame($a->hash, OpaqueToken::hash($a->plain));
         self::assertStringNotContainsString(substr($a->plain, 4), $a->hash);
+    }
+
+    /** Changer le préfixe de l'empreinte rendrait invalides tous les jetons déjà distribués (ADR-045). */
+    public function test_token_hashes_of_existing_installations_are_unchanged(): void
+    {
+        self::assertSame('922666d57824a64b7ced061fc9a9a7c5ff6299f0ea4a71fc0641953968d65a4a', OpaqueToken::hash('agt_SYNTHETIC'));
+    }
+
+    public function test_settings_and_commands_written_under_the_former_name_still_work(): void
+    {
+        $_SERVER['GUARDIAN_SYNTHETIC_DAYS'] = '90';
+        $_SERVER['GUARDIAN_SYNTHETIC_BOTH'] = 'ancien';
+        $_SERVER['PERENIQ_SYNTHETIC_BOTH'] = 'actuel';
+        try {
+            FormerName::environment();
+            self::assertSame('90', $_SERVER['PERENIQ_SYNTHETIC_DAYS']);
+            self::assertSame('actuel', $_SERVER['PERENIQ_SYNTHETIC_BOTH']);
+        } finally {
+            unset($_SERVER['GUARDIAN_SYNTHETIC_DAYS'], $_SERVER['GUARDIAN_SYNTHETIC_BOTH'], $_SERVER['PERENIQ_SYNTHETIC_BOTH'], $_SERVER['PERENIQ_SYNTHETIC_DAYS'], $_ENV['PERENIQ_SYNTHETIC_DAYS']);
+        }
+        self::assertSame(['artisan', 'pereniq:migrate'], FormerName::command(['artisan', 'pereniq:migrate']));
+        self::assertSame(['artisan'], FormerName::command(['artisan']));
     }
 
     public function test_only_transient_errors_are_retryable(): void

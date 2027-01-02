@@ -13,7 +13,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/soft1ne/appguardian/agent/internal/bundle"
+	"github.com/soft1ne/pereniq/agent/internal/bundle"
 )
 
 // installed est écrit à côté de la base, et remplacé avec elle.

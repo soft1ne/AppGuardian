@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/soft1ne/appguardian/agent/internal/bundle"
+	"github.com/soft1ne/pereniq/agent/internal/bundle"
 )
 
 type installation struct {

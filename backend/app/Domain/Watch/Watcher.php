@@ -40,7 +40,7 @@ final class Watcher
              WHERE (l.created_at IS NULL OR (l.status <> 'pending' AND l.created_at < clock_timestamp() - make_interval(hours => ?)))
                AND EXISTS (SELECT FROM agents g WHERE g.organization_id = c.organization_id AND g.pool_id = c.pool_id AND g.status = 'active' AND g.last_seen_at > clock_timestamp() - make_interval(secs => ?) AND jsonb_exists(g.capabilities, 'connection.' || c.id))
              ORDER BY l.created_at NULLS FIRST, a.resource_id LIMIT ?",
-            [(int) config('guardian.watch.scan_interval_hours'), (int) config('guardian.agents.offline_after'), self::BATCH],
+            [(int) config('pereniq.watch.scan_interval_hours'), (int) config('pereniq.agents.offline_after'), self::BATCH],
         );
         $launched = 0;
         foreach ($rows as $row) {
@@ -83,7 +83,7 @@ final class Watcher
              -- Un même essai, base et jour, n'est tenté qu'une fois : une panne durable ne crée pas une mission par minute.
              WHERE NOT e.pending AND (e.at IS NULL OR e.at < k.at) AND (i.id IS NULL OR i.status <> 'rejected')
              ORDER BY e.tried NULLS FIRST, s.id LIMIT 200",
-            [(int) config('guardian.agents.offline_after'), EvaluationLauncher::CAPABILITY],
+            [(int) config('pereniq.agents.offline_after'), EvaluationLauncher::CAPABILITY],
         );
         $launched = 0;
         foreach ($rows as $row) {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.appguardian.invalid/jobs/remediation.verify.v1.json",
+  "$id": "https://schemas.pereniq.invalid/jobs/remediation.verify.v1.json",
   "title": "remediation.verify v1",
   "description": "Contrôle et réanalyse une correction préparée, à partir du commit relu. Ne fait pas confiance à la mission qui l'a produite.",
   "type": "object",

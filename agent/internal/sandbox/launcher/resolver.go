@@ -23,8 +23,8 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/soft1ne/appguardian/agent/internal/deps"
-	"github.com/soft1ne/appguardian/agent/internal/sandbox"
+	"github.com/soft1ne/pereniq/agent/internal/deps"
+	"github.com/soft1ne/pereniq/agent/internal/sandbox"
 )
 
 // runtimes.json épingle l'arbre complet de chaque environnement extrait par export-runtimes.sh.
@@ -122,7 +122,7 @@ func NewResolver(ctx context.Context, c ResolverConfig, log *slog.Logger) (*Reso
 	if err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(filepath.Join(c.StateDir, "guardian", "guardian-sandbox"), raw, 0o755); err != nil { //nolint:gosec // exécuté par le compte de la sandbox
+	if err := os.WriteFile(filepath.Join(c.StateDir, "guardian", "pereniq-sandbox"), raw, 0o755); err != nil { //nolint:gosec // exécuté par le compte de la sandbox
 		return nil, err
 	}
 	for name := range sums {
@@ -188,7 +188,7 @@ func (r *Resolver) command(runtime string, mounts []mount, socket string, argv .
 	if socket != "" {
 		mounts = append(mounts, mount{source: socket, target: insideRelay})
 	}
-	return command{rootfs: filepath.Join(r.conf.RuntimesDir, runtime), argv: append([]string{"/guardian/guardian-sandbox"}, argv...), mounts: mounts, limit: 2 * sandbox.MaxDependencyFile}
+	return command{rootfs: filepath.Join(r.conf.RuntimesDir, runtime), argv: append([]string{"/guardian/pereniq-sandbox"}, argv...), mounts: mounts, limit: 2 * sandbox.MaxDependencyFile}
 }
 
 // verify lance la sonde dans la position exacte d'une résolution, relais compris.

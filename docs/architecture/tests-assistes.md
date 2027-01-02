@@ -4,7 +4,7 @@ Statut : **proposition de M0**, essayée sur une application SYNTHETIC. Rien n'e
 
 ## Principe
 
-**Ce que l'application fait n'est pas ce qu'elle devrait faire.** AppGuardian observe et propose ; seul le propriétaire décide de ce qui est attendu. Une proposition non validée ne compte jamais comme preuve.
+**Ce que l'application fait n'est pas ce qu'elle devrait faire.** Pereniq observe et propose ; seul le propriétaire décide de ce qui est attendu. Une proposition non validée ne compte jamais comme preuve.
 
 ## Parcours du créateur
 

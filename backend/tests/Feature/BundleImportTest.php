@@ -22,7 +22,7 @@ final class BundleImportTest extends TestCase
         $trust = tempnam(sys_get_temp_dir(), 'keys');
         file_put_contents($path, $archive);
         file_put_contents($trust, json_encode($keys ?? ['synthetic-key' => base64_encode($bundle->public)]));
-        $run = fn () => Artisan::call('guardian:bundle:import', ['archive' => $path, '--keys' => $trust]);
+        $run = fn () => Artisan::call('pereniq:bundle:import', ['archive' => $path, '--keys' => $trust]);
 
         return $asMigrator ? $this->asMigrator($run) : $run();
     }

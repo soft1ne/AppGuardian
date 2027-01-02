@@ -32,7 +32,7 @@ final class WatchController
         return new JsonResponse(['data' => [
             'catalogue' => $c === null ? null : ['bundle_id' => $c->bundle_id, 'sequence' => (int) $c->sequence, 'issued_at' => Present::time($c->issued_at), 'expires_at' => Present::time($c->expires_at), 'catalogue_updated_at' => Present::time($c->catalogue_updated_at), 'stale' => $c->stale],
             'pools' => array_map(fn (array $p) => ['knowledge_updated_at' => Present::time($p['knowledge_updated_at'])] + $p, $state['pools']),
-            'scan_interval_hours' => (int) config('guardian.watch.scan_interval_hours'), 'email_available' => $this->mail->available(),
+            'scan_interval_hours' => (int) config('pereniq.watch.scan_interval_hours'), 'email_available' => $this->mail->available(),
         ]]);
     }
 
