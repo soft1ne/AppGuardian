@@ -41,6 +41,8 @@ final class Versions
      */
     public static function target(array $from, array $fixes): array
     {
+        // Certains avis publient « >=4.17.19 » : la borne est la première version corrigée. Toute autre plage reste illisible.
+        $fixes = array_map(fn (array $f) => array_map(fn (string $v) => (string) preg_replace('/^>=\s*(?=v?\d[^\s,<>|]*$)/D', '', $v), $f), $fixes);
         $known = array_values(array_filter(array_map(fn (array $f) => array_values(array_filter($f, self::comparable(...))), $fixes)));
         $complete = count($known) === count($fixes);
         if ($known === [] || $from === [] || ! array_all($from, self::comparable(...))) {

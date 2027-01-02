@@ -8,6 +8,7 @@ use App\Domain\Identity\Permission;
 use App\Domain\Identity\Role;
 use App\Domain\Jobs\ErrorPolicy;
 use App\Domain\Jobs\JobTypeRegistry;
+use App\Domain\Maintenance\Versions;
 use App\Infrastructure\Crypto\OpaqueToken;
 use App\Infrastructure\Crypto\Redactor;
 use App\Infrastructure\Persistence\CanonicalJson;
@@ -105,6 +106,16 @@ final class PureLogicTest extends TestCase
         foreach (Permission::cases() as $permission) {
             $allowed = array_filter(Role::cases(), fn (Role $r) => $r->allows($permission));
             self::assertSame($expected[$permission->value], implode(',', array_map(fn (Role $r) => $r->value, $allowed)));
+        }
+    }
+
+    public function test_target_version_reads_a_simple_lower_bound_and_never_guesses_a_range(): void
+    {
+        $target = fn (array ...$fixes): array => Versions::target(['4.17.15'], $fixes);
+        self::assertSame(['to' => '4.18.0', 'complete' => true, 'major' => false], $target(['4.18.0'], ['>=4.17.19']));
+        self::assertSame(['to' => '4.17.19', 'complete' => true, 'major' => false], $target(['>= 4.17.19']));
+        foreach ([['>=4.17.19 <5.0.0'], ['>4.17.19'], ['>=4.17.19 || >=5.0.1'], ['^4.17.19'], ['>=']] as $unreadable) {
+            self::assertSame(['to' => '4.18.0', 'complete' => false, 'major' => false], $target(['4.18.0'], $unreadable));
         }
     }
 }
